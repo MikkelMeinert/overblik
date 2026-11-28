@@ -33,11 +33,12 @@ const JOURNAL = '# January 2026\n\n## 2026-01-04 21:10 · j-0007\n\nWritten on t
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ sha: sha(p), content: Buffer.from(store[p]).toString('base64') }) });
     }
     const body = JSON.parse(req.postData());
+    if (slowMs && p === 'state.json') await new Promise(r => setTimeout(r, slowMs));   // a slow network: taps land while a sync is on its way
     if (store[p] !== undefined && body.sha !== sha(p)) return route.fulfill({ status: 409, body: '{}' });
     store[p] = Buffer.from(body.content, 'base64').toString('utf8'); store['_v' + p] = (store['_v' + p] || 0) + 1; puts.push(repo + ':' + p + ': ' + body.message);
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ content: { sha: sha(p) } }) });
   };
-  const errs = [];
+  const errs = []; let slowMs = 0;
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: 400, height: 1400 }, timezoneId: 'Europe/Copenhagen', locale: 'en-GB' });
   await require('./_all_pages')(ctx);
@@ -50,6 +51,9 @@ const JOURNAL = '# January 2026\n\n## 2026-01-04 21:10 · j-0007\n\nWritten on t
   const idle = async () => { await page.waitForTimeout(400); await page.waitForFunction(() => !tbBusy && !/syncing/.test(document.getElementById('status').textContent), null, { timeout: 5000 }); };
   await page.reload(); await idle();
   const state = () => JSON.parse(repos['tankebaenken-data']['state.json']);
+  // reading since 28 Nov: one duration on a slider (or -5/+5), then one Log button
+  const dial = n => page.$eval('#tb-r-min', (e, v) => { e.value = String(v); e.dispatchEvent(new Event('input', { bubbles: true })); }, n);
+  const logRead = async n => { await dial(n); await page.click('#tb-r-log'); };
 
   await check('the evening Tankebænken row offers journal, read or an idea', async () => {
     const b = await page.$$eval('#tl [data-tbgo]', els => els.map(e => e.textContent));
@@ -77,7 +81,7 @@ const JOURNAL = '# January 2026\n\n## 2026-01-04 21:10 · j-0007\n\nWritten on t
   await page.click('.tb-tabs [data-tb="read"]');
   await page.click('.tb-add summary');
   await page.fill('#tb-b-title', 'Asylums'); await page.fill('#tb-b-author', 'Goffman'); await page.selectOption('#tb-b-status', 'reading'); await page.click('#tb-b-add');
-  await page.selectOption('#tb-r-book', { label: 'Asylums (reading)' }); await page.click('.tb-mins [data-min="25"]'); await idle();
+  await page.selectOption('#tb-r-book', { label: 'Asylums (reading)' }); await logRead(25); await idle();
   await check('a new book and a session on it in one sync: the book gets its id and the log follows it', async () => {
     const b = state().books.find(x => x.title === 'Asylums');
     assert.strictEqual(b.id, 'b-0007'); assert.strictEqual(b.owned, true); assert.strictEqual(b.kind, 'thinking');
@@ -85,7 +89,35 @@ const JOURNAL = '# January 2026\n\n## 2026-01-04 21:10 · j-0007\n\nWritten on t
     assert.strictEqual(r.bookId, 'b-0007'); assert.strictEqual(r.id, 'r-0002');
     assert.deepStrictEqual(state().counters, { stone: 2, quarry: 17, book: 7, reading: 2, journal: 8 });
   });
-  await page.selectOption('#tb-r-book', { label: 'Kongens fald (reading)' }); await page.click('.tb-mins [data-min="45"]'); await idle();
+  await page.selectOption('#tb-r-book', { label: 'Kongens fald (reading)' });
+  await check('the dial starts at what he last logged for the book, and moves by 5 minutes', async () => {
+    assert.strictEqual(await page.$eval('#tb-r-min', e => e.value), '25', 'Kongens fald: 25 min in the made-up log');
+    await page.click('#tb-r-up'); await page.click('#tb-r-up');
+    assert.strictEqual(await page.textContent('#tb-r-val'), '35 min'); assert.strictEqual(await page.textContent('#tb-r-log'), 'Log 35 min');
+    await page.click('#tb-r-dn'); assert.strictEqual(await page.textContent('#tb-r-val'), '30 min');
+    await dial(75); assert.strictEqual(await page.textContent('#tb-r-val'), '1 h 15 min');
+  });
+  await logRead(45); await idle();
+  await check('a log says what was logged, when, and that it is saved, with an undo', async () => {
+    assert.match(await page.textContent('#tb-r-done'), /^Logged45 min of Kongens fald at 20:4\d · savedUndo$/);
+    assert.match(await page.textContent('#tb-r-list li:first-child'), /^Today 20:4\dKongens fald: 45 minRemove$/, 'the newest session first, with its time');
+  });
+  if (process.env.SHOT_LOG) await (await page.$('#tb-read')).screenshot({ path: process.env.SHOT_LOG });   // the line after a log
+  await check('the same book again within 15 minutes needs a second tap (his triple log of 28 Nov)', async () => {
+    const n0 = state().readingLog.length; await page.click('#tb-r-log'); await idle();
+    assert.strictEqual(state().readingLog.length, n0, 'nothing logged on the first tap');
+    assert.match(await page.textContent('#tb-r-done'), /^Already logged45 min of Kongens fald at 20:4\d\. Tap again/);
+    assert.strictEqual(await page.textContent('#tb-r-log'), 'Log again: 45 min');
+    await page.click('#tb-r-log'); await idle();
+    assert.strictEqual(state().readingLog.filter(x => x.bookId === 'b-0006' && x.minutes === 45).length, 2, 'the second tap logs');
+  });
+  await check('a session is removed with one tap: a tombstone in state.json, gone from lists and counts', async () => {
+    await page.click('#tb-r-done [data-tbrdel]'); await idle();
+    const k = state().readingLog.filter(x => x.bookId === 'b-0006' && x.date === '2026-01-06');
+    assert.deepStrictEqual(k.map(x => [x.minutes, !!x.deleted]).sort(), [[0, true], [45, false]]);
+    assert.strictEqual(await page.textContent('#tb-r-done'), '');
+    assert.strictEqual((await page.$$('#tb-r-list li')).length, 4, 'four live sessions, the removed one left out');
+  });
   await check('fiction is logged too (his call, 21 Nov)', async () => {
     assert.ok(state().readingLog.find(x => x.bookId === 'b-0006' && x.minutes === 45));
     assert.match(await page.textContent('#tb-count'), /this week: 1 journal · 70 min read/);
@@ -165,6 +197,7 @@ const JOURNAL = '# January 2026\n\n## 2026-01-04 21:10 · j-0007\n\nWritten on t
   await check('importing the same files again adds nothing', async () => {
     assert.match(await page.textContent('#tb-imp-msg'), /^0 books added, 0 marked as owned, 9 already there\.$/);
   });
+  const keptState = repos['tankebaenken-data']['state.json'];
   delete repos['tankebaenken-data']['state.json']; const before = puts.length;
   await page.click('.tb-tabs [data-tb="ideas"]');
   await page.click('[data-tbidea="q-0017"][data-st="worked"]'); await idle();
@@ -182,6 +215,24 @@ const JOURNAL = '# January 2026\n\n## 2026-01-04 21:10 · j-0007\n\nWritten on t
     const d = JSON.parse(repos['overblik-data']['practice.json']).days;
     assert.strictEqual(d['2026-02-01'].journal, 1);
     assert.strictEqual(d['2026-01-06'].journal, 1); assert.strictEqual(d['2026-01-04'].journal, 1);
+  });
+  // Taps while a sync is on its way (28 Nov): before, the whole queue was emptied when the sync finished and such a tap was lost.
+  repos['tankebaenken-data']['state.json'] = keptState;   // readable again
+  slowMs = 700; await page.click('.tb-tabs [data-tb="read"]');
+  await page.selectOption('#tb-r-book', 'b-0006'); await logRead(20);
+  await page.waitForTimeout(150); await page.selectOption('#tb-r-book', 'b-0007'); await logRead(10);
+  await idle(); await idle();
+  await check('a session logged while a sync is on its way is kept and synced after it', async () => {
+    const feb = state().readingLog.filter(x => x.date === '2026-02-01' && !x.deleted).map(x => `${x.bookId} ${x.minutes}`).sort();
+    assert.deepStrictEqual(feb, ['b-0006 20', 'b-0007 10']);
+    assert.ok(state().readingLog.every(x => !String(x.id).startsWith('tmp-')), 'every session has its real id');
+  });
+  await page.selectOption('#tb-r-book', 'b-0006'); await logRead(30); await page.click('#tb-r-log');   // second tap: logged 20 min ago
+  await page.waitForTimeout(150); await page.click('#tb-r-done [data-tbrdel]'); await idle(); await idle(); slowMs = 0;
+  await check('a session undone while it is being sent is removed once the sync is back', async () => {
+    const r = state().readingLog.filter(x => x.date === '2026-02-01' && x.minutes !== 20 && x.minutes !== 10);
+    assert.deepStrictEqual(r.map(x => [x.minutes, !!x.deleted]), [[0, true]]);
+    assert.ok(!/Kongens fald: 30 min/.test(await page.textContent('#tb-r-list')));
   });
   await check('no page errors', async () => assert.deepStrictEqual(errs, []));
   if (process.env.SHOT) { await page.click('.tb-tabs [data-tb="read"]'); await (await page.$('#tb-sec')).screenshot({ path: process.env.SHOT }); }

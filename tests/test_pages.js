@@ -197,13 +197,14 @@ const STATE = { version: 1, appVersion: '1.1.1', stones: [], quarry: [],
   });
   await check('newspaper reading is logged like a book, kept off the library, and counted as news', async () => {
     await page.selectOption('#tb-r-book', 'news');
-    await page.click('.tb-mins .pick[data-min="10"]'); await idle();
+    assert.strictEqual(await page.$eval('#tb-r-min', e => e.value), '10', 'the paper starts at 10 minutes');
+    await page.click('#tb-r-log'); await idle();
     const st = JSON.parse(repos['tankebaenken-data']['state.json']);
     const news = st.books.find(b => b.kind === 'news');
     assert.ok(news && news.title === 'Newspaper' && news.id === 'b-0007' && news.owned === false, 'one library entry of kind news, with a real id');
     assert.deepStrictEqual(st.readingLog.map(r => `${r.bookId} ${r.minutes} ${r.date}`), ['b-0007 10 2026-01-06']);
-    await page.selectOption('#tb-r-book', 'news');
-    await page.click('.tb-mins .pick[data-min="15"]'); await idle();
+    await page.selectOption('#tb-r-book', 'news'); await page.click('#tb-r-up');
+    await page.click('#tb-r-log'); await page.click('#tb-r-log'); await idle();   // within 15 minutes of the first: a second tap logs
     const st2 = JSON.parse(repos['tankebaenken-data']['state.json']);
     assert.strictEqual(st2.books.filter(b => b.kind === 'news').length, 1, 'the second read uses the same entry');
     const pr = JSON.parse(repos['overblik-data']['practice.json']).days['2026-01-06'];

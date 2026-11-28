@@ -29,7 +29,6 @@
   --accent: #E8773F; --accent-fg: #1A1D1B; --praktisk: #6E96DC; --hus: #D0A044; --fremtid: #A88BD8; --body: #67B585; --quiet: #9AA09B; --work: #4A5052;
   --ok: #67B585; --warn: #D0A044; --bad: #E07A5F; color-scheme: dark; } }
 * { box-sizing: border-box; }
-html, body { height: 100%; }
 body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.45 var(--font-body);
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
   padding-top: calc(12px + env(safe-area-inset-top, 0px)); padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px));
@@ -108,6 +107,7 @@ header .sub { color: var(--fg-2); font-size: 13px; margin-top: 2px; }
 .bc-row .w { color: var(--fg-2); }
 .bc-row.member .w b { color: var(--ok); font-weight: 500; }
 .bc-row.dim { opacity: 0.5; }
+.bc-row .w .c { display: block; color: var(--fg); font-size: 12.5px; }
 /* iOS zooms into any field under 16px and stays zoomed, which pushed Setup out of reach (21 Nov) */
 input, select, textarea { font-size: 16px !important; }
 .tb-tabs { margin: 4px 0 8px; }
@@ -123,6 +123,20 @@ input, select, textarea { font-size: 16px !important; }
 .tb-list li small { color: var(--fg-3); font-size: 12px; }
 .tb-list .acts { display: flex; gap: 6px; flex-wrap: wrap; }
 .tb-list .acts button, .tb-list .acts a { font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--fg-2); text-decoration: none; }
+.tb-dial { display: grid; grid-template-columns: auto 1fr auto; gap: 8px 10px; align-items: center; }
+.tb-dial output { text-align: center; font-size: 22px; font-weight: 500; }
+.tb-dial input[type=range] { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); height: 32px; margin: 0; }
+.tb-pane .btn { border: 1px solid var(--line); border-radius: 8px; padding: 9px 14px; font-weight: 500; }
+.tb-pane .btn.primary { background: var(--accent); color: var(--accent-fg); border-color: transparent; font-weight: 600; }
+#tb-r-log { width: 100%; padding: 12px 14px; font-size: 15px; }
+#tb-r-list li { grid-template-columns: 1fr auto; align-items: center; gap: 2px 10px; }
+#tb-r-list li small { grid-column: 1; }
+#tb-r-list li .acts { grid-column: 2; grid-row: 1 / span 2; }
+.tb-done { font-size: 13px; color: var(--fg-2); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; min-height: 0; }
+.tb-done:empty { display: none; }
+.tb-done b { color: var(--ok); font-weight: 500; }
+.tb-done.warn b { color: var(--warn); }
+.tb-done button, .tb-list li .acts button[data-tbrdel] { font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--fg-2); }
 .tb-note { font-size: 12.5px; color: var(--fg-2); margin: 4px 0; }
 .tb-lib details summary { cursor: pointer; }
 .tb-add summary { font-size: 13px; color: var(--fg-2); cursor: pointer; }
@@ -388,7 +402,14 @@ details.built .mono { color: var(--fg-3); font-size: 11.5px; margin-right: 4px; 
     </div>
     <div id="tb-read" class="tb-pane" hidden>
       <div class="tb-row"><select id="tb-r-book"></select></div>
-      <div class="tb-row tb-mins"><button class="pick" type="button" data-min="10">10 m</button><button class="pick" type="button" data-min="15">15 m</button><button class="pick" type="button" data-min="25">25 m</button><button class="pick" type="button" data-min="45">45 m</button><button class="pick" type="button" data-min="60">60 m</button></div>
+      <div class="tb-dial">
+        <button class="pick" type="button" id="tb-r-dn" aria-label="5 minutes less">&minus;5</button>
+        <output class="mono" id="tb-r-val" for="tb-r-min">30 min</output>
+        <button class="pick" type="button" id="tb-r-up" aria-label="5 minutes more">+5</button>
+        <input id="tb-r-min" type="range" min="5" max="180" step="5" value="30" aria-label="Minutes read">
+      </div>
+      <div class="tb-row"><button class="btn primary" type="button" id="tb-r-log">Log 30 min</button></div>
+      <div class="tb-done" id="tb-r-done" aria-live="polite"></div>
       <ul class="tb-list" id="tb-r-list"></ul>
       <details class="tb-add"><summary>Add a book to the library</summary>
         <div class="tb-row"><input id="tb-b-title" type="text" placeholder="title"><input id="tb-b-author" type="text" placeholder="author"></div>
@@ -764,7 +785,8 @@ function logHTML(date, e){
 // two apps cannot hand out the same id from stale counters. Counting is on (his call, 21 Nov); no reminders.
 // =====================================================================
 let tb = ls.get(LS.tb, { state:null, pend:{ quarry:[], books:[], readingLog:[] }, journal:[], month:null, entries:[], dirty:false, synced:null });
-let tbTab = "journal", tbMinutes = null;
+let tbTab = "journal", tbMinutes = null, tbLast = null, tbAgainKey = null;   // reading: the dial's minutes, the last log (for its confirmation line), a pending "log again"
+const READ_AGAIN_MIN = 15;   // the same book logged again within this many minutes asks for a second tap (wish of 28 Nov)
 const tbRepo = () => cfg.tbRepo || "tankebaenken-data";
 // ---- what he logged in the training app (training-data, read only): the session at the time he trained, and sport
 const trRepo = () => cfg.trRepo || "training-data";
@@ -829,7 +851,25 @@ function tbAddBook(title, author, kind, status, owned){
 // The old app shows an unknown kind as "thinking" and leaves it off its lists, so both apps keep working on one store.
 function tbNewsId(){ const b=tbList("books").find(x=>x.kind==="news"); if(b) return b.id;
   const n={ id:tmpId("b"), title:"Newspaper", author:"", kind:"news", status:"reading", earnedBy:null, owned:false, addedAt:isoNow(), updatedAt:isoNow() }; tbPut("books", n); return n.id; }
-function tbLogReading(bookId, minutes){ bookId=(tb.idmap||{})[bookId]||bookId; tbPut("readingLog", { id:tmpId("r"), date:ymd(now()), bookId, minutes, updatedAt:isoNow() }); }
+function tbLogReading(bookId, minutes){ bookId=(tb.idmap||{})[bookId]||bookId; const r={ id:tmpId("r"), date:ymd(now()), bookId, minutes, updatedAt:isoNow() }; tbPut("readingLog", r); return r; }
+// Reading sessions (wish of 28 Nov). A removed session stays in state.json as a tombstone (minutes 0, deleted true, a newer
+// stamp), because both apps merge per id and the newest stamp wins: a plain delete would come back from the other copy.
+// One not synced yet is simply dropped. Deleted sessions are left out of every list and count here.
+const tbId = id => (tb.idmap||{})[id]||id;
+function tbReadings(){ return tbList("readingLog").filter(r=>r&&!r.deleted); }
+let tbRmLater=[];
+function tbRemoveReading(id){
+  if(tbBusy&&String(id).startsWith("tmp-")){ const x=tb.pend.readingLog.find(r=>r.id===id); if(x){ tb.pend.readingLog.splice(tb.pend.readingLog.indexOf(x),1); tbRmLater.push(id); tbSave(); return; } }
+  const p=tb.pend.readingLog.findIndex(x=>x.id===id&&String(id).startsWith("tmp-"));
+  if(p>=0){ tb.pend.readingLog.splice(p,1); tb.dirty=true; tbSave(); return; }
+  const r=tbList("readingLog").find(x=>x.id===tbId(id)); if(r) tbPut("readingLog", { ...r, minutes:0, deleted:true, updatedAt:isoNow() });
+}
+function tbDefaultMinutes(book){   // what he logged last for this book, 10 for the paper, else 30
+  if(!book) return 30; const id=book==="news"?(tbList("books").find(b=>b.kind==="news")||{}).id:tbId(book);
+  const last=tbReadings().filter(r=>tbId(r.bookId)===id&&+r.minutes>0).sort((a,b)=>String(b.updatedAt||b.date).localeCompare(String(a.updatedAt||a.date)))[0];
+  return last ? Math.min(180, Math.max(5, Math.round(+last.minutes/5)*5)) : book==="news" ? 10 : 30;
+}
+const minLabel = m => m<60 ? `${m} min` : `${Math.floor(m/60)} h${m%60?" "+(m%60)+" min":""}`;
 function tbMerge(local, remote){   // the old app's mergeLists: per id, the newer stamp wins
   const stamp=o=>(o&&(o.updatedAt||o.createdAt||o.addedAt||o.date))||"", m=new Map();
   (remote||[]).forEach(x=>x&&x.id&&m.set(x.id,x));
@@ -875,23 +915,29 @@ async function tbSync(){
       const map={...(tb.idmap||{})}, pre={ quarry:["q","quarry"], books:["b","book"], readingLog:["r","reading"] };
       ["books","quarry","readingLog"].forEach(k=>tb.pend[k].forEach(x=>{ if(String(x.id).startsWith("tmp-")){ const [p,c]=pre[k]; st.counters[c]++; map[x.id]=`${p}-${String(st.counters[c]).padStart(4,"0")}`; } }));
       const fix=x=>({ ...x, id:map[x.id]||x.id, ...(x.bookId?{bookId:map[x.bookId]||x.bookId}:{}) });
-      ["books","quarry","readingLog"].forEach(k=>{ st[k]=tbMerge(tb.pend[k].map(fix), st[k]||[]); });
+      const sent={}; ["books","quarry","readingLog"].forEach(k=>{ sent[k]=new Set(tb.pend[k]); st[k]=tbMerge(tb.pend[k].map(fix), st[k]||[]); });
       const put=await ghPut("state.json", JSON.stringify(st,null,2), f.sha, "state (Overblik)", tbRepo());
       if(put.conflict) continue;
       tb.idmap=Object.fromEntries(Object.entries(map).slice(-200));   // a log made before its book's id came back still finds it
-      tb.state=st; tb.pend={ quarry:[], books:[], readingLog:[] }; tb.dirty=false; break;
+      // Only what was sent leaves the queue: a tap made while this sync was on its way stays, its ids mapped (28 Nov; before,
+      // the whole queue was emptied and such a tap was lost).
+      ["books","quarry","readingLog"].forEach(k=>{ tb.pend[k]=tb.pend[k].filter(x=>!sent[k].has(x)).map(fix); });
+      tb.state=st; tb.dirty=["books","quarry","readingLog"].some(k=>tb.pend[k].length); if(tb.dirty) tbAgain=true; break;
     }
     tb.synced=isoNow(); tbSave();
     try{ await writePractice(); }catch(e){ console.warn(e); }
   }catch(e){ console.warn(e); }
-  finally{ tbBusy=false; render(); if(tbAgain){ tbAgain=false; tbSync(); } }
+  finally{ tbBusy=false;
+    if(tbRmLater.length){ tbRmLater.splice(0).forEach(id=>tbRemoveReading(tbId(id))); tbAgain=true; }   // removed while it was being sent
+    render(); if(tbAgain){ tbAgain=false; tbSync(); } }
 }
 async function writePractice(){
   // practice.json in the hub: journal entries, reading minutes and ideas per day, for the weekly line. Counts only, no text.
   const days={}, add=(d,k,v)=>{ if(!d) return; days[d]=days[d]||{ journal:0, reading_min:0, reading_sessions:0, ideas:0, news_min:0 }; days[d][k]+=v; };
   (tb.entries||[]).forEach(e=>add(e.date,"journal",1));
   const news=new Set(tbList("books").filter(b=>b.kind==="news").map(b=>b.id));
-  tbList("readingLog").forEach(r=>{ add(r.date,"reading_min",+r.minutes||0); add(r.date,"reading_sessions",1); if(news.has(r.bookId)) add(r.date,"news_min",+r.minutes||0); });
+  tbReadings().forEach(r=>{ add(r.date,"reading_min",+r.minutes||0); add(r.date,"reading_sessions",1); if(news.has(r.bookId)) add(r.date,"news_min",+r.minutes||0); });
+  tbList("readingLog").forEach(r=>{ if(r&&r.deleted) add(r.date,"reading_min",0); });   // a day whose sessions were all removed is recounted to 0
   tbList("quarry").forEach(q=>add(String(q.createdAt||"").slice(0,10),"ideas",1));
   const r=await ghGet("practice.json"); let old={}; if(!r.missing){ try{ old=JSON.parse(r.text).days||{}; }catch(e){} }
   // Only this month's journal file is loaded, so a day in another month keeps the journal count it was written with;
@@ -907,7 +953,7 @@ function renderTb(n){
   document.querySelectorAll(".tb-tabs .chip").forEach(c=>c.setAttribute("aria-pressed",String(c.dataset.tb===tbTab)));
   const week0=new Date(n); week0.setDate(n.getDate()-((n.getDay()+6)%7)); const from=ymd(week0);
   const entries=(tb.entries||[]).concat(tb.journal.filter(e=>!e.id).map(e=>({ date:ymd(new Date(e.createdAt)), time:"", text:e.text, waiting:true })));
-  const allBooks=tbList("books"), books=allBooks.filter(b=>b.kind!=="news"), logs=tbList("readingLog"), ideas=tbList("quarry");
+  const allBooks=tbList("books"), books=allBooks.filter(b=>b.kind!=="news"), logs=tbReadings(), ideas=tbList("quarry");
   const wkJ=entries.filter(e=>e.date>=from).length, wkMin=logs.filter(r=>r.date>=from).reduce((a,r)=>a+(+r.minutes||0),0);
   document.getElementById("tb-count").textContent = `this week: ${wkJ} journal · ${wkMin} min read`;
   // journal: the last entries of this month, newest first, each with a way to the ideas
@@ -921,7 +967,19 @@ function renderTb(n){
   sel.innerHTML='<option value="">which book?</option><option value="news">Newspaper / news</option>'+opts("Reading now",books.filter(b=>b.status==="reading"))+opts("On the shelf",books.filter(b=>b.status==="shelf"))+opts("Read",books.filter(b=>b.status==="done"));
   if(keep) sel.value=(tb.idmap||{})[keep]||keep;   // a book picked while its id came back from the sync stays picked
   const title=id=>(allBooks.find(b=>b.id===id)||{}).title||"a book";
-  document.getElementById("tb-r-list").innerHTML = logs.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,4).map(r=>`<li><small>${esc(r.date)}</small><span>${esc(title(r.bookId))}: ${esc(r.minutes)} min</span></li>`).join("");
+  // the dial, the log button, the line that says it worked, and the recent sessions, newest first, each removable (28 Nov)
+  if(tbMinutes==null) tbMinutes=tbDefaultMinutes(sel.value);
+  document.getElementById("tb-r-min").value=String(tbMinutes); document.getElementById("tb-r-val").textContent=minLabel(tbMinutes);
+  const waiting=r=>tb.pend.readingLog.some(x=>x.id===r.id);
+  const when=r=>{ const t=r.updatedAt?new Date(r.updatedAt):null; const d=r.date===ymd(n)?"Today":r.date===ymd(new Date(n.getFullYear(),n.getMonth(),n.getDate()-1))?"Yesterday":new Date(r.date+"T12:00:00").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"});
+    return d+(t&&ymd(t)===r.date?" "+clock(r.updatedAt):""); };
+  const last=tbLast&&logs.find(r=>r.id===tbId(tbLast)), done=document.getElementById("tb-r-done"), again=tbAgainKey&&logs.find(r=>r.id===tbAgainKey.id);
+  done.className="tb-done"+(again?" warn":"");
+  done.innerHTML = again ? `<b>Already logged</b><span>${esc(minLabel(+again.minutes))} of ${esc(title(again.bookId))} at ${esc(clock(again.updatedAt))}. Tap again to log another session.</span>`
+    : last ? `<b>Logged</b><span>${esc(minLabel(+last.minutes))} of ${esc(title(last.bookId))} at ${esc(clock(last.updatedAt))} · ${waiting(last)?"waiting to sync":"saved"}</span><button type="button" data-tbrdel="${esc(last.id)}">Undo</button>` : "";
+  document.getElementById("tb-r-log").textContent = (again?"Log again: ":"Log ")+minLabel(tbMinutes);
+  document.getElementById("tb-r-list").innerHTML = logs.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.updatedAt||"").localeCompare(String(a.updatedAt||""))).slice(0,5).map(r=>
+    `<li><small>${esc(when(r))}${waiting(r)?" · waiting to sync":""}</small><span>${esc(title(r.bookId))}: ${esc(minLabel(+r.minutes))}</span><span class="acts"><button type="button" data-tbrdel="${esc(r.id)}" aria-label="Remove this session">Remove</button></span></li>`).join("");
   const nextSt={ shelf:"reading", reading:"done", done:"shelf" }, stName={ shelf:"on the shelf", reading:"reading", done:"read" };
   const bookActs=b=>`<span class="acts"><select data-tbstatus="${esc(b.id)}" aria-label="Status of ${esc(b.title)}">${["shelf","reading","done"].map(st=>`<option value="${st}"${b.status===st?" selected":""}>${stName[st]}</option>`).join("")}</select><button type="button" data-tbbook="${esc(b.id)}" data-f="kind">${b.kind==="easy"?"fiction":"thinking"}</button>${b.owned?"<small>owned</small>":""}</span>`;
   const group=(h,list,open)=>list.length?`<details${open?" open":""}><summary class="tb-lib-h">${h} (${list.length})</summary><ul class="tb-list">${list.sort((a,b)=>a.title.localeCompare(b.title)).map(b=>`<li><span>${esc(b.title)}${b.author?` <small>${esc(b.author)}</small>`:""}</span>`
@@ -1131,7 +1189,16 @@ function renderWeek(){
 }
 let renderHeld=false;   // a note being typed is not wiped by a re-render; the render waits until he leaves the field
 document.addEventListener("focusout",ev=>{ if(ev.target.matches&&ev.target.matches("input.ln, input.tg, #e-text, #tb-j-text, #tb-j-where, #tb-b-title, #tb-b-author")&&renderHeld){ renderHeld=false; setTimeout(render,0); } });
+function typing(){ const a=document.activeElement; return !!(a&&a.matches&&a.matches('input:not([type]), input[type="text"], input[type="search"], textarea')); }
 function render(){
+  // While he types (any text field has focus), a redraw from a sync or the minute timer must not move the page: the page
+  // may grow but never shrinks, and the scroll position is put back. Released when the field loses focus.
+  if(!typing()) return renderNow();
+  const y=window.scrollY, b=document.body; b.style.minHeight=Math.max(b.offsetHeight, parseFloat(b.style.minHeight)||0)+"px";
+  renderNow(); if(Math.abs(window.scrollY-y)>1) window.scrollTo(0,y);
+}
+document.addEventListener("focusout",()=>setTimeout(()=>{ if(!typing()) document.body.style.minHeight=""; },0));
+function renderNow(){
   const a=document.activeElement; if(a&&a.matches&&a.matches("input.ln, input.tg, #e-text, #tb-j-text, #tb-j-where, #tb-b-title, #tb-b-author")){ renderHeld=true; return; }
   const n=now(); const day = withTraining(todayCard || templateDay(n) || { week:null, events:[], info:[] }, ymd(n));
   document.getElementById("h-date").textContent = n.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});
@@ -1225,6 +1292,15 @@ function render(){
     ? `${items.filter(i=>!i.done).length} open · ${cfg.owner}/${cfg.repo}` + (meta.dirty?" · changes waiting to sync":"")
     : "Not connected: items stay in this browser until setup is done.";
 }
+// Court names (wish of 28 Nov): which court, and whether it is in the Dome or inside the hall. inde-N is "Inside N",
+// dome-N "Dome N"; anything else is shown as the Action wrote it. Inside first, then the Dome, numbers in order.
+function courtNames(list){
+  const by={}; (list||[]).forEach(c=>{ const m=String(c).match(/^(inde|dome)-(\d+)$/i); const k=m?(m[1].toLowerCase()==="inde"?"Inside":"Dome"):String(c);
+    (by[k]=by[k]||[]); if(m&&!by[k].includes(+m[2])) by[k].push(+m[2]); });
+  return ["Inside","Dome"].filter(k=>by[k]).map(k=>`${k} ${by[k].sort((a,b)=>a-b).join(", ")}`)
+    .concat(Object.keys(by).filter(k=>k!=="Inside"&&k!=="Dome")).join(" · ");
+}
+function ownBooking(b){ const o=(b.own_bookings||[]).filter(x=>x&&x.court)[0]; return o?` (${courtNames([o.court])}${o.start?" "+o.start:""})`:""; }
 function renderBeach(n){
   // Free indoor courts for the next 7 days, grouped by day. Member courts are free to book now; chance courts are free by
   // calling the hall within 24 hours, or booked publicly. Morning rows are dimmed (a maybe). Stale after 12 hours.
@@ -1239,16 +1315,17 @@ function renderBeach(n){
   let html="", cur="";
   list.forEach(r=>{
     if(r.date!==cur){ cur=r.date; html+=`<div class="bc-day">${esc(dayName(r.date))}</div>`; }
-    const courts=r.courts.length>1?` · ${r.courts.length} courts`:"";
+    const courts=courtNames(r.courts);
     const how = r.src==="member" ? (blocked ? "member · blocked by your booking" : "<b>member, free</b>")
       : `chance · call from ${esc(new Date(r.call_from||"").toLocaleString("en-GB",{weekday:"short",hour:"2-digit",minute:"2-digit"}))}${r.public_price?` or ${esc(r.public_price)} kr.`:""}`;
-    html+=`<div class="bc-row ${r.src}${r.tier==="morning"?" dim":""}"><span class="t">${esc(r.start)} to ${esc(r.end)}</span><span class="w">${esc(r.tier||"")} · ${how}${courts}</span></div>`;
+    html+=`<div class="bc-row ${r.src}${r.tier==="morning"?" dim":""}"><span class="t">${esc(r.start)} to ${esc(r.end)}</span><span class="w">${esc(r.tier||"")} · ${how}${courts?`<span class="c">${esc(courts)}</span>`:""}</span></div>`;
   });
   document.getElementById("bc").innerHTML = html || '<div class="empty">No free courts in the next 7 days.</div>';
   document.getElementById("bc-count").textContent = list.length ? `${list.filter(r=>r.tier!=="morning").length} slots` : "";
   const age=(n-new Date(b.generated))/36e5;
   document.getElementById("bc-src").textContent = `checked ${clock(b.generated)}` + (isNaN(age)?"":age>12?` · stale: last checked ${Math.floor(age)} h ago`:"")
-    + (blocked?` · your booking blocks member courts until ${blocked.toLocaleString("en-GB",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}`:"");
+    + (blocked?` · your booking${ownBooking(b)} blocks member courts until ${blocked.toLocaleString("en-GB",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}`:"")
+    + ((b.notes||[]).some(x=>/not verified/i.test(x)) && list.some(r=>r.src==="chance") ? " · chance court numbers not verified" : "");
 }
 function timeline(tl, day, date, nowMin){
   // One day's rows. nowMin is null for a day that is not today (nothing is past, nothing is "now"). Returns minutes outside work.
@@ -1380,14 +1457,11 @@ document.querySelector(".wrap").addEventListener("click",e=>{
   }
 });
 const showBlock = b => { block=b; document.querySelectorAll(".capture .chip").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.block===b))); renderEvents(); };
-document.getElementById("cap").addEventListener("input",e=>{ if(!chipByHand){ const ev=parseEvent(e.target.value); showBlock(ev&&ev.dated?"event":guessBlock(e.target.value)); } renderEvents(); requestAnimationFrame(keepCap); });
-// Wish of 26 Nov: on the iPhone the page jumped to the bottom while he typed. When the keyboard opens, when he types and the
-// page changes height, the box is brought back into the visible part of the screen. (Holding redraws while it has focus was
-// tried and dropped: the box keeps focus after a capture, so the app would stop redrawing.)
-function keepCap(){ const c=document.getElementById("cap"); if(document.activeElement!==c) return; const r=c.getBoundingClientRect(), vv=window.visualViewport;
-  const top=vv?vv.offsetTop:0, h=vv?vv.height:window.innerHeight; if(r.top<top+4||r.bottom>top+h-4) document.getElementById("cap-form").scrollIntoView({block:"start"}); }
-if(window.visualViewport) visualViewport.addEventListener("resize",keepCap);   // not on scroll: he may scroll on purpose
-document.getElementById("cap").addEventListener("focus",()=>setTimeout(keepCap,350));
+document.getElementById("cap").addEventListener("input",e=>{ if(!chipByHand){ const ev=parseEvent(e.target.value); showBlock(ev&&ev.dated?"event":guessBlock(e.target.value)); } renderEvents(); });
+// Wishes of 26 and 28 Nov: on the iPhone the page jumped while he typed, first to the bottom, then (after a fix that scrolled
+// the box back into view on every keyboard resize and keystroke, and so fought iOS's own scrolling) up and down. The app
+// no longer scrolls by itself while he types; render() keeps the page from getting shorter and keeps the scroll position
+// while a text field has focus, and html and body no longer have a fixed height.
 document.querySelectorAll(".capture .chip").forEach(c=>c.addEventListener("click",()=>{ chipByHand=true; showBlock(c.dataset.block); document.getElementById("cap").focus(); }));
 document.getElementById("cap-form").addEventListener("submit",e=>{
   e.preventDefault(); const inp=document.getElementById("cap"); const text=inp.value.trim(); if(!text) return;
@@ -1545,10 +1619,26 @@ document.getElementById("tb-j-save").addEventListener("click",()=>{
   const t=document.getElementById("tb-j-text"), w=document.getElementById("tb-j-where"); if(!t.value.trim()) return;
   tb.journal.push({ createdAt:isoNow(), text:t.value.trim(), where:w.value.trim()||null }); tbSave(); t.value=""; w.value=""; render(); tbSync();
 });
-document.querySelectorAll(".tb-mins .pick").forEach(b=>b.addEventListener("click",()=>{
-  const book=document.getElementById("tb-r-book").value; if(!book){ document.getElementById("tb-r-book").focus(); return; }
-  tbLogReading(book==="news"?tbNewsId():book, +b.dataset.min); render(); tbSync();
-}));
+// Reading (wish of 28 Nov): one duration, set with the slider or by 5 minutes, then one Log button. The line under it says
+// what was logged, when, and whether it is saved; the same book again within READ_AGAIN_MIN minutes needs a second tap.
+const setMin=m=>{ tbMinutes=Math.min(180,Math.max(5,Math.round(m/5)*5));   // light: the slider fires on every step
+  if(tbAgainKey){ tbAgainKey=null; render(); return; }
+  document.getElementById("tb-r-min").value=String(tbMinutes); document.getElementById("tb-r-val").textContent=minLabel(tbMinutes);
+  document.getElementById("tb-r-log").textContent="Log "+minLabel(tbMinutes); };
+document.getElementById("tb-r-min").addEventListener("input",e=>setMin(+e.target.value));
+document.getElementById("tb-r-dn").addEventListener("click",()=>setMin((tbMinutes||30)-5));
+document.getElementById("tb-r-up").addEventListener("click",()=>setMin((tbMinutes||30)+5));
+document.getElementById("tb-r-book").addEventListener("change",e=>{ tbMinutes=tbDefaultMinutes(e.target.value); tbAgainKey=null; tbLast=null; render(); });
+document.getElementById("tb-r-log").addEventListener("click",()=>{
+  const sel=document.getElementById("tb-r-book"), book=sel.value; if(!book){ sel.focus(); return; }
+  const id=book==="news"?tbNewsId():tbId(book), m=tbMinutes||30;
+  const recent=tbReadings().filter(r=>tbId(r.bookId)===tbId(id)&&r.updatedAt&&(now()-new Date(r.updatedAt))<READ_AGAIN_MIN*60000)
+    .sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)))[0];
+  if(recent && !(tbAgainKey&&tbAgainKey.id===recent.id)){ tbAgainKey={ id:recent.id }; render(); return; }
+  tbAgainKey=null; tbLast=tbLogReading(id, m).id; render(); tbSync();
+});
+document.getElementById("tb-read").addEventListener("click",e=>{ const b=e.target.closest("[data-tbrdel]"); if(!b) return;
+  const id=b.dataset.tbrdel; if(tbLast&&tbId(tbLast)===tbId(id)) tbLast=null; tbAgainKey=null; tbRemoveReading(id); render(); tbSync(); });
 document.getElementById("tb-b-add").addEventListener("click",()=>{
   const t=document.getElementById("tb-b-title"); if(!t.value.trim()) return;
   tbAddBook(t.value.trim(), document.getElementById("tb-b-author").value.trim(), document.getElementById("tb-b-kind").value, document.getElementById("tb-b-status").value, document.getElementById("tb-b-owned").checked);
