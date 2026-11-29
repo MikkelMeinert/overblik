@@ -7,7 +7,8 @@ const APP = 'file://' + path.resolve(__dirname, '..', 'index.html');
 const CFG = { owner: 'someone', repo: 'overblik-data', branch: 'main', token: 'github_pat_TEST', tbRepo: 'tankebaenken-data' };
 const ALL = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 const TEMPLATE = { version: 1, anchor_a_monday: '2026-01-05', events: [
-  { name: 'Tankebænken', kind: 'quiet', source: 'Læsning', days: ALL, start: '20:40', end: '21:30' } ] };
+  { name: 'Tankebænken', kind: 'quiet', source: 'Læsning', days: ALL, start: '20:40', end: '21:30' },
+  { name: 'Læsning', kind: 'quiet', source: 'Læsning · 30 min', days: ALL, start: '21:00', end: '21:30' } ] };
 const STATE = { version: 1, appVersion: '1.1.1', stones: [], quarry: [
   { id: 'q-0016', createdAt: '2026-01-02T09:00:00.000Z', updatedAt: '2026-01-02T09:00:00.000Z', text: 'An old idea', source: 'At the office', parentStoneId: null, status: 'open', benchedAsStoneId: null } ],
   books: [ { id: 'b-0006', title: 'Kongens fald', author: 'J. V. Jensen', kind: 'easy', status: 'reading', earnedBy: null, addedAt: '2026-01-01T10:00:00.000Z', updatedAt: '2026-01-01T10:00:00.000Z' } ],
@@ -57,8 +58,13 @@ const JOURNAL = '# January 2026\n\n## 2026-01-04 21:10 · j-0007\n\nWritten on t
 
   await check('the evening Tankebænken row offers journal, read or an idea', async () => {
     const b = await page.$$eval('#tl [data-tbgo]', els => els.map(e => e.textContent));
-    assert.deepStrictEqual(b, ['Journal', 'Read', 'Work an idea']);
+    assert.deepStrictEqual(b, ['Journal', 'Read', 'Work an idea', 'Log reading'], 'the evening reading row (29 Nov) has one button');
     await page.click('#tl [data-tbgo="read"]');
+    assert.strictEqual(await page.$eval('#tb-read', e => e.hidden), false);
+    await page.click('#tl [data-tbgo="journal"]');
+  });
+  await check('the evening Læsning row opens the reading log', async () => {
+    await page.click('#tl button:text-is("Log reading")');
     assert.strictEqual(await page.$eval('#tb-read', e => e.hidden), false);
     await page.click('#tl [data-tbgo="journal"]');
   });

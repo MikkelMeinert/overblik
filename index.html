@@ -1349,6 +1349,7 @@ function timeline(tl, day, date, nowMin){
     const meta = opt ? (picked ? "picked: the plan follows at the next planner run" : "option · blocks nothing until you pick it") : (e.source||"");
     let log = (nowMin!=null && !opt && s<=nowMin) ? logHTML(date,e) : "";
     if(nowMin!=null && !opt && /^tankebænken/i.test(e.name)) log = `<div class="lg">${["journal","read","ideas"].map(t=>`<button type="button" data-tbgo="${t}">${t==="journal"?"Journal":t==="read"?"Read":"Work an idea"}</button>`).join("")}</div>` + log;   // a block can be logged once it has started
+    else if(nowMin!=null && !opt && /^læsning/i.test(e.name)) log = `<div class="lg"><button type="button" data-tbgo="read">Log reading</button></div>` + log;   // the evening reading of 29 Nov: one way in to the reading log
     li.innerHTML=`<span class="t">${esc(e.start)}<br>${esc(e.end)}</span><span class="bar"></span><div class="body${btn?" split":""}"><div><div class="name">${esc(e.name)}${e.session?` <span class="mono" style="font-weight:400;color:var(--fg-2)">${esc(e.session)}</span>`:""}</div><div class="meta">${esc(meta)}</div>${log}</div>${btn}</div>`;
     tl.appendChild(li);
   });
