@@ -764,17 +764,22 @@ function logAgenda(date, e){   // an agenda block's entry follows its items: don
   if(cur.status===status && cur.items && cur.items.done===done && cur.items.planned===list.length) return;
   setLog(date, e, { status, items:{ done, planned:list.length } });
 }
+const WHY = [["forgot","Forgot"],["tired","Tired"],["plans","Other plans"]];   // why a block was skipped (30 Nov), so the monthly tuning can tell them apart
+function whyHTML(r, k){
+  if(r.status!=="skipped") return "";
+  return WHY.filter(([w])=>!r.why||r.why===w).map(([w,l])=>`<button type="button" class="why" data-why="${k}" data-w="${w}" aria-pressed="${r.why===w}" style="--c:var(--fg-2)">${l}</button>`).join("");
+}
 function logHTML(date, e){
   const r=((logBook.days[date]||{})[logKey(e)])||{}, k=esc(date+"/"+logKey(e));
   if(e.kind==="block" && BLOCKS.includes(e.block)){
     const list=agendaItems(e,date), done=list.filter(i=>doneOn(i,date)).length;
     const rows=list.map(it=>`<li class="item${doneOn(it,date)?" done":""}"><button class="box" aria-label="Mark done" data-id="${esc(it.id)}"><svg viewBox="0 0 12 12" fill="none" stroke-width="2"><path d="M2 6.5l2.5 2.5L10 3.5"/></svg></button><button class="txt" data-id="${esc(it.id)}">${esc(it.text.replace(/\s*\(\d+\s*m\)/i,""))}</button><span class="min">${itemMin(it)} m</span></li>`).join("");
     return `<ul class="items">${rows}</ul><div class="lg"><span class="st">${list.length?`${done} of ${list.length} done; the rest moves on`:"nothing planned"}</span>`
-      + `<button type="button" data-log="${k}" data-st="skipped" aria-pressed="${r.status==="skipped"}" style="--c:var(--bad)">Skipped</button></div>`;
+      + `<button type="button" data-log="${k}" data-st="skipped" aria-pressed="${r.status==="skipped"}" style="--c:var(--bad)">Skipped</button>${whyHTML(r,k)}</div>`;
   }
   const b=(st,label,c)=>`<button type="button" data-log="${k}" data-st="${st}" aria-pressed="${r.status===st}" style="--c:var(--${c})">${label}</button>`;
   const all=[["done","Done","ok"],["partly","Partly","warn"],["skipped","Skipped","bad"]];   // once logged only the choice shows; a tap on it reopens the three
-  return `<div class="lg">${all.filter(([st])=>!r.status||r.status===st).map(x=>b(...x)).join("")}`
+  return `<div class="lg">${all.filter(([st])=>!r.status||r.status===st).map(x=>b(...x)).join("")}${whyHTML(r,k)}`
     + (r.status ? `<input class="ln" type="text" enterkeyhint="done" placeholder="note (optional)" data-lognote="${k}" value="${esc(r.note||"")}">` : "") + `</div>`;
 }
 // =====================================================================
@@ -1497,9 +1502,15 @@ document.querySelector(".wrap").addEventListener("click",ev=>{   // log a block:
   const btn=ev.target.closest("button[data-log]"); if(!btn) return;
   const { date, e }=rowOf(btn.dataset.log); if(!e) return;
   const cur=((logBook.days[date]||{})[logKey(e)])||{}, st=btn.dataset.st;
-  if(cur.status===st){ setLog(date, e, { status:null }); if(e.kind==="block") logAgenda(date,e); }
-  else setLog(date, e, { status:st });
+  if(cur.status===st){ setLog(date, e, { status:null, why:null }); if(e.kind==="block") logAgenda(date,e); }
+  else setLog(date, e, { status:st, why: st==="skipped" ? (cur.why||null) : null });
   render(); sync("log");
+});
+document.querySelector(".wrap").addEventListener("click",ev=>{   // why it was skipped: one tap; the same tap again clears it, the three come back
+  const btn=ev.target.closest("button[data-why]"); if(!btn) return;
+  const { date, e }=rowOf(btn.dataset.why); if(!e) return;
+  const cur=((logBook.days[date]||{})[logKey(e)])||{};
+  setLog(date, e, { why: cur.why===btn.dataset.w ? null : btn.dataset.w }); render(); sync("log");
 });
 document.querySelector(".wrap").addEventListener("change",ev=>{   // the optional note, saved when he leaves the field
   const inp=ev.target.closest("input[data-lognote]"); if(!inp) return;
