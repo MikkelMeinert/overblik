@@ -99,6 +99,8 @@ header .sub { color: var(--fg-2); font-size: 13px; margin-top: 2px; }
 .lg button[aria-pressed="true"] { color: var(--fg); border-color: var(--c, var(--ok)); background: color-mix(in srgb, var(--c, var(--ok)) 16%, transparent); }
 .lg .ln { flex: 1 1 140px; min-width: 120px; font-size: 12.5px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--fg); }
 .lg .st { font-size: 12px; color: var(--fg-2); }
+.honest { font-size: 11.5px; color: var(--fg-2); margin: -4px 0 10px; }
+.honest .link { font: inherit; color: var(--fg); text-decoration: underline; text-underline-offset: 2px; padding: 0; }
 .tl .items { list-style: none; margin: 6px 0 0; padding: 0; }
 .tl .items .item { padding: 6px 0; }
 .bc-day { margin: 6px 0 2px; font: 500 11px/1.2 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--fg-3); }
@@ -356,6 +358,7 @@ details.built .mono { color: var(--fg-3); font-size: 11.5px; margin-right: 4px; 
   <div class="page" data-page="todos" hidden>
   <section class="sec" aria-label="Next up">
     <div class="head"><h2>Next up</h2><span class="count mono" id="i-count"></span></div>
+    <div class="honest mono" id="i-honest"></div>
     <div id="groups"></div>
   </section>
 
@@ -539,6 +542,7 @@ let triage = ls.get("overblik.triage", null), convertFrom = null;
 const tri = i => { const t=triage&&triage.items&&triage.items[i.id]; return t&&t.text===i.text ? t : null; };
 const itemMin = i => /\((\d+)\s*m\)/i.test(i.text) ? minutesOf(i.text) : ((tri(i)||{}).minutes || 10);   // his own "(20m)" wins
 const imp = i => (tri(i)||{}).importance || 2;
+const STALE_DAYS = 14;   // a low-importance to-do open this long is offered Drop or In 4 weeks (30 Nov)
 const byImportance = (x,y) => imp(y)-imp(x) || x.created.localeCompare(y.created) || x.id.localeCompare(y.id);   // his wish of 26 Nov: importance over dates
 const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function saveLocal(){ ls.set(LS.items, items); ls.set(LS.meta, meta); }
@@ -688,7 +692,7 @@ const repeatLabel = i => !i.repeat ? "" : i.repeat===1 ? (i.on&&i.on.length===5?
 const addDays = (date, n) => { const d=new Date(date+"T12:00"); d.setDate(d.getDate()+n); return ymd(d); };
 const daysSince = date => Math.round((new Date(ymd(now())+"T12:00")-new Date(date+"T12:00"))/86400000);
 const isDue = i => !i.done && (!i.due || i.due<=ymd(now()));   // a repeating item waits until its next date
-const doneOn = (i, date) => (i.done && i.done.slice(0,10)===date) || (i.repeat && i.last && i.last.slice(0,10)===date);
+const doneOn = (i, date) => (i.done && !i.dropped && i.done.slice(0,10)===date) || (i.repeat && i.last && i.last.slice(0,10)===date);
 const evLabel = e => `${new Date(e.date+"T12:00").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"}).replace(",","")}`;
 function renderEvents(){
   const sel=document.getElementById("ev-cal"), prev=document.getElementById("ev-prev"), text=document.getElementById("cap").value;
@@ -749,12 +753,23 @@ function setLog(date, e, patch){
   d[logKey(e)]={ ...cur, name:e.name, start:e.start, end:e.end, kind:e.kind, ...patch, at:new Date().toISOString() };
   logBook.dirty=true; ls.set(LS.log,logBook);
 }
+const maxItems = () => (template && template.planning && template.planning.max_items) || Infinity;   // three things a block (30 Nov), the planner's rule too
+function honestLine(){
+  // the backlog against what the week can clear (30 Nov): open to-dos and their minutes, the last 7 days in and done,
+  // and the agenda blocks of the template week times the items a block holds
+  const todo=items.filter(i=>BLOCKS.includes(i.block)), open=todo.filter(isDue), week=ymd(new Date(now().getTime()-7*864e5));
+  const inN=todo.filter(i=>(i.created||"")>week).length, doneN=todo.filter(i=>i.done&&i.done.slice(0,10)>week&&!i.dropped&&!i.merged).length;
+  const blocks=((template&&template.events)||[]).filter(r=>r.kind==="block"&&BLOCKS.includes(r.block)).reduce((a,r)=>a+r.days.length*(r.weeks?0.5:1),0);
+  const per=maxItems()===Infinity?null:Math.round(blocks*maxItems()), h=open.reduce((a,i)=>a+itemMin(i),0)/60;
+  if(!open.length&&!inN) return "";
+  return `${open.length} open, about ${h<1?Math.round(h*60)+" min":h.toFixed(h<10?1:0)+" h"} · last 7 days ${inN} in, ${doneN} done`+(per?` · the blocks clear about ${per} a week`:"");
+}
 function agendaItems(e, date){
   // what this agenda block holds today: the items done today in its block, then the open ones that fit, oldest first
   const done=items.filter(i=>i.block===e.block&&doneOn(i,date));
   const cap=toMin(e.end)-toMin(e.start); let used=done.reduce((a,i)=>a+itemMin(i),0); const fits=[];   // done items keep their minutes
   items.filter(i=>i.block===e.block&&isDue(i)).sort(byImportance)
-    .forEach(it=>{ const m=itemMin(it); if(used+m<=cap){ used+=m; fits.push(it); } });
+    .forEach(it=>{ const m=itemMin(it); if(used+m<=cap && done.length+fits.length<maxItems()){ used+=m; fits.push(it); } });
   return done.concat(fits);
 }
 function logAgenda(date, e){   // an agenda block's entry follows its items: done, partly, or nothing yet
@@ -1228,6 +1243,7 @@ function renderNow(){
   const label=b=>b[0].toUpperCase()+b.slice(1);
   const pending=it=>meta.dirty && (!meta.lastSync || (it.updated||"")>meta.lastSync);
   // Claude's suggestion for an item, one tap each (26 Nov): another block, an app wish, a packing rule, an event, a duplicate.
+  const stale=it=>!it.repeat&&!it.later&&imp(it)===1&&BLOCKS.includes(it.block)&&daysSince(it.created.slice(0,10))>=STALE_DAYS;
   const suggest=it=>{ const t=tri(it); if(!t||it.done||it.nosuggest) return "";
     const acts=[], why=[];
     if(t.kind==="wish"&&it.block!=="app"){ why.push("looks like an app wish"); acts.push(["app","Move to App wishes"]); }
@@ -1237,12 +1253,13 @@ function renderNow(){
     const dup=t.duplicate_of&&items.find(i=>i.id===t.duplicate_of&&!i.done);
     if(dup){ why.push(`same as \u201c${dup.text.replace(/\s*\(\d+\s*m\)/i,"").slice(0,40)}\u201d`); acts.push(["merge","Merge"]); }
     if(t.kind==="purchase") why.push(`a purchase${t.price_dkk?`, about ${t.price_dkk} kr`:""}`);
+    if(stale(it)){ why.push(`open ${Math.round(daysSince(it.created.slice(0,10))/7)} weeks, low importance`); acts.push(["drop","Drop"],["later","In 4 weeks"]); }   // the honest backlog (30 Nov)
     if(!why.length) return "";
     return `<li class="edit tri"><span>Claude: ${esc(why.join("; "))}</span><span class="acts">${acts.map(([v,l])=>`<button class="pick" type="button" data-tri="${esc(it.id)}" data-v="${esc(v)}">${l}</button>`).join("")}<button class="pick" type="button" data-tri="${esc(it.id)}" data-v="no">Keep as is</button></span></li>`; };
   const row=(it,m)=>`<li class="item${it.done?" done":""}${pending(it)?" pending":""}${imp(it)===3?" imp":""}">
       <button class="box" aria-label="Mark done" data-id="${esc(it.id)}"><svg viewBox="0 0 12 12" fill="none" stroke-width="2"><path d="M2 6.5l2.5 2.5L10 3.5"/></svg></button>
       <button class="txt" data-edit="${esc(it.id)}" aria-label="Edit">${esc(it.text.replace(/\s*\(\d+\s*m\)/i,""))}<small>${it.created===today?"today":new Date(it.created).toLocaleDateString("en-GB",{day:"numeric",month:"short"})}</small></button>
-      <span class="min">${it.repeat?`<span class="rep">${esc(repeatLabel(it))}${it.due&&it.due>ymd(now())?` · ${esc(evLabel({date:it.due}))}`:""}</span> `:""}${m} m</span></li>${it.repeat&&it.due&&!it.done&&daysSince(it.due)>=Math.max(7,2*it.repeat)?`<li class="edit rc"><span>Not done for ${daysSince(it.due)<14?daysSince(it.due)+" days":Math.round(daysSince(it.due)/7)+" weeks"}. Still worth it?</span>
+      <span class="min">${it.repeat?`<span class="rep">${esc(repeatLabel(it))}${it.due&&it.due>ymd(now())?` · ${esc(evLabel({date:it.due}))}`:""}</span> `:it.due&&it.due>ymd(now())?`<span class="rep">from ${esc(evLabel({date:it.due}))}</span> `:""}${m} m</span></li>${it.repeat&&it.due&&!it.done&&daysSince(it.due)>=Math.max(7,2*it.repeat)?`<li class="edit rc"><span>Not done for ${daysSince(it.due)<14?daysSince(it.due)+" days":Math.round(daysSince(it.due)/7)+" weeks"}. Still worth it?</span>
       <span class="acts">${[["keep","Keep"],["less","Less often"],["drop","Drop"]].map(([v,l])=>`<button class="pick" data-rc="${esc(it.id)}" data-v="${v}">${l}</button>`).join("")}</span></li>`:""}${suggest(it)}${editing===it.id?`<li class="edit"><input id="e-text" value="${esc(it.text)}" aria-label="Text">
       <select id="e-block" aria-label="Block">${BLOCKS.concat("app").map(b=>`<option value="${b}"${it.block===b?" selected":""}>${b==="app"?"App wish":label(b)}</option>`).join("")}</select>
       <select id="e-repeat" aria-label="Repeat">${(()=>{ const cur=!it.repeat?"":it.repeat===1?(it.on&&it.on.length===5?"wd":"1"):String(it.repeat);
@@ -1251,9 +1268,9 @@ function renderNow(){
       <span class="acts"><button class="pick" id="e-save">Save</button><button class="pick" id="e-cancel">Cancel</button></span></li>`:""}`;
   BLOCKS.forEach(b=>{
     const open=items.filter(i=>i.block===b&&isDue(i)).sort(byImportance);
-    const doneToday=items.filter(i=>i.block===b&&i.done&&(i.done.slice(0,10)===today));
+    const doneToday=items.filter(i=>i.block===b&&i.done&&!i.dropped&&(i.done.slice(0,10)===today));
     const nb=nextBlock(b,n,todayCard,tomorrowCard); const cap=nb?nb.minutes:DEFAULT_BLOCK_MIN; let used=0; const fits=[], rolls=[];
-    open.forEach(it=>{ const m=itemMin(it); if(used+m<=cap){used+=m;fits.push([it,m]);} else rolls.push([it,m]); });
+    open.forEach(it=>{ const m=itemMin(it); if(used+m<=cap && fits.length<maxItems()){used+=m;fits.push([it,m]);} else rolls.push([it,m]); });
     if(fits.length||doneToday.length){
       const sec=document.createElement("section"); sec.className="group "+b;
       sec.innerHTML=`<div class="gh"><span class="name">${label(b)}</span><span class="when">${nb?nb.label+" · "+cap+" min":""}</span></div><ul class="items">${fits.map(([it,m])=>row(it,m)).join("")}${doneToday.map(it=>row(it,itemMin(it))).join("")}</ul>
@@ -1267,14 +1284,16 @@ function renderNow(){
     }
   });
   if(!items.some(i=>!i.done)) g.innerHTML='<div class="empty">Nothing open. Type above and press Enter.</div>';
-  document.getElementById("i-count").textContent=`${nextCount} planned · ${items.filter(i=>i.done&&i.done.slice(0,10)===today).length} done today`;
+  document.getElementById("i-count").textContent=`${nextCount} planned · ${items.filter(i=>i.done&&!i.dropped&&i.done.slice(0,10)===today).length} done today`;
   document.getElementById("b-count").textContent=backCount?`${backCount} waiting`:"empty";
+  const nStale=items.filter(i=>!i.done&&isDue(i)&&stale(i)&&tri(i)&&!i.nosuggest).length;
+  document.getElementById("i-honest").innerHTML=esc(honestLine())+(nStale?` · <button type="button" class="link" id="i-stale">${nStale} waiting 2+ weeks: drop or put off</button>`:"");
   if(!backCount) bl.innerHTML='<div class="empty">Everything open fits in the next blocks.</div>';
   // Repeating items that are not due yet (since 26 Nov): listed at the end of the backlog with their rhythm and next date,
   // so he can see and edit them; before, an item waiting for its date was nowhere in the app.
-  const later=items.filter(i=>BLOCKS.includes(i.block)&&!i.done&&i.repeat&&i.due&&i.due>today).sort((x,y)=>x.due.localeCompare(y.due));
+  const later=items.filter(i=>BLOCKS.includes(i.block)&&!i.done&&i.due&&i.due>today).sort((x,y)=>x.due.localeCompare(y.due));
   if(later.length){ const sec=document.createElement("section"); sec.className="group later";
-    sec.innerHTML=`<div class="gh"><span class="name">Repeating, not due yet</span><span class="when">${later.length}</span></div><ul class="items">${later.map(it=>row(it,itemMin(it))).join("")}</ul>`;
+    sec.innerHTML=`<div class="gh"><span class="name">Not due yet</span><span class="when">${later.length}</span></div><ul class="items">${later.map(it=>row(it,itemMin(it))).join("")}</ul>`;
     bl.appendChild(sec); }
   bl.hidden=!backlogOpen; document.getElementById("b-toggle").setAttribute("aria-expanded",String(backlogOpen));
   // App wishes: what he wants changed in Overblik itself. Read by each session; never planned into a block.
@@ -1440,6 +1459,8 @@ document.querySelector(".wrap").addEventListener("click",e=>{
   ev.cancelled=true; ev.updated=new Date().toISOString(); events.dirty=true; ls.set("overblik.events",events); renderEvents(); sync("event");
 });
 document.getElementById("b-toggle").addEventListener("click",()=>{ backlogOpen=!backlogOpen; ls.set("overblik.backlogOpen",backlogOpen); render(); });
+document.querySelector(".wrap").addEventListener("click",e=>{ if(!e.target.closest("#i-stale")) return;   // open the backlog at the first stale item
+  backlogOpen=true; ls.set("overblik.backlogOpen",true); render(); const t=document.querySelector("#backlog li.tri, #groups li.tri"); if(t) t.scrollIntoView({block:"center"}); });
 document.querySelector(".wrap").addEventListener("click",e=>{
   const ed=e.target.closest("button[data-edit]"); if(ed){ editing=ed.dataset.edit; render(); const f=document.getElementById("e-text"); if(f) f.focus(); return; }
   if(e.target.closest("#e-cancel")){ editing=null; render(); return; }
@@ -1529,6 +1550,8 @@ document.querySelector(".wrap").addEventListener("click",ev=>{   // a tap on one
   else if(v==="app") it.block="app";
   else if(v.startsWith("block:")) it.block=v.slice(6);
   else if(v==="merge"){ it.done=ts; it.merged=t.duplicate_of; }
+  else if(v==="drop"){ it.done=ts; it.dropped=true; }
+  else if(v==="later"){ const d=new Date(now()); d.setDate(d.getDate()+28); it.due=ymd(d); it.later=true; }
   else if(v==="pack"){ convertFrom=it.id; pkOpen=true; ls.set("overblik.pkOpen",true); showPage("todos"); document.getElementById("pk-item").value=it.text.replace(/\s*\(\d+\s*m\)/i,""); document.getElementById("pk-sec").scrollIntoView({block:"start"}); document.getElementById("pk-item").focus(); return; }
   else if(v==="event"){ convertFrom=it.id; const c=document.getElementById("cap"); c.value=it.text; chipByHand=true; showBlock("event"); window.scrollTo(0,0); c.focus(); return; }
   it.updated=ts; meta.dirty=true; saveLocal(); render(); sync("triage");
