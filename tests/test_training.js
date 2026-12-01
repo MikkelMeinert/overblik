@@ -68,12 +68,11 @@ const PLAN = { days: [{ date: '2026-01-06', session: 'Upper · horizontal', reas
     assert.strictEqual(log('2026-01-06')['09:00|Padel'].status, 'done');
   });
   await check('what he logged by hand is never overwritten', async () => {
-    await page.click('#tl [data-log$="13:05|Gym"][data-st="done"]'); await page.waitForTimeout(200);   // a tap on the choice reopens the three
+    const gym = await page.$$eval('#tl li', lis => { const l = lis.find(x => /Gym/.test(x.querySelector('.name').textContent)); return [l.querySelector('.lg').textContent, l.querySelectorAll('[data-log]').length]; });
+    assert.deepStrictEqual(gym, ['Done · from the training app', 0], 'a session the training app logged shows done, no buttons (1 Dec)');
+    await page.evaluate(() => { setLog('2026-01-06', { start: '13:05', name: 'Gym', end: '13:55', kind: 'body' }, { status: null }); logTraining(); });
     await page.evaluate(() => sync('test')); await page.waitForTimeout(400); await page.waitForFunction(() => !syncing, null, { timeout: 5000 });
-    assert.ok(!(log('2026-01-06')['13:05|Gym'] || {}).status, 'cleared by him stays cleared');
-    await page.click('#tl [data-log$="13:05|Gym"][data-st="partly"]'); await page.waitForTimeout(300);
-    await page.evaluate(() => sync('test')); await page.waitForTimeout(400); await page.waitForFunction(() => !syncing, null, { timeout: 5000 });
-    assert.strictEqual(log('2026-01-06')['13:05|Gym'].status, 'partly');
+    assert.ok(!(log('2026-01-06')['13:05|Gym'] || {}).status, 'cleared by him stays cleared: the training app does not log it again');
   });
   await ctx.close();
 

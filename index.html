@@ -101,6 +101,7 @@ header .sub { color: var(--fg-2); font-size: 13px; margin-top: 2px; }
 .lg .st { font-size: 12px; color: var(--fg-2); }
 .honest { font-size: 11.5px; color: var(--fg-2); margin: -4px 0 10px; }
 .honest .link { font: inherit; color: var(--fg); text-decoration: underline; text-underline-offset: 2px; padding: 0; }
+#hrs-t, #tg-open { font: 12px/1.4 var(--font-mono); color: var(--fg-3); text-decoration: underline; text-underline-offset: 2px; padding: 0; margin-top: 8px; background: none; border: 0; cursor: pointer; }
 .tl .items { list-style: none; margin: 6px 0 0; padding: 0; }
 .tl .items .item { padding: 6px 0; }
 .bc-day { margin: 6px 0 2px; font: 500 11px/1.2 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--fg-3); }
@@ -215,6 +216,16 @@ footer button { text-decoration: underline; text-underline-offset: 2px; }
 @media (prefers-reduced-motion: no-preference) { .item .box, .chip { transition: background .15s, border-color .15s; } }
 #ev-list:empty, .evrow:has(select[hidden]):has(#ev-prev:empty) { display: none; }
 span.rep { font-size: 10.5px; color: var(--fg-3); margin-right: 4px; }
+span.rep.by.soon { color: var(--warn); }
+span.rep.by.late { color: var(--bad); }
+.e-by { font-size: 12px; color: var(--fg-2); display: inline-flex; gap: 6px; align-items: center; }
+.pk-add, .eod-f { display: flex; gap: 6px; margin-top: 8px; }
+.pk-add input, .eod-f input { flex: 1 1 auto; min-width: 0; font-size: 13px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--fg); }
+.eod-list { list-style: none; margin: 0 0 4px; padding: 0; font-size: 13px; color: var(--fg-2); display: grid; gap: 2px; }
+.eod-list .w { color: var(--fg-3); font-size: 11px; }
+li.optl { color: var(--fg-2); }
+li.optl .pick { font-size: 11.5px; padding: 3px 8px; }
+.prop.ooo { --c: var(--work); }
 #pk-sec .pk-form { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
 #pk-sec .pk-form input { grid-column: 1 / -1; }
 #pk-sec .pk-form select, #pk-sec .pk-form input { font-size: 16px; padding: 7px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--fg); }
@@ -306,7 +317,7 @@ details.built .mono { color: var(--fg-3); font-size: 11.5px; margin-right: 4px; 
       <button class="chip app" type="button" data-block="app" aria-pressed="false">App</button>
       <button class="chip event" type="button" data-block="event" aria-pressed="false">Event</button>
     </div>
-    <div class="evrow"><select id="ev-cal" aria-label="Calendar" hidden><option>Transport</option><option>Hjem</option><option>S&amp;M</option></select><span id="ev-prev"></span></div>
+    <div class="evrow"><select id="ev-cal" aria-label="Calendar" hidden><option>Transport</option><option>Hjem</option><option>S&amp;M</option><option value="OOO">Work: out of office</option></select><span id="ev-prev"></span></div>
     <ul id="ev-list" aria-label="Events sent to the calendar"></ul>
   </section>
 
@@ -531,6 +542,7 @@ let beachCard = null;   // beach.json from the hub, never stored on the device
 let logBook = ls.get(LS.log, {days:{},dirty:false});        // block-by-block log: {"YYYY-MM-DD": {"HH:MM|name": entry}}; written to log.json
 let accepts = ls.get(LS.accepts, {items:[],dirty:false});
 let packing = ls.get("overblik.packing", {rules:[],dirty:false});   // his packing rules; written to packing.json, read by the evening plan (26 Nov)
+let ooo = ls.get("overblik.ooo", {items:[],dirty:false});   // out of office to set in the work calendar (1 Dec); written to ooo.json, a Claude task sets it
 let events = ls.get("overblik.events", {items:[],dirty:false});   // events he captured; written to events.json, created in the calendar by the Mac job      // proposals accepted with a tap; written to accepts.json, applied by the Mac job
 let packTicks = ls.get(LS.pack, {});                           // {"YYYY-MM-DD": {"for|item": true}}: this device only, never written to the repo
 const tomorrowOf = d => { const x=new Date(d); x.setDate(x.getDate()+1); return x; };
@@ -543,7 +555,30 @@ const tri = i => { const t=triage&&triage.items&&triage.items[i.id]; return t&&t
 const itemMin = i => /\((\d+)\s*m\)/i.test(i.text) ? minutesOf(i.text) : ((tri(i)||{}).minutes || 10);   // his own "(20m)" wins
 const imp = i => (tri(i)||{}).importance || 2;
 const STALE_DAYS = 14;   // a low-importance to-do open this long is offered Drop or In 4 weeks (30 Nov)
-const byImportance = (x,y) => imp(y)-imp(x) || x.created.localeCompare(y.created) || x.id.localeCompare(y.id);   // his wish of 26 Nov: importance over dates
+// Deadlines (1 Dec): his own date (`by`, read once from his words or set in the edit form) or the triage's; a to-do due
+// within a week goes first, soonest first. `noby` means he cleared it: the words are not read again.
+const URGENT_DAYS = 7;
+const byOf = i => i.by || (!i.noby && (tri(i)||{}).deadline) || null;
+const urgent = i => { const b=byOf(i); return !!b && !i.done && b<=addDays(ymd(now()),URGENT_DAYS); };
+const byImportance = (x,y) => (urgent(y)-urgent(x)) || (urgent(x)&&urgent(y)&&byOf(x).localeCompare(byOf(y))) || imp(y)-imp(x) || x.created.localeCompare(y.created) || x.id.localeCompare(y.id);
+function parseBy(text, from){
+  // "til fredag", "inden lørdag", "by Friday", "d. 4. december", "4. dec", "4/12", "inden jul": the date it must be done by.
+  // A weekday needs a word before it (til, inden, før, senest, by, before, until, on, på), so "fredagsbar" or a day in a
+  // title does not count. A date before `from` is next year's.
+  const t=" "+String(text||"").toLowerCase()+" ", f=from||ymd(now()), y=+f.slice(0,4);
+  const mk=(d,m)=>{ if(d<1||d>31||m<0||m>11) return null; let s=`${y}-${String(m+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+    if(new Date(s+"T12:00").getDate()!==d) return null; if(s<f) s=`${y+1}`+s.slice(4); return s; };
+  let m=t.match(/(\d{1,2})\.?\s*(jan|feb|mar|apr|maj|may|jun|jul|aug|sep|okt|oct|nov|dec)[a-zæøå]*\b/); if(m&&MON[m[2]]!==undefined){ const r=mk(+m[1],MON[m[2]]); if(r) return r; }
+  m=t.match(/(?:^|[^\d/.:])(\d{1,2})\/(\d{1,2})(?![\d/])/); if(m){ const r=mk(+m[1],+m[2]-1); if(r) return r; }
+  m=t.match(new RegExp(`\\b(?:til|inden|før|senest|by|before|until|on|på)\\s+(?:på\\s+|next\\s+|næste\\s+)?(${WD})\\b`)); if(m){ const w=WDKEY[m[1]]; return firstOn(f,[w]); }
+  if(/\b(?:jul|juleaften|christmas)\b/.test(t)) return mk(24,11);
+  return null;
+}
+function byFromText(list){   // open to-dos get the date their words give, once (like repeats)
+  let n=0; const ts=new Date().toISOString();
+  list.forEach(i=>{ if(i.done||i.by||i.noby||i.repeat||!BLOCKS.includes(i.block)) return; const b=parseBy(i.text, i.created); if(!b) return; i.by=b; i.updated=ts; n++; });
+  return n;
+}   // his wish of 26 Nov: importance over dates
 const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function saveLocal(){ ls.set(LS.items, items); ls.set(LS.meta, meta); }
 
@@ -590,9 +625,14 @@ async function sync(reason){
     for(let attempt=0; attempt<3; attempt++){
       const remote = await ghGet("inbox.json");
       let remoteItems=[]; if(!remote.missing){ try{ remoteItems=JSON.parse(remote.text).items||[]; }catch(e){ remoteItems=[]; } }
-      const merged = mergeItems(items, remoteItems);
+      // compare items only, and take the remote side before anything is filled in: the fill-ins below change the very objects
+      // remoteItems holds, so a later comparison saw no change and they were never written (1 Dec; repeats too since 26 Nov)
+      const key=l=>JSON.stringify([...l].sort((a,b)=>a.created.localeCompare(b.created)||a.id.localeCompare(b.id)));
+      const before = remote.missing ? "" : key(remoteItems);
+      const merged = mergeItems(items, remoteItems).map(i=>({...i}));
       repeatFromText(merged);   // older items whose words say how often (captured before repeats existed, 21 Nov)
-      const changed = serialize(merged) !== (remote.missing ? "" : serialize(remoteItems));
+      byFromText(merged);       // and the date their words give (1 Dec)
+      const changed = key(merged) !== before;
       items = merged;
       if(changed || remote.missing){
         const put = await ghPut("inbox.json", serialize(merged), remote.missing?null:remote.sha, `overblik: ${reason||"sync"} (${merged.filter(i=>!i.done).length} open)`);
@@ -603,6 +643,7 @@ async function sync(reason){
     }
     try{ await syncChoices(); }catch(e){ console.warn(e); }   // a pick that could not be written stays queued; the inbox sync still counts
     try{ await syncAccepts(); }catch(e){ console.warn(e); }
+    try{ await syncOoo(); }catch(e){ console.warn(e); }
     try{ await syncEvents(); }catch(e){ console.warn(e); }
     try{ await syncPacking(); }catch(e){ console.warn(e); }
     try{ await syncTargets(); }catch(e){ console.warn(e); }
@@ -701,7 +742,9 @@ function renderEvents(){
   else prev.textContent="";
   const today=ymd(now()), open=(events.items||[]).filter(e=>!e.cancelled&&e.date>=today).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
   document.getElementById("ev-list").innerHTML=open.map(e=>`<li><span>${esc(evLabel(e))} ${esc(e.start)} to ${esc(e.end)} ${esc(e.title)} · ${esc(e.calendar)}</span><button data-evcancel="${esc(e.id)}">Cancel</button></li>`).join("")
-    + (open.length?`<li><span style="color:var(--fg-3)">The Mac adds these to the calendar within 5 minutes while it is open.</span></li>`:"");
+    + (open.length?`<li><span style="color:var(--fg-3)">The calendar writer adds these within half an hour.</span></li>`:"")
+    + (ooo.items||[]).filter(o=>!o.cancelled&&o.date>=today).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start))
+      .map(o=>`<li><span>${esc(evLabel(o))} ${esc(o.start)} to ${esc(o.end)} out of office · work calendar</span><button data-ooocancel="${esc(o.id)}">Cancel</button></li>`).join("");
 }
 async function syncEvents(){
   // events.json: this app is its only writer, on every device; merged by id, the newest `updated` wins. Past dates are pruned.
@@ -716,6 +759,35 @@ async function syncEvents(){
     const again=await ghGet("events.json"); sha=again.missing?null:again.sha; let ai=[]; if(!again.missing){ try{ ai=JSON.parse(again.text).items||[]; }catch(e){} } list=merge(events.items,ai);
   }
   throw new Error("events.json: could not write");
+}
+async function syncOoo(){
+  // ooo.json: this app is its only writer, on every device; merged by id, the newest `updated` wins. Past dates are pruned.
+  // The Arbejdskalender task reads it and sets each one once in the work calendar (out of office), or removes it when cancelled.
+  const today=ymd(now()), keep=list=>(list||[]).filter(i=>(i.date||"")>=today);
+  const remote=await ghGet("ooo.json"); let rItems=[]; if(!remote.missing){ try{ rItems=JSON.parse(remote.text).items||[]; }catch(e){} }
+  const merge=(a,b)=>{ const m={}; b.concat(a).forEach(i=>{ const o=m[i.id]; if(!o||(i.updated||"")>(o.updated||"")) m[i.id]=i; }); return keep(Object.values(m)); };
+  if(!ooo.dirty){ ooo={items:merge(ooo.items,rItems),dirty:false}; ls.set("overblik.ooo",ooo); return; }
+  let list=merge(ooo.items,rItems);
+  for(let attempt=0, sha=remote.missing?null:remote.sha; attempt<3; attempt++){
+    const put=await ghPut("ooo.json", JSON.stringify({updated:new Date().toISOString(),items:list},null,1)+"\n", sha, "overblik: out of office");
+    if(!put.conflict){ const after=merge(ooo.items,list), more=JSON.stringify(after)!==JSON.stringify(list); ooo={items:after,dirty:more}; ls.set("overblik.ooo",ooo); return; }
+    const again=await ghGet("ooo.json"); sha=again.missing?null:again.sha; let ai=[]; if(!again.missing){ try{ ai=JSON.parse(again.text).items||[]; }catch(e){} } list=merge(ooo.items,ai);
+  }
+  throw new Error("ooo.json: could not write");
+}
+const oooFor = (date,start,end) => ooo.items.find(i=>!i.cancelled&&i.date===date&&i.start===start&&i.end===end);
+function oooToggle(date, start, end, why){
+  const cur=oooFor(date,start,end), ts=new Date().toISOString();
+  if(cur){ cur.cancelled=true; cur.updated=ts; } else ooo.items.push({ id:uid(), date, start, end, ...(why?{why}:{}), created:ts, updated:ts });
+  ooo.dirty=true; ls.set("overblik.ooo",ooo); render(); sync("ooo");
+}
+function oooHTML(c){   // the planner's suggestions for tomorrow, one tap each
+  const list=(c&&c.ooo)||[]; if(!list.length) return "";
+  return list.map(o=>{ const on=!!oooFor(o.date,o.start,o.end);
+    return `<div class="prop ooo"><div class="p-h"><span class="tag">Work calendar</span><b>Out of office</b> <span class="mono">${esc(o.start)} to ${esc(o.end)}</span></div>`
+      + `<div class="p-w">${esc((o.for||[]).join(", "))} in office hours</div>`
+      + `<div class="slots"><button class="slot" type="button" data-ooo="${esc(o.date+"|"+o.start+"|"+o.end)}" aria-pressed="${on}">${on?"Set: tap to take it back":"Set out of office"}</button></div>`
+      + `<div class="p-a">${on?"Your work calendar gets it at the next run of the work-calendar task (04:31 or 16:31).":"Only the time goes to the work calendar, titled Out of office."}</div></div>`; }).join("");
 }
 async function syncAccepts(){
   // accepts.json: this app is its only writer; the Mac job reads it and moves each accepted event once. Past dates are pruned.
@@ -774,8 +846,9 @@ function agendaItems(e, date){
 }
 function logAgenda(date, e){   // an agenda block's entry follows its items: done, partly, or nothing yet
   const list=agendaItems(e,date), done=list.filter(i=>doneOn(i,date)).length, cur=((logBook.days[date]||{})[logKey(e)])||{};
-  if(cur.status==="skipped" && !done) return;
-  const status = !done ? null : done===list.length ? "done" : "partly";
+  const tbDid=/^tankebænken/i.test(e.name) && practiceOn(date);   // journal, reading or an idea that day counts for the weekend block (1 Dec)
+  if(cur.status==="skipped" && !done && !tbDid) return;
+  const status = done ? (done===list.length ? "done" : "partly") : tbDid ? "done" : null;
   if(cur.status===status && cur.items && cur.items.done===done && cur.items.planned===list.length) return;
   setLog(date, e, { status, items:{ done, planned:list.length } });
 }
@@ -793,6 +866,11 @@ function logHTML(date, e){
       + `<button type="button" data-log="${k}" data-st="skipped" aria-pressed="${r.status==="skipped"}" style="--c:var(--bad)">Skipped</button>${whyHTML(r,k)}</div>`;
   }
   const b=(st,label,c)=>`<button type="button" data-log="${k}" data-st="${st}" aria-pressed="${r.status===st}" style="--c:var(--${c})">${label}</button>`;
+  if(isTrainingRow(e) && (!r.status || r.from==="training")){
+    if(r.status==="done") return `<div class="lg"><span class="st">Done · from the training app</span></div>`;
+    return `<div class="lg"><span class="st">Log it in the training app; it shows here.</span>${b("skipped","Skipped","bad")}${whyHTML(r,k)}`
+      + (r.status ? `<input class="ln" type="text" enterkeyhint="done" placeholder="note (optional)" data-lognote="${k}" value="${esc(r.note||"")}">` : "") + `</div>`;
+  }
   const all=[["done","Done","ok"],["partly","Partly","warn"],["skipped","Skipped","bad"]];   // once logged only the choice shows; a tap on it reopens the three
   return `<div class="lg">${all.filter(([st])=>!r.status||r.status===st).map(x=>b(...x)).join("")}${whyHTML(r,k)}`
     + (r.status ? `<input class="ln" type="text" enterkeyhint="done" placeholder="note (optional)" data-lognote="${k}" value="${esc(r.note||"")}">` : "") + `</div>`;
@@ -812,7 +890,8 @@ const tbRepo = () => cfg.tbRepo || "tankebaenken-data";
 const trRepo = () => cfg.trRepo || "training-data";
 let training = null;   // { date, day: {workout, sport} } for today
 const SESSION_NAMES = { "upper-horiz":"Upper · horizontal", "upper-vert":"Upper · vertical", "lower-strength":"Lower · strength", "lower-power":"Lower · power", "lower-post":"Lower · posterior", "lower-posterior":"Lower · posterior" };
-const SPORT_NAMES = { bvb:"Beach volley", padel:"Padel", squash:"Squash", other:"Sport" }, SPORT_MATCH = { bvb:/beach|volley/i, padel:/padel/i, squash:/squash/i };
+const SPORT_NAMES = { bvb:"Beach volley", padel:"Padel", squash:"Squash", other:"Sport" }, SPORT_MATCH = { bvb:/beach|volley/i, padel:/padel/i, squash:/squash/i, gravel:/gravel|cykeltur/i };
+SPORT_NAMES.gravel = "Gravel ride";
 function trainingDay(st, plan, date){
   // The session's time is its first to its last logged set, to the nearest 5 minutes; sport ends when it was logged.
   if(!st) return null;
@@ -841,10 +920,42 @@ function withTraining(day, date){
   }
   tr.sport.forEach(sp=>{
     const re=SPORT_MATCH[sp.type], i=re?evs.findIndex(e=>!e.fromTraining&&e.kind==="sport"&&re.test(e.name)):-1;
-    if(i>=0) evs[i]={ ...evs[i], start:sp.start, end:sp.end, source:`logged in the training app · planned ${evs[i].start}`, fromTraining:true };
+    if(i>=0) evs[i]={ ...evs[i], source:"logged in the training app", fromTraining:true };   // the calendar keeps the time: a game logged later has no clock of its own (1 Dec)
     else evs.push({ name:sp.name, kind:"sport", start:sp.start, end:sp.end, source:"logged in the training app", fromTraining:true });
   });
   return { ...day, events:evs };
+}
+// Workouts and sport are logged in the training app only (his wish of 30 Nov): their rows here carry no Done or Partly,
+// they show done once the training app has it, and keep Skipped (with why) for a session that did not happen.
+function isTrainingRow(e){
+  if(!e || !(e.kind==="sport"||e.kind==="body")) return false; if(e.fromTraining) return true;
+  const words=((template&&template.planning&&template.planning.workouts)||["Gym","Træning","Upper","Lower"]).map(w=>w.toLowerCase());
+  return words.includes(String(e.name||"").split(/[\s:·]+/)[0].toLowerCase()) || Object.values(SPORT_MATCH).some(re=>re.test(e.name||""));
+}
+// Reading or journaling counts for the row it belongs to (his wish of 30 Nov): the evening Læsning row is done once he has
+// logged a book (not the paper) from two hours before its start; the weekend Tankebænken once he has journaled, read or
+// worked an idea that day. A row he logged himself is left alone. Returns true when it logged something.
+function practiceOn(date){
+  const newsId=(tbList("books").find(b=>b.kind==="news")||{}).id, local=iso=>iso?ymd(new Date(iso)):"";
+  return tbReadings().some(r=>r.date===date&&+r.minutes>0&&tbId(r.bookId)!==newsId)
+    || (tb.entries||[]).some(e=>e.date===date) || (tb.journal||[]).some(e=>!e.id&&local(e.createdAt)===date)
+    || tbList("quarry").some(q=>local(q.updatedAt||q.createdAt)===date);
+}
+function logPractice(){
+  const date=ymd(now()), n=now(), nm=n.getHours()*60+n.getMinutes(), d=todayCard||templateDay(n)||{events:[]}; let changed=false;
+  const newsId=(tbList("books").find(b=>b.kind==="news")||{}).id;
+  (d.events||[]).forEach(e=>{
+    if(toMin(e.start)>nm) return; const cur=(logBook.days[date]||{})[logKey(e)];
+    if(/^læsning/i.test(e.name)){
+      if(cur) return;
+      const from=toMin(e.start)-120, mine=tbReadings().filter(r=>r.date===date&&+r.minutes>0&&tbId(r.bookId)!==newsId&&(!r.updatedAt||(()=>{ const t=new Date(r.updatedAt); return t.getHours()*60+t.getMinutes()>=from; })()));
+      if(mine.length){ setLog(date, e, { status:"done", from:"reading", note:`${mine.reduce((a,r)=>a+(+r.minutes),0)} min read` }); changed=true; }
+    } else if(e.kind==="block" && /^tankebænken/i.test(e.name) && (!cur||cur.from==="practice"||!cur.status) && practiceOn(date)){
+      const before=JSON.stringify(cur||null); logAgenda(date, e); const after=(logBook.days[date]||{})[logKey(e)];
+      if(JSON.stringify(after||null)!==before){ if(after&&after.status==="done"&&!(cur&&cur.status)) after.from="practice"; changed=true; }
+    }
+  });
+  return changed;
 }
 function logTraining(){   // a row from the training app counts as done, unless he logged it himself
   const date=ymd(now()), d=withTraining(todayCard||templateDay(now())||{events:[]}, date);
@@ -1126,7 +1237,7 @@ const shortWhy = w => String(w||"").replace(/^overlaps /,"clashes with ").replac
 // template.json's packing lists, "Work", or "Every day" (every day he leaves home). The planner applies them (packing_rules_for).
 let pkOpen=ls.get("overblik.pkOpen",false);
 const DAYNAME={mon:"Monday",tue:"Tuesday",wed:"Wednesday",thu:"Thursday",fri:"Friday",sat:"Saturday",sun:"Sunday"};
-function pkWhen(r){ return !r.on ? "every time" : `${r.every===14?"every other":"every"} ${DAYNAME[r.on[0]]}`; }
+function pkWhen(r){ return r.date ? `only ${evLabel({date:r.date})}` : !r.on ? "every time" : `${r.every===14?"every other":"every"} ${DAYNAME[r.on[0]]}`; }
 function pkNext(r){ let d=ymd(now()); for(let k=0;k<30;k++){ const wd=WEEKDAYS[new Date(d+"T12:00").getDay()];
   if(!r.on||r.on.includes(wd)){ if(!(r.every&&r.from) || ((new Date(d+"T12:00")-new Date(r.from+"T12:00"))/86400000)%r.every===0) return d; } d=addDays(d,1); } return null; }
 function renderPacking(){
@@ -1136,7 +1247,7 @@ function renderPacking(){
   const when=document.getElementById("pk-when").value, st=document.getElementById("pk-start");
   on.hidden=!when; st.hidden=when!=="14";
   if(when==="14"){ const first=firstOn(ymd(now()),[on.value]), keep=st.value; st.innerHTML=[first,addDays(first,7)].map(d=>`<option value="${d}">first ${esc(evLabel({date:d}))}</option>`).join(""); if([...st.options].some(o=>o.value===keep)) st.value=keep; }
-  const live=(packing.rules||[]).filter(r=>!r.removed);
+  const live=(packing.rules||[]).filter(r=>!r.removed&&(!r.date||r.date>=ymd(now())));
   document.getElementById("pk-list").innerHTML=live.length?live.map(r=>{ const nx=pkNext(r);
     return `<li><span>${esc(r.item)} <span class="w">· ${esc(r.for==="Every day"?"every day out":r.for)} · ${esc(pkWhen(r))}${nx?` · next ${esc(evLabel({date:nx}))}`:""}</span></span><button class="pick" type="button" data-pkdel="${esc(r.id)}">Remove</button></li>`; }).join(""):'<li class="w">No rules yet.</li>';
   document.getElementById("pk-count").textContent=live.length?`${live.length}`:"";
@@ -1159,16 +1270,18 @@ async function syncPacking(){
 const GROUPS = { Work:["Work"], Sport:["Training","Sport"], People:["S&M","Out"], Upkeep:["Praktisk","Hus"], Mind:["Tankebænken","Morning","Fremtid"], Rest:["Home"] };
 let targets = ls.get("overblik.targets", {targets:{},dirty:false});   // hours per week he wants per group; written to targets.json
 function groupsOf(w){ if(w.groups) return w.groups; const o={}; Object.entries(GROUPS).forEach(([g,as])=>o[g]={ planned:null, done:Math.round(as.reduce((t,a)=>t+((w.hours||{})[a]||0),0)*10)/10 }); return o; }
+let targetsOpen=false;   // the target column (never used in two weeks) shows when a target is set or he asks for it (1 Dec)
 function renderGroups(){
   const el=document.getElementById("wk-g"), rows=(weekly||[]).filter(w=>w.hours).slice(-6);
   if(!rows.length){ el.innerHTML=""; return; }
+  const showT=targetsOpen||Object.keys(targets.targets||{}).length>0;
   const last=rows[rows.length-1], g=groupsOf(last), base=rows.filter(w=>!NOT_BASELINE.includes(w.week));
   const avg=k=>base.length?base.reduce((t,w)=>t+(groupsOf(w)[k].done||0),0)/base.length:null, f=v=>v==null?"·":(Math.round(v*10)/10).toFixed(1);
-  el.innerHTML=`<table class="wk grp"><thead><tr><th>W${esc(last.week.slice(-2))}</th><th>plan</th><th>done</th><th>target</th><th class="avg">avg</th></tr></thead><tbody>${
+  el.innerHTML=`<table class="wk grp"><thead><tr><th>W${esc(last.week.slice(-2))}</th><th>plan</th><th>done</th>${showT?"<th>target</th>":""}<th class="avg">avg</th></tr></thead><tbody>${
     Object.keys(GROUPS).map(k=>{ const t=targets.targets[k], d=g[k].done||0, ratio=t?Math.min(1,d/t):null;
       return `<tr><td>${esc(k)}${t?`<span class="gbar"><i style="width:${Math.round(ratio*100)}%"></i></span>`:""}</td><td>${f(g[k].planned)}</td><td>${f(d)}</td>`
-        + `<td><input class="tg" type="number" inputmode="decimal" min="0" step="0.5" data-tg="${esc(k)}" value="${t??""}" placeholder="·" aria-label="Target for ${esc(k)}, hours a week"></td><td class="avg">${f(avg(k))}</td></tr>`; }).join("")
-  }</tbody></table><div class="src">Done: the calendar, less what you logged as skipped, plus the hours you gave at the end of a day. Avg: ordinary weeks. Targets are hours a week; the monthly tuning reads them.</div>`;
+        + (showT?`<td><input class="tg" type="number" inputmode="decimal" min="0" step="0.5" data-tg="${esc(k)}" value="${t??""}" placeholder="·" aria-label="Target for ${esc(k)}, hours a week"></td>`:"")+`<td class="avg">${f(avg(k))}</td></tr>`; }).join("")
+  }</tbody></table><div class="src">Done: the calendar, less what you logged as skipped, plus the hours you gave at the end of a day. Avg: ordinary weeks.${showT?" Targets are hours a week; the monthly tuning reads them.":` <button type="button" class="link" id="tg-open">Set targets</button>`}</div>`;
 }
 async function syncTargets(){
   const remote=await ghGet("targets.json"); let rt={}, rAt=""; if(!remote.missing){ try{ const j=JSON.parse(remote.text); rt=j.targets||{}; rAt=j.updated||""; }catch(e){} }
@@ -1185,10 +1298,19 @@ function unrecordedHours(day){
   ev.forEach(([a,b])=>{ a=Math.max(a,cur); b=Math.min(b,hi); if(b>a){ cov+=b-a; cur=b; } });
   return Math.max(0,Math.round((hi-lo-cov)/30)/2);
 }
+let hoursOpen=false;
 function renderUnrec(day, n){
+  // From 19:00: one line about the day, saved to his journal (1 Dec: logging in the evening is the habit that stuck, so the
+  // journal rides on it). The hours outside the calendar, never used in two weeks, are folded under a link.
   const el=document.getElementById("t-unrec"); el.hidden=n.getHours()<19; if(el.hidden) return;
   const date=ymd(n), have=((logBook.days[date]||{})[UNREC]||{}).hours||{}, given=Object.values(have).reduce((a,b)=>a+b,0), total=unrecordedHours(day);
-  el.innerHTML=`<div class="pk-h">Not in the calendar today: about ${total} h${given?` · ${given} h given`:""}</div><div class="ticks">${
+  const lines=(tb.entries||[]).filter(e=>e.date===date).map(e=>({text:e.text})).concat((tb.journal||[]).filter(e=>!e.id&&ymd(new Date(e.createdAt))===date).map(e=>({text:e.text,waiting:true})));
+  const eod=`<div class="pk-h">One line about today</div>`
+    + (lines.length?`<ul class="eod-list">${lines.map(l=>`<li>${esc(l.text.length>140?l.text.slice(0,140)+"…":l.text)}${l.waiting?' <span class="w">waiting to sync</span>':""}</li>`).join("")}</ul>`:"")
+    + `<form class="eod-f" id="eod-f"><input class="eod" id="eod" type="text" enterkeyhint="done" placeholder="${lines.length?"Another line":"How was today, in one line"}" aria-label="One line about today" autocomplete="off"><button class="pick" type="submit">Save to journal</button></form>`;
+  const hrs=`<button type="button" class="link" id="hrs-t" aria-expanded="${hoursOpen}">Hours not in the calendar${given?` · ${given} h given`:""}</button>`;
+  if(!hoursOpen){ el.innerHTML=eod+hrs; return; }
+  el.innerHTML=eod+hrs+`<div class="pk-h">Not in the calendar today: about ${total} h${given?` · ${given} h given`:""}</div><div class="ticks">${
     Object.keys(GROUPS).map(g=>`<button class="tick" type="button" data-unrec="${esc(g)}" aria-pressed="${!!have[g]}">${esc(g)}${have[g]?` ${have[g]} h`:""}</button>`).join("")
   }<button class="tick" type="button" data-unrec="">Clear</button></div>`;
 }
@@ -1209,7 +1331,7 @@ function renderWeek(){
     +(base.length?`Average of ${base.length} week${base.length===1?"":"s"}. `:"No ordinary week yet, so no average. ")+"From the calendar; overlaps are not netted out. Written each Sunday evening"+(weeklyFrom.startsWith("shadow/")?" (shadow run)":"")+".";
 }
 let renderHeld=false;   // a note being typed is not wiped by a re-render; the render waits until he leaves the field
-document.addEventListener("focusout",ev=>{ if(ev.target.matches&&ev.target.matches("input.ln, input.tg, #e-text, #tb-j-text, #tb-j-where, #tb-b-title, #tb-b-author")&&renderHeld){ renderHeld=false; setTimeout(render,0); } });
+document.addEventListener("focusout",ev=>{ if(ev.target.matches&&ev.target.matches("input.ln, input.tg, input.pka, input.eod, #e-text, #e-by, #tb-j-text, #tb-j-where, #tb-b-title, #tb-b-author")&&renderHeld){ renderHeld=false; setTimeout(render,0); } });
 function typing(){ const a=document.activeElement; return !!(a&&a.matches&&a.matches('input:not([type]), input[type="text"], input[type="search"], textarea')); }
 function render(){
   // While he types (any text field has focus), a redraw from a sync or the minute timer must not move the page: the page
@@ -1220,7 +1342,8 @@ function render(){
 }
 document.addEventListener("focusout",()=>setTimeout(()=>{ if(!typing()) document.body.style.minHeight=""; },0));
 function renderNow(){
-  const a=document.activeElement; if(a&&a.matches&&a.matches("input.ln, input.tg, #e-text, #tb-j-text, #tb-j-where, #tb-b-title, #tb-b-author")){ renderHeld=true; return; }
+  const a=document.activeElement; if(a&&a.matches&&a.matches("input.ln, input.tg, input.pka, input.eod, #e-text, #e-by, #tb-j-text, #tb-j-where, #tb-b-title, #tb-b-author")){ renderHeld=true; return; }
+  if(logPractice() && !syncing) setTimeout(()=>sync("log"),0);
   const n=now(); const day = withTraining(todayCard || templateDay(n) || { week:null, events:[], info:[] }, ymd(n));
   document.getElementById("h-date").textContent = n.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});
   const wk = day.week || weekLetter(n), wkNote = wk && template && template.week_notes && template.week_notes[wk];
@@ -1229,9 +1352,9 @@ function renderNow(){
   const planned = timeline(document.getElementById("tl"), day, ymd(n), nowMin);
   document.getElementById("t-sum").textContent = (day.events||[]).length ? `${Math.round(planned/60*10)/10} h in blocks` : "";
   document.getElementById("fyi").innerHTML = (day.info&&day.info.length)?`<b>FYI</b> ${day.info.map(esc).join(" · ")}`:"";
-  document.getElementById("t-notes").innerHTML = loadNotes(day) + shortConflicts(day.conflicts).map(c=>`<li class="conf"><b>Conflict</b> ${esc(c)}</li>`).join("")
+  document.getElementById("t-notes").innerHTML = optLine(day, ymd(n)) + loadNotes(day) + shortConflicts(day.conflicts).map(c=>`<li class="conf"><b>Conflict</b> ${esc(c)}</li>`).join("")
     + (day.adjustments||[]).map(a=>`<li><b>Adjusted</b> ${esc(a)}</li>`).join("");
-  document.getElementById("t-pack").innerHTML = packHTML(eveningToday);
+  document.getElementById("t-pack").innerHTML = packHTML(eveningToday, ymd(n));
   renderTomorrow(n);
   document.getElementById("t-src").textContent = (todayCard ? (todayFromEvening ? `from last evening's plan, ${clock(todayCard.generated)}` : `from planner card, ${clock(todayCard.generated)}`)
     : template ? "from template.json; the planner card replaces this once the morning run writes today.json"
@@ -1260,12 +1383,13 @@ function renderNow(){
   const row=(it,m)=>`<li class="item${it.done?" done":""}${pending(it)?" pending":""}${imp(it)===3?" imp":""}">
       <button class="box" aria-label="Mark done" data-id="${esc(it.id)}"><svg viewBox="0 0 12 12" fill="none" stroke-width="2"><path d="M2 6.5l2.5 2.5L10 3.5"/></svg></button>
       <button class="txt" data-edit="${esc(it.id)}" aria-label="Edit">${esc(it.text.replace(/\s*\(\d+\s*m\)/i,""))}<small>${it.created===today?"today":new Date(it.created).toLocaleDateString("en-GB",{day:"numeric",month:"short"})}</small></button>
-      <span class="min">${it.repeat?`<span class="rep">${esc(repeatLabel(it))}${it.due&&it.due>ymd(now())?` · ${esc(evLabel({date:it.due}))}`:""}</span> `:it.due&&it.due>ymd(now())?`<span class="rep">from ${esc(evLabel({date:it.due}))}</span> `:""}${m} m</span></li>${it.repeat&&it.due&&!it.done&&daysSince(it.due)>=Math.max(7,2*it.repeat)?`<li class="edit rc"><span>Not done for ${daysSince(it.due)<14?daysSince(it.due)+" days":Math.round(daysSince(it.due)/7)+" weeks"}. Still worth it?</span>
+      <span class="min">${byOf(it)&&!it.done?`<span class="rep by${byOf(it)<today?" late":urgent(it)?" soon":""}">${byOf(it)<today?"was due":"by"} ${esc(evLabel({date:byOf(it)}))}</span> `:""}${it.repeat?`<span class="rep">${esc(repeatLabel(it))}${it.due&&it.due>ymd(now())?` · ${esc(evLabel({date:it.due}))}`:""}</span> `:it.due&&it.due>ymd(now())?`<span class="rep">from ${esc(evLabel({date:it.due}))}</span> `:""}${m} m</span></li>${it.repeat&&it.due&&!it.done&&daysSince(it.due)>=Math.max(7,2*it.repeat)?`<li class="edit rc"><span>Not done for ${daysSince(it.due)<14?daysSince(it.due)+" days":Math.round(daysSince(it.due)/7)+" weeks"}. Still worth it?</span>
       <span class="acts">${[["keep","Keep"],["less","Less often"],["drop","Drop"]].map(([v,l])=>`<button class="pick" data-rc="${esc(it.id)}" data-v="${v}">${l}</button>`).join("")}</span></li>`:""}${suggest(it)}${editing===it.id?`<li class="edit"><input id="e-text" value="${esc(it.text)}" aria-label="Text">
       <select id="e-block" aria-label="Block">${BLOCKS.concat("app").map(b=>`<option value="${b}"${it.block===b?" selected":""}>${b==="app"?"App wish":label(b)}</option>`).join("")}</select>
       <select id="e-repeat" aria-label="Repeat">${(()=>{ const cur=!it.repeat?"":it.repeat===1?(it.on&&it.on.length===5?"wd":"1"):String(it.repeat);
         return [["","No repeat"],["1","Every day"],["wd","Every workday"],["7","Every week"],["14","Every other week"],["30","Every month"]].map(([v,l])=>`<option value="${v}"${cur===v?" selected":""}>${l}</option>`).join(""); })()}</select>
       <select id="e-on" aria-label="On">${[["","any day"],["mon","Monday"],["tue","Tuesday"],["wed","Wednesday"],["thu","Thursday"],["fri","Friday"],["sat","weekend"],["sun","Sunday"]].map(([v,l])=>`<option value="${v}"${(it.on&&it.on.length===1?it.on[0]:"")===v?" selected":""}>${l}</option>`).join("")}</select>
+      <label class="e-by">by <input id="e-by" type="date" value="${esc(it.by||((!it.noby&&(tri(it)||{}).deadline)||""))}" aria-label="Done by"></label>
       <span class="acts"><button class="pick" id="e-save">Save</button><button class="pick" id="e-cancel">Cancel</button></span></li>`:""}`;
   BLOCKS.forEach(b=>{
     const open=items.filter(i=>i.block===b&&isDue(i)).sort(byImportance);
@@ -1356,7 +1480,8 @@ function timeline(tl, day, date, nowMin){
   // One day's rows. nowMin is null for a day that is not today (nothing is past, nothing is "now"). Returns minutes outside work.
   tl.innerHTML=""; let planned=0;
   const gaps=(day.gaps||[]).map(g=>({e:{start:g.start,end:g.end,name:g.text,kind:"gap"},gap:g}));
-  const rows=(day.events||[]).map(e=>({e})).concat((day.options||[]).map(e=>({e,opt:true}))).concat(gaps).sort((x,y)=>x.e.start.localeCompare(y.e.start)||x.e.end.localeCompare(y.e.end));
+  const isPicked=e=>choices.options[date+"|"+e.name]==="yes";   // options not picked are one line under the day (1 Dec), not rows
+  const rows=(day.events||[]).map(e=>({e})).concat((day.options||[]).filter(isPicked).map(e=>({e,opt:true}))).concat(gaps).sort((x,y)=>x.e.start.localeCompare(y.e.start)||x.e.end.localeCompare(y.e.end));
   rows.forEach(({e,opt,gap})=>{
     if(gap){   // free time at home with one quick to-do in it (26 Nov): a suggestion, never a block
       const it=items.find(i=>i.id===gap.id); if(!it) return; const li=document.createElement("li");
@@ -1380,12 +1505,24 @@ function timeline(tl, day, date, nowMin){
   });
   return planned;
 }
-function packHTML(card){
+function optLine(day, date){   // the options he has not picked, in one dimmed line with their "I'm going"
+  const o=(day&&day.options||[]).filter(e=>choices.options[date+"|"+e.name]!=="yes"); if(!o.length) return "";
+  return `<li class="optl"><b>Option</b> ${o.map(e=>`${esc(e.name)} ${esc(e.start)} <button class="pick" type="button" data-opt="${esc(date+"|"+e.name)}" aria-pressed="false">I'm going</button>`).join(" · ")}</li>`;
+}
+function packHTML(card, date){
   // The packing lists of a plan as tick boxes. Ticks are kept per date on this device; they carry from the evening into the day.
-  const lists=(card&&card.pack)||[]; if(!lists.length) return "";
+  // Since 1 Dec he can add a thing for this one date (packing.json, `date`): it shows at once under Extra, and the next
+  // re-plan puts it in the plan's own Extra list too.
+  date=date||(card&&card.date); if(!date) return "";
+  const extra=(packing.rules||[]).filter(r=>!r.removed&&r.date===date).map(r=>r.item);
+  const lists=((card&&card.date===date&&card.pack)||[]).map(p=>({...p, items:p.items.slice()}));
+  if(extra.length){ const x=lists.find(p=>p.for==="Extra"); if(x) extra.forEach(i=>{ if(!x.items.includes(i)) x.items.push(i); }); else lists.push({ for:"Extra", items:extra }); }
+  const add=`<form class="pk-add" data-pkadd="${esc(date)}"><input class="pka" placeholder="Add something to bring ${date===ymd(now())?"today":"tomorrow"}" aria-label="Add to the packing list" autocomplete="off"><button class="pick" type="submit">Add</button></form>`;
+  if(!lists.length) return add;
+  card={ date, pack:lists };
   const t=packTicks[card.date]||{}, all=lists.flatMap(p=>p.items.map(i=>p.for+"|"+i)), done=all.filter(k=>t[k]).length;
   return `<div class="pk-n">${done} of ${all.length} packed</div>` + lists.map(p=>`<div><div class="pk-h">${esc(p.for)}</div><div class="ticks">${
-    p.items.map(i=>{ const k=p.for+"|"+i; return `<button class="tick" type="button" data-pack="${esc(card.date+"/"+k)}" aria-pressed="${!!t[k]}">${esc(i)}</button>`; }).join("")}</div></div>`).join("");
+    p.items.map(i=>{ const k=p.for+"|"+i; return `<button class="tick" type="button" data-pack="${esc(card.date+"/"+k)}" aria-pressed="${!!t[k]}">${esc(i)}</button>`; }).join("")}</div></div>`).join("") + add;
 }
 // Day load (26 Nov): one line when the day is heavy, one when the evening before ended late.
 function loadNotes(card){ const l=card&&card.load; if(!l) return "";
@@ -1404,8 +1541,8 @@ function renderTomorrow(n){
   const notes=[];
   if(away.length) notes.push(`<li><b>Away</b> ${away.map(a=>`${esc(a.from)} to ${esc(a.to)} (${a.for.map(esc).join(", ")})`).join(", home, ")}</li>`);
   (c.adjustments||[]).filter(a=>!movedNames.some(m=>a.startsWith(m+" "))).forEach(a=>notes.push(`<li><b>Adjusted</b> ${esc(a)}</li>`));
-  document.getElementById("tm-notes").innerHTML=loadNotes(c)+notes.join("");
-  document.getElementById("tm-pack").innerHTML=packHTML(c);
+  document.getElementById("tm-notes").innerHTML=optLine(c, c.date)+loadNotes(c)+notes.join("");
+  document.getElementById("tm-pack").innerHTML=packHTML(c, c.date);
   // proposals: short cards. The first slot is the suggestion; "Accept suggested" takes the first slot of every card in one tap,
   // and the Mac job moves them at its next run. Dragging in the calendar still works.
   const cal=`calshow:${Math.round((new Date(tm.getFullYear(),tm.getMonth(),tm.getDate(),12)-Date.UTC(2001,0,1))/1000)}`;
@@ -1418,7 +1555,7 @@ function renderTomorrow(n){
       return `<button class="slot" type="button" data-acc="${pi}|${si}" aria-pressed="${on}">${esc(s.label)}${si===0?'<span class="sug">suggested</span>':""}</button>`; }).join("")}</div>`; };
   const open_=props.filter(p=>tappable(p) && !accepts.items.some(x=>x.id===acceptId(c,p))).length, anyTap=props.some(tappable);
   const allBar = anyTap ? `<div class="acc-all">${open_?`<button class="btn primary" type="button" id="acc-all">Accept suggested (${open_})</button><span>Your Mac moves them at its next run.</span>`:`<span>All answered. Your Mac moves them at its next run.</span>`} ${open}</div>` : "";
-  document.getElementById("tm-props").innerHTML = allBar + props.map((p,pi)=>{
+  document.getElementById("tm-props").innerHTML = oooHTML(c) + allBar + props.map((p,pi)=>{
     if(tappable(p)){ const a=accepts.items.find(x=>x.id===acceptId(c,p));
       return `<div class="prop move">${head("Yours to move",p)}${taps(p,pi)}${a?`<div class="p-a">Accepted. Tap it again to take it back.</div>`:""}</div>`; }
     if(p.action==="moved") return `<div class="prop moved">${head("Moved",p)}${slots((p.slots||[]).slice(0,1))}</div>`;
@@ -1476,9 +1613,11 @@ document.querySelector(".wrap").addEventListener("click",e=>{
   if(e.target.closest("#e-save")){
     const it=items.find(i=>i.id===editing), text=document.getElementById("e-text").value.trim(), b=document.getElementById("e-block").value, rv=document.getElementById("e-repeat").value, ov=document.getElementById("e-on").value;
     const r=rv==="wd"?1:(+rv||null), on=rv==="wd"?WORKDAYS:((r===7||r===14)&&ov?[ov]:null), same=(x,y)=>JSON.stringify(x||null)===JSON.stringify(y||null);
+    const bv=(document.getElementById("e-by")||{}).value||"", byWas=it?(it.by||((!it.noby&&(tri(it)||{}).deadline)||"")):"";
     editing=null;
-    if(it && text && (text!==it.text || b!==it.block || r!==(it.repeat||null) || !same(on,it.on))){
+    if(it && text && (text!==it.text || b!==it.block || r!==(it.repeat||null) || !same(on,it.on) || bv!==byWas)){
       it.text=text; it.block=b;
+      if(bv!==byWas){ if(bv){ it.by=bv; delete it.noby; } else { delete it.by; it.noby=true; } }
       if(r!==(it.repeat||null) || !same(on,it.on)){ if(r){ it.repeat=r; if(on) it.on=on; else delete it.on; it.due=firstOn(it.due&&it.due>ymd(now())?it.due:ymd(now()),on); delete it.norepeat; } else { delete it.repeat; delete it.due; delete it.on; it.norepeat=true; } }
       it.updated=new Date().toISOString(); meta.dirty=true; saveLocal(); render(); sync("edit"); }
     else render();
@@ -1497,12 +1636,15 @@ document.getElementById("cap-form").addEventListener("submit",e=>{
   if(block==="event"){
     const ev=parseEvent(text); if(!ev){ renderEvents(); return; }   // the hint says what is missing; the text stays
     const cal=document.getElementById("ev-cal"), ts2=new Date().toISOString();
+    if(cal.value==="OOO"){ ooo.items.push({ id:uid(), date:ev.date, start:ev.start, end:ev.end, why:ev.title||null, created:ts2, updated:ts2 }); ooo.dirty=true; ls.set("overblik.ooo",ooo);
+      inp.value=""; cal.value="Transport"; chipByHand=false; showBlock("praktisk"); render(); inp.focus(); sync("ooo"); return; }
     events.items.push({ id:uid(), title:ev.title, calendar:cal.value, date:ev.date, start:ev.start, end:ev.end, created:ts2, updated:ts2 }); events.dirty=true; ls.set("overblik.events",events); finishConvert();
     inp.value=""; cal.value="Transport"; chipByHand=false; showBlock("praktisk"); render(); inp.focus(); sync("event"); return;
   }
   if(block==="idea"){ tbAddIdea(text, "Captured in Overblik"); inp.value=""; chipByHand=false; showBlock("praktisk"); render(); inp.focus(); tbSync(); return; }
   const every=parseRepeat(text);
-  items.push({ id:uid(), text, block, created:ymd(now()), updated:ts, done:null, ...(every?{ repeat:every.repeat, ...(every.on?{on:every.on}:{}), due:firstOn(ymd(now()),every.on) }:{}) }); meta.dirty=true; saveLocal(); inp.value=""; render();
+  const by=BLOCKS.includes(block)&&!every?parseBy(text, ymd(now())):null;
+  items.push({ id:uid(), text, block, created:ymd(now()), updated:ts, done:null, ...(by?{by}:{}), ...(every?{ repeat:every.repeat, ...(every.on?{on:every.on}:{}), due:firstOn(ymd(now()),every.on) }:{}) }); meta.dirty=true; saveLocal(); inp.value=""; render();
   chipByHand=false; showBlock("praktisk"); inp.focus();
   sync("add");
 });
@@ -1538,6 +1680,12 @@ document.querySelector(".wrap").addEventListener("change",ev=>{   // the optiona
   const inp=ev.target.closest("input[data-lognote]"); if(!inp) return;
   const { date, e }=rowOf(inp.dataset.lognote); if(!e) return;
   setLog(date, e, { note: inp.value.trim()||null }); sync("log");
+});
+document.querySelector(".wrap").addEventListener("click",e=>{ const b=e.target.closest("button[data-ooocancel]"); if(!b) return;
+  const o=ooo.items.find(x=>x.id===b.dataset.ooocancel); if(!o) return; o.cancelled=true; o.updated=new Date().toISOString(); ooo.dirty=true; ls.set("overblik.ooo",ooo); render(); sync("ooo"); });
+document.querySelector(".wrap").addEventListener("click",e=>{   // set or take back an out of office for the work calendar
+  const b=e.target.closest("button[data-ooo]"); if(!b) return; const [date,start,end]=b.dataset.ooo.split("|");
+  const o=((tomorrowCard&&tomorrowCard.ooo)||[]).find(x=>x.date===date&&x.start===start); oooToggle(date, start, end, o?(o.for||[]).join(", "):null);
 });
 document.querySelector(".wrap").addEventListener("click",e=>{   // pick or drop an option for its date
   const btn=e.target.closest("button[data-opt]"); if(!btn) return;
@@ -1581,6 +1729,12 @@ document.querySelector(".wrap").addEventListener("click",e=>{   // accept a slot
   if(!(old && old.to.date===s.date && old.to.start===s.start))
     accepts.items.push({ id, plan_id:c.plan_id, calendar:p.calendar, uid:p.uid, title:p.what, date:p.date, from:p.from, to:{date:s.date,start:s.start,end:s.end}, at:new Date().toISOString() });
   accepts.dirty=true; ls.set(LS.accepts,accepts); render(); sync("accept");
+});
+document.querySelector(".wrap").addEventListener("submit",e=>{   // add a thing to bring on one date (1 Dec)
+  const f=e.target.closest("form[data-pkadd]"); if(!f) return; e.preventDefault();
+  const inp=f.querySelector("input"), item=inp.value.trim(); if(!item) return; const ts=new Date().toISOString();
+  packing.rules.push({ id:uid(), item, for:"Extra", date:f.dataset.pkadd, created:ts, updated:ts }); packing.dirty=true; ls.set("overblik.packing",packing);
+  inp.value=""; inp.blur(); render(); sync("packing");
 });
 document.querySelector(".wrap").addEventListener("click",e=>{   // tick a packed item (this device only)
   const btn=e.target.closest("button[data-pack]"); if(!btn) return;
@@ -1704,10 +1858,15 @@ document.querySelector(".wrap").addEventListener("click",ev=>{
 window.addEventListener("online",()=>sync("online"));
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden) sync("resume"); });
 document.getElementById("tabs").addEventListener("scroll",e=>e.currentTarget.classList.toggle("at-end", e.currentTarget.scrollLeft+e.currentTarget.clientWidth>=e.currentTarget.scrollWidth-2),{passive:true});
+document.querySelector(".wrap").addEventListener("click",ev=>{ if(ev.target.closest("#hrs-t")){ hoursOpen=!hoursOpen; render(); } });
+document.querySelector(".wrap").addEventListener("submit",ev=>{ const f=ev.target.closest("#eod-f"); if(!f) return; ev.preventDefault();
+  const inp=document.getElementById("eod"), text=inp.value.trim(); if(!text) return;
+  tb.journal.push({ createdAt:isoNow(), text, where:"End of day" }); tbSave(); inp.value=""; inp.blur(); render(); tbSync(); });
 document.querySelector(".wrap").addEventListener("click",ev=>{ const b=ev.target.closest("button[data-unrec]"); if(!b) return;
   const date=ymd(now()), d=logBook.days[date]=logBook.days[date]||{}, cur={...((d[UNREC]||{}).hours||{})};
   if(!b.dataset.unrec) Object.keys(cur).forEach(k=>delete cur[k]); else cur[b.dataset.unrec]=(cur[b.dataset.unrec]||0)+0.5;
   d[UNREC]={ name:"Not in the calendar", hours:cur, at:new Date().toISOString() }; logBook.dirty=true; ls.set(LS.log,logBook); render(); sync("log"); });
+document.querySelector(".wrap").addEventListener("click",ev=>{ if(ev.target.closest("#tg-open")){ targetsOpen=true; render(); } });
 document.querySelector(".wrap").addEventListener("change",ev=>{ const i=ev.target.closest("input[data-tg]"); if(!i) return;
   const v=parseFloat(i.value); if(isNaN(v)||v<=0) delete targets.targets[i.dataset.tg]; else targets.targets[i.dataset.tg]=Math.round(v*2)/2;
   targets.dirty=true; ls.set("overblik.targets",targets); render(); sync("targets"); });

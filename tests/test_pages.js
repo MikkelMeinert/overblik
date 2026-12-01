@@ -174,19 +174,25 @@ const STATE = { version: 1, appVersion: '1.1.1', stones: [], quarry: [],
   await shot('3-week');
   await check('Week: plan, done, target and average per group; a target is kept in targets.json', async () => {
     const rows = await page.$$eval('#wk-g tbody tr', els => els.map(e => [...e.children].map(c => c.querySelector('input') ? (c.querySelector('input').value || '·') : c.textContent).join(' ')));
-    assert.deepStrictEqual(rows, ['Work 40.0 36.0 · 37.0', 'Sport 3.0 9.0 · 9.0', 'People 0.0 4.0 · 2.0', 'Upkeep 3.5 1.0 · 1.5', 'Mind 7.0 2.0 · 1.0', 'Rest 0.0 3.0 · 1.5'],
-      'the older line has no groups: its done is summed from its areas (W48 People 0, Mind 0, Rest 0)');
+    assert.deepStrictEqual(rows, ['Work 40.0 36.0 37.0', 'Sport 3.0 9.0 9.0', 'People 0.0 4.0 2.0', 'Upkeep 3.5 1.0 1.5', 'Mind 7.0 2.0 1.0', 'Rest 0.0 3.0 1.5'],
+      'the older line has no groups: its done is summed from its areas (W48 People 0, Mind 0, Rest 0); no target column until he asks (1 Dec)');
+    await page.click('#tg-open');
+    const withT = await page.$$eval('#wk-g tbody tr', els => els.map(e => [...e.children].map(c => c.querySelector('input') ? (c.querySelector('input').value || '·') : c.textContent).join(' ')));
+    assert.strictEqual(withT[0], 'Work 40.0 36.0 · 37.0', 'Set targets shows the column');
     await page.fill('input[data-tg="Mind"]', '5'); await page.press('input[data-tg="Mind"]', 'Tab'); await idle();
     assert.deepStrictEqual(JSON.parse(repos['overblik-data']['targets.json']).targets, { Mind: 5 });
     assert.ok(await page.$('#wk-g tr:nth-child(5) .gbar i'), 'a bar shows done against the target');
   });
   await check('at the end of the day: hours not in the calendar, given per group with a tap', async () => {
     await page.click('#tabs [data-tab="today"]');
-    assert.match(await page.textContent('#t-unrec .pk-h'), /^Not in the calendar today: about [\d.]+ h$/);
+    assert.strictEqual(await page.textContent('#t-unrec .pk-h'), 'One line about today', 'the journal line comes first (1 Dec)');
+    assert.ok(!(await page.$('#t-unrec [data-unrec]')), 'the hours are folded away');
+    await page.click('#hrs-t');
+    assert.match(await page.textContent('#t-unrec .pk-h >> nth=1'), /^Not in the calendar today: about [\d.]+ h$/);
     await page.click('#t-unrec [data-unrec="Rest"]'); await page.click('#t-unrec [data-unrec="Rest"]'); await page.click('#t-unrec [data-unrec="People"]'); await idle();
     const row = JSON.parse(repos['overblik-data']['log.json']).days['2026-01-06']._unrecorded;
     assert.deepStrictEqual(row.hours, { Rest: 1, People: 0.5 });
-    assert.match(await page.textContent('#t-unrec .pk-h'), / · 1.5 h given$/);
+    assert.match(await page.textContent('#t-unrec .pk-h >> nth=1'), / · 1.5 h given$/);
     await page.click('#tabs [data-tab="week"]');
   });
   await check('the evening Tankebænken row jumps to the Tankebænken page', async () => {

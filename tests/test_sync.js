@@ -180,18 +180,18 @@ const NOW = '2026-01-06T12:00:00+01:00'; // a Tuesday in an A week, Europe/Copen
   await p1.reload(); await synced(p1);
   await check('Today shows the planner\'s conflicts, adjustments and options', async () => {
     const notes = await p1.$$eval('#t-notes li', els => els.map(e => e.textContent));
-    assert.deepStrictEqual(notes, ['Conflict Praktisk 13:00 clashes with Lunch out', 'Adjusted Desk ends 15:00 instead of 17:00: Dentist']);
-    assert.deepStrictEqual(await names(p1), ['Praktisk', 'Late swim']);
-    assert.strictEqual(await p1.getAttribute('#tl li:nth-child(2)', 'class'), 'opt');
+    assert.deepStrictEqual(notes, ['Option Late swim 19:00 I\'m going', 'Conflict Praktisk 13:00 clashes with Lunch out', 'Adjusted Desk ends 15:00 instead of 17:00: Dentist'],
+      'an option not picked is one line under the day (1 Dec), not a row');
+    assert.deepStrictEqual(await names(p1), ['Praktisk']);
     assert.strictEqual(await p1.textContent('#t-sum'), '1 h in blocks', 'an option is not counted as planned time');
   });
   await check('Tomorrow: the plan, what to pack, and a card per proposal', async () => {
     assert.ok(await p1.isVisible('#tm-sec'));
-    assert.deepStrictEqual(await p1.$$eval('#tm-tl .name', els => els.map(e => e.firstChild.textContent)), ['Wake', 'Desk', 'Praktisk', 'Open court']);
+    assert.deepStrictEqual(await p1.$$eval('#tm-tl .name', els => els.map(e => e.firstChild.textContent)), ['Wake', 'Desk', 'Praktisk']);
     assert.strictEqual(await p1.$$eval('#tm-tl li.past, #tm-tl li.now', els => els.length), 0, 'nothing in tomorrow is past or now');
     assert.strictEqual(await p1.textContent('#tm-sum'), 'leave 07:45');
     const notes = await p1.$$eval('#tm-notes li', els => els.map(e => e.textContent));
-    assert.deepStrictEqual(notes, ['Away 07:45 to 16:00 (Desk)', 'Adjusted Desk ends 15:00 instead of 17:00: Dentist'], 'a moved block is shown as a card, not twice; packing has its own list');
+    assert.deepStrictEqual(notes, ['Option Open court 19:00 I\'m going', 'Away 07:45 to 16:00 (Desk)', 'Adjusted Desk ends 15:00 instead of 17:00: Dentist'], 'a moved block is shown as a card, not twice; packing has its own list');
     assert.deepStrictEqual(await p1.$$eval('#tm-pack .tick', els => els.map(e => e.textContent.trim())), ['shoes', 'towel', 'keys']);
     assert.deepStrictEqual(await p1.$$eval('#tm-pack .pk-h', els => els.map(e => e.textContent)), ['Gym 07:00', 'Every day']);
     assert.deepStrictEqual(await p1.$$eval('#tm-props .tag', els => els.map(e => e.textContent)), ['Moved', 'Yours to move', 'No room', 'Yours to choose']);
@@ -234,11 +234,11 @@ const NOW = '2026-01-06T12:00:00+01:00'; // a Tuesday in an A week, Europe/Copen
     assert.strictEqual(await p1.getAttribute('#tl li:first-child', 'class'), 'past');
   });
   await check('picking an option writes choices.json, dropping it removes the key', async () => {
-    await p1.click('#tm-tl .pick'); await settled(p1);
+    await p1.click('#tm-notes .optl .pick'); await settled(p1);
     assert.deepStrictEqual(JSON.parse(repo['choices.json'].text).options, { '2026-01-07|Open court': 'yes' });
-    assert.strictEqual(await p1.getAttribute('#tm-tl .pick', 'aria-pressed'), 'true');
+    assert.strictEqual(await p1.getAttribute('#tm-tl .pick', 'aria-pressed'), 'true', 'a picked option becomes a row of the day');
     assert.strictEqual(await p1.textContent('#tm-tl .pick'), 'Going');
-    assert.ok(!(await p1.getAttribute('#tm-tl li:nth-child(4)', 'class') || '').includes('opt'), 'a picked option is no longer dimmed');
+    assert.ok(!(await p1.$('#tm-notes .optl')), 'and leaves the option line');
     await p1.reload(); await synced(p1);
     assert.strictEqual(await p1.getAttribute('#tm-tl .pick', 'aria-pressed'), 'true', 'the pick survives a reload');
     await p1.click('#tm-tl .pick'); await settled(p1);
@@ -247,7 +247,7 @@ const NOW = '2026-01-06T12:00:00+01:00'; // a Tuesday in an A week, Europe/Copen
   delete repo['today.json']; put('tomorrow.json', { ...TOMORROW, date: '2026-01-06' });
   await p1.reload(); await synced(p1);
   await check('last evening\'s plan stands in as Today until the morning card exists', async () => {
-    assert.deepStrictEqual(await names(p1), ['Wake', 'Desk', 'Praktisk', 'Open court']);
+    assert.deepStrictEqual(await names(p1), ['Wake', 'Desk', 'Praktisk']);
     assert.match(await p1.textContent('#t-src'), /^from last evening's plan, 18:30/);
     assert.ok(!(await p1.isVisible('#tm-sec')), 'no Tomorrow section without a plan for tomorrow');
     assert.deepStrictEqual(await p1.$$eval('#t-pack .tick', els => els.map(e => e.textContent.trim())), ['shoes', 'towel', 'keys'], 'the packing list from last evening is under Today');
