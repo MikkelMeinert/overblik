@@ -25,7 +25,7 @@ const INBOX = { version: 1, items: [
     try { await fn(); results.push('ok    ' + name); }
     catch (e) { failed++; results.push('FAIL  ' + name + '\n      ' + String(e.message).split('\n')[0]); }
   };
-  const repo = {}; let n = 0; const puts = [];
+  const repo = {}; let n = 0; const puts = []; let holdLog = 0;   // ms to hold a log.json write, to tap while it is on its way
   const put = (p, o) => { repo[p] = { sha: 's' + (++n), text: JSON.stringify(o) }; };
   put('template.json', TEMPLATE); put('inbox.json', INBOX);
   const handler = async route => {
@@ -35,6 +35,7 @@ const INBOX = { version: 1, items: [
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ sha: repo[p].sha, content: Buffer.from(repo[p].text).toString('base64') }) });
     }
     const body = JSON.parse(req.postData());
+    if (p === 'log.json' && holdLog) await new Promise(r => setTimeout(r, holdLog));
     if (repo[p] && body.sha !== repo[p].sha) return route.fulfill({ status: 409, body: '{}' });
     repo[p] = { sha: 's' + (++n), text: Buffer.from(body.content, 'base64').toString('utf8') }; puts.push(p);
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ content: { sha: repo[p].sha } }) });
@@ -123,6 +124,15 @@ const INBOX = { version: 1, items: [
     assert.deepStrictEqual(await page.$$eval('#tl [data-why$="18:00|Praktisk"]', bs => bs.map(b => b.textContent)), ['Forgot', 'Tired', 'Other plans']);
     await page.click('#tl [data-why$="18:00|Praktisk"][data-w="plans"]'); await settle();
     assert.strictEqual(log()['18:00|Praktisk'].status, 'skipped'); assert.strictEqual(log()['18:00|Praktisk'].why, 'plans');
+  });
+  await check('a tap made while a write is on its way is kept and written (1 Dec: Done had to be tapped again)', async () => {
+    holdLog = 800;
+    await page.click('#tl [data-log$="06:00|Wake"][data-st="partly"]');   // clears it; this write is held
+    await page.waitForTimeout(250);
+    await page.click('#tl [data-log$="06:00|Wake"][data-st="done"]');     // tapped while the first write is still out
+    holdLog = 0; await page.waitForTimeout(1200); await settle();
+    assert.strictEqual(log()['06:00|Wake'].status, 'done', 'the second tap reached log.json');
+    assert.deepStrictEqual(await rowButtons('Wake'), ['Done'], 'and the app still shows it');
   });
   await check('no page errors', async () => assert.deepStrictEqual(errs, []));
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT, clip: { x: 0, y: 0, width: 400, height: 760 } });

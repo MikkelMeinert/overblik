@@ -625,7 +625,7 @@ async function syncChoices(){
   const opts=prune(choices.options);
   for(let attempt=0, sha=remote.missing?null:remote.sha; attempt<3; attempt++){
     const put = await ghPut("choices.json", JSON.stringify({updated:new Date().toISOString(),options:opts},null,1)+"\n", sha, "overblik: choices");
-    if(!put.conflict){ choices={options:opts,dirty:false}; ls.set(LS.choices,choices); return; }
+    if(!put.conflict){ const more=JSON.stringify(prune(choices.options))!==JSON.stringify(opts); choices={options:more?choices.options:opts,dirty:more}; ls.set(LS.choices,choices); return; }
     const again=await ghGet("choices.json"); sha=again.missing?null:again.sha;
   }
   throw new Error("choices.json: could not write");
@@ -712,7 +712,7 @@ async function syncEvents(){
   let list=merge(events.items,rItems);
   for(let attempt=0, sha=remote.missing?null:remote.sha; attempt<3; attempt++){
     const put=await ghPut("events.json", JSON.stringify({updated:new Date().toISOString(),items:list},null,1)+"\n", sha, "overblik: event");
-    if(!put.conflict){ events={items:list,dirty:false}; ls.set("overblik.events",events); return; }
+    if(!put.conflict){ const after=merge(events.items,list), more=JSON.stringify(after)!==JSON.stringify(list); events={items:after,dirty:more}; ls.set("overblik.events",events); return; }
     const again=await ghGet("events.json"); sha=again.missing?null:again.sha; let ai=[]; if(!again.missing){ try{ ai=JSON.parse(again.text).items||[]; }catch(e){} } list=merge(events.items,ai);
   }
   throw new Error("events.json: could not write");
@@ -725,7 +725,7 @@ async function syncAccepts(){
   const list=keep(accepts.items);
   for(let attempt=0, sha=remote.missing?null:remote.sha; attempt<3; attempt++){
     const put = await ghPut("accepts.json", JSON.stringify({updated:new Date().toISOString(),items:list},null,1)+"\n", sha, "overblik: accept");
-    if(!put.conflict){ accepts={items:list,dirty:false}; ls.set(LS.accepts,accepts); return; }
+    if(!put.conflict){ const more=JSON.stringify(keep(accepts.items))!==JSON.stringify(list); accepts={items:more?accepts.items:list,dirty:more}; ls.set(LS.accepts,accepts); return; }
     const again=await ghGet("accepts.json"); sha=again.missing?null:again.sha;
   }
   throw new Error("accepts.json: could not write");
@@ -742,7 +742,7 @@ async function syncLog(){
   for(let attempt=0, sha=remote.missing?null:remote.sha, base=rDays; attempt<3; attempt++){
     const days=mergeLog(logBook.days,base);
     const put = await ghPut("log.json", JSON.stringify({version:1,updated:new Date().toISOString(),days},null,1)+"\n", sha, "overblik: log");
-    if(!put.conflict){ logBook={days,dirty:false}; ls.set(LS.log,logBook); return; }
+    if(!put.conflict){ const after=mergeLog(logBook.days,days), more=JSON.stringify(after)!==JSON.stringify(days); logBook={days:after,dirty:more}; ls.set(LS.log,logBook); return; }   // a tap made while the write was on its way stays and goes next (1 Dec: a Done tap was lost)
     const again=await ghGet("log.json"); sha=again.missing?null:again.sha; base={}; if(!again.missing){ try{ base=JSON.parse(again.text).days||{}; }catch(e){} }
   }
   throw new Error("log.json: could not write");
@@ -1150,7 +1150,7 @@ async function syncPacking(){
   let list=merge(packing.rules,rr);
   for(let attempt=0, sha=remote.missing?null:remote.sha; attempt<3; attempt++){
     const put=await ghPut("packing.json", JSON.stringify({updated:new Date().toISOString(),rules:list},null,1)+"\n", sha, "overblik: packing rule");
-    if(!put.conflict){ packing={rules:list,dirty:false}; ls.set("overblik.packing",packing); return; }
+    if(!put.conflict){ const after=merge(packing.rules,list), more=JSON.stringify(after)!==JSON.stringify(list); packing={rules:after,dirty:more}; ls.set("overblik.packing",packing); return; }
     const again=await ghGet("packing.json"); sha=again.missing?null:again.sha; let ai=[]; if(!again.missing){ try{ ai=JSON.parse(again.text).rules||[]; }catch(e){} } list=merge(packing.rules,ai);
   }
   throw new Error("packing.json: could not write");
@@ -1173,8 +1173,9 @@ function renderGroups(){
 async function syncTargets(){
   const remote=await ghGet("targets.json"); let rt={}, rAt=""; if(!remote.missing){ try{ const j=JSON.parse(remote.text); rt=j.targets||{}; rAt=j.updated||""; }catch(e){} }
   if(!targets.dirty){ targets={targets:rt,dirty:false,updated:rAt}; ls.set("overblik.targets",targets); return; }
+  const sent=JSON.stringify(targets.targets);
   const put=await ghPut("targets.json", JSON.stringify({updated:new Date().toISOString(),targets:targets.targets},null,1)+"\n", remote.missing?null:remote.sha, "overblik: targets");
-  if(put.conflict) throw new Error("targets.json: written elsewhere; try again"); targets.dirty=false; ls.set("overblik.targets",targets);
+  if(put.conflict) throw new Error("targets.json: written elsewhere; try again"); targets.dirty=JSON.stringify(targets.targets)!==sent; ls.set("overblik.targets",targets);
 }
 // ---- the end of the day (26 Nov): hours not in the calendar, given per group with a tap each (half an hour per tap)
 const UNREC="_unrecorded";
