@@ -110,6 +110,29 @@ header .sub { color: var(--fg-2); font-size: 13px; margin-top: 2px; }
 .bc-row .w { color: var(--fg-2); }
 .bc-row.member .w b { color: var(--ok); font-weight: 500; }
 .bc-row.dim { opacity: 0.5; }
+.bc-mine { margin-bottom: 10px; }
+.unrec-g { display: inline-flex; gap: 2px; }
+.tick.minus { min-width: 32px; padding-left: 8px; padding-right: 8px; }
+.unrec-why { margin: 2px 0 6px; }
+.themes { margin: 0 0 10px; font-size: 13px; }
+.themes .th { color: var(--fg-2); margin-bottom: 6px; }
+.themes .th b { color: var(--fg); font-weight: 500; }
+.themes .th-a { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.themes .link, .wk-sec .link { font: inherit; background: none; border: 0; color: var(--fg); text-decoration: underline; text-underline-offset: 2px; padding: 0; cursor: pointer; }
+.sess { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: var(--surface-2); }
+.sess-h { display: flex; align-items: center; gap: 8px; }
+.sess-h .pick { margin-left: auto; }
+.sess .items { list-style: none; margin: 6px 0 4px; padding: 0; }
+.sess .item { --c: var(--praktisk); }
+.sess .item.done .min { visibility: visible; color: var(--fg-3); }
+.sess-log { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.sess-log .meta { flex-basis: 100%; }
+.tl li.win .name { font-weight: 500; }
+.mv { margin-top: 4px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12.5px; }
+.mv .st { color: var(--fg-2); }
+.mv .link { font: inherit; background: none; border: 0; color: var(--fg); text-decoration: underline; text-underline-offset: 2px; padding: 0; cursor: pointer; }
+.bc-row.own { grid-template-columns: 150px 1fr; }
+.bc-row.own .w b { color: var(--ok); font-weight: 500; }
 .bc-row .w .c { display: block; color: var(--fg); font-size: 12.5px; }
 /* iOS zooms into any field under 16px and stays zoomed, which pushed Setup out of reach (21 Nov) */
 input, select, textarea { font-size: 16px !important; }
@@ -333,6 +356,7 @@ details.built .mono { color: var(--fg-3); font-size: 11.5px; margin-right: 4px; 
   <div class="page" data-page="today">
   <section class="sec" aria-label="Today">
     <div class="head"><h2>Today</h2><span class="count mono" id="t-sum"></span></div>
+    <div class="themes" id="t-themes"></div>
     <ul class="tl" id="tl"></ul>
     <div class="fyi" id="fyi"></div>
     <ul class="notes" id="t-notes"></ul>
@@ -450,6 +474,7 @@ details.built .mono { color: var(--fg-3); font-size: 11.5px; margin-right: 4px; 
   <div class="page" data-page="week" hidden>
   <section class="sec" id="wk-sec" aria-label="Week">
     <div class="head"><h2>Week</h2><span class="count mono" id="wk-count"></span></div>
+    <div id="wk-th"></div>
     <div id="wk-g"></div>
     <details class="built" id="wk-areas"><summary>By area</summary><div id="wk"></div></details>
     <div class="src" id="wk-src"></div>
@@ -648,6 +673,7 @@ async function sync(reason){
     try{ await syncPacking(); }catch(e){ console.warn(e); }
     try{ await syncTargets(); }catch(e){ console.warn(e); }
     try{ await syncLog(); }catch(e){ console.warn(e); }
+    try{ await syncSessions(); }catch(e){ console.warn(e); }
     tbSync();
     await loadCards();
     logTraining(); if(logBook.dirty){ try{ await syncLog(); }catch(e){ console.warn(e); } }
@@ -835,6 +861,112 @@ function honestLine(){
   const per=maxItems()===Infinity?null:Math.round(blocks*maxItems()), h=open.reduce((a,i)=>a+itemMin(i),0)/60;
   if(!open.length&&!inN) return "";
   return `${open.length} open, about ${h<1?Math.round(h*60)+" min":h.toFixed(h<10?1:0)+" h"} · last 7 days ${inN} in, ${doneN} done`+(per?` · the blocks clear about ${per} a week`:"");
+}
+// ---- themes with a weekly budget (5 Dec, his choice A): Upkeep (Praktisk and Hus) and Fremtid get hours a week instead of
+// fixed blocks. He starts a session with one tap when he has the energy; each tick inside it is time-stamped, so the real
+// duration of an item is learned from the gap between ticks. A session ends with Stop, or by itself 45 minutes after the
+// last tick (ending at that tick); one with no tick for 3 hours is dropped. sessions.json: this app is its only writer.
+const THEMES = { upkeep:{ name:"Upkeep", blocks:["praktisk","hus"] }, fremtid:{ name:"Fremtid", blocks:["fremtid"] } };
+const SESSION_IDLE_MIN = 45, SESSION_EMPTY_MIN = 180;
+let sessions = ls.get("overblik.sessions", {items:[],dirty:false});
+let sessMore=false, sessLogOpen=false;
+const themeOf = block => Object.keys(THEMES).find(t=>THEMES[t].blocks.includes(block));
+const budgets = () => (template && template.planning && template.planning.budgets) || {};
+const liveSessions = () => (sessions.items||[]).filter(x=>!x.deleted);
+const activeSession = () => liveSessions().find(x=>!x.end);
+function saveSessions(){ sessions.dirty=true; ls.set("overblik.sessions",sessions); }
+function putSession(x){ x.updated=new Date().toISOString(); const i=sessions.items.findIndex(y=>y.id===x.id); if(i>=0) sessions.items[i]=x; else sessions.items.push(x); saveSessions(); }
+function mondayOf(d){ const x=new Date(d); x.setHours(0,0,0,0); x.setDate(x.getDate()-((x.getDay()+6)%7)); return x; }
+function themeHours(theme, from, to){
+  // sessions, plus agenda blocks he logged done or partly (the block's length times the share of items done), as the planner
+  // counts them in the weekly line; a block that overlaps a session of the same theme is not counted twice
+  const a=ymd(from), b=ymd(to); let h=0; const mine=liveSessions().filter(x=>x.theme===theme&&x.end&&ymd(new Date(x.start))>=a&&ymd(new Date(x.start))<=b);
+  mine.forEach(x=>{ const d=(new Date(x.end)-new Date(x.start))/36e5; if(d>0&&d<=4) h+=d; });
+  Object.entries(logBook.days||{}).forEach(([d,rows])=>{ if(d<a||d>b) return; Object.values(rows||{}).forEach(r=>{
+    if(!r||!r.start||!r.end||!["done","partly"].includes(r.status)) return;
+    const rule=((template&&template.events)||[]).find(x=>x.kind==="block"&&r.name&&r.name.split(/[\s:]/)[0].toLowerCase()===x.name.split(/[\s:]/)[0].toLowerCase());
+    if(!rule||themeOf(rule.block)!==theme) return;
+    const s0=new Date(d+"T"+r.start+":00"), e0=new Date(d+"T"+r.end+":00");
+    if(mine.some(x=>new Date(x.start)<e0&&new Date(x.end)>s0)) return;
+    const share=r.items&&r.items.planned?r.items.done/r.items.planned:(r.status==="done"?1:0.5); h+=Math.max(0,(toMin(r.end)-toMin(r.start))/60)*share; }); });
+  return Math.round(h*10)/10;
+}
+function weekThemes(n){ const m=mondayOf(n), out={}; Object.keys(THEMES).forEach(t=>{ out[t]={ budget:budgets()[t]||null, hours:themeHours(t,m,n) }; }); return out; }
+function behindTheme(n){   // the theme furthest behind its budget this week, or null when every budget is met
+  const w=weekThemes(n); let best=null;
+  Object.entries(w).forEach(([t,v])=>{ if(!v.budget||v.hours>=v.budget) return; const r=v.hours/v.budget; if(!best||r<best.r) best={t,r}; });
+  return best&&best.t;
+}
+function themeItems(theme){ return items.filter(i=>THEMES[theme].blocks.includes(i.block)&&isDue(i)).sort(byImportance); }
+function closeStaleSession(n){
+  const x=activeSession(); if(!x) return;
+  const ticks=x.ticks||[], last=ticks.length?new Date(ticks[ticks.length-1].at):null;
+  if(last && n-last>SESSION_IDLE_MIN*6e4){ putSession({...x, end:last.toISOString(), auto:true}); setTimeout(()=>sync("session"),0); }
+  else if(!last && n-new Date(x.start)>SESSION_EMPTY_MIN*6e4){ putSession({...x, deleted:true}); setTimeout(()=>sync("session"),0); }
+}
+function sessionTick(it, on){   // called when he ticks an item: inside a running session of its theme, the tick is time-stamped
+  const x=activeSession(); if(!x||themeOf(it.block)!==x.theme) return;
+  const ticks=(x.ticks||[]).filter(t=>t.id!==it.id); if(on) ticks.push({ id:it.id, at:new Date().toISOString() });
+  putSession({...x, ticks});
+}
+function itemTook(x, id){   // minutes from the previous tick (or the start) to this one
+  const t=x.ticks||[], i=t.findIndex(y=>y.id===id); if(i<0) return null;
+  return Math.round((new Date(t[i].at)-new Date(i?t[i-1].at:x.start))/6e4);
+}
+function renderThemes(n){
+  const el=document.getElementById("t-themes"); if(!el) return;
+  const w=weekThemes(n), x=activeSession(), f=v=>(Math.round(v*10)/10).toFixed(1);
+  const line=Object.entries(w).filter(([,v])=>v.budget).map(([t,v])=>`<span class="th-b"><b>${THEMES[t].name}</b> ${f(v.hours)} of ${v.budget} h</span>`).join(" · ");
+  if(x){
+    const mins=Math.round((n-new Date(x.start))/6e4), ticked=(x.ticks||[]).map(t=>items.find(i=>i.id===t.id)).filter(Boolean);
+    const open=themeItems(x.theme).filter(i=>!ticked.includes(i)), show=open.slice(0,sessMore?8:3);
+    const row=(it,done)=>`<li class="item${done?" done":""}"><button class="box" aria-label="Mark done" data-id="${esc(it.id)}"><svg viewBox="0 0 12 12" fill="none" stroke-width="2"><path d="M2 6.5l2.5 2.5L10 3.5"/></svg></button><span class="txt">${esc(it.text.replace(/\s*\(\d+\s*m\)/i,""))}</span><span class="min">${done&&itemTook(x,it.id)!=null?`took ${itemTook(x,it.id)} m`:`${itemMin(it)} m`}</span></li>`;
+    el.innerHTML=`<div class="sess"><div class="sess-h"><b>${THEMES[x.theme].name}</b> since ${esc(clock(x.start))} · ${mins} min${ticked.length?` · ${ticked.length} done`:""}<button class="pick" type="button" id="s-stop">Stop</button></div>`
+      + `<ul class="items">${ticked.map(i=>row(i,true)).join("")}${show.map(i=>row(i,false)).join("")}</ul>`
+      + (open.length>3?`<button type="button" class="link" id="s-more">${sessMore?"Fewer":`${open.length-3} more`}</button>`:"")
+      + `<div class="meta">Ends by itself ${SESSION_IDLE_MIN} min after your last tick.</div></div>`;
+    return;
+  }
+  if(sessLogOpen){
+    const to=new Date(Math.floor(n.getTime()/9e5)*9e5), from=new Date(to.getTime()-36e5), hh=d=>d.toTimeString().slice(0,5);
+    el.innerHTML=`<form class="sess-log" id="s-log"><select id="s-theme" aria-label="Theme">${Object.entries(THEMES).map(([t,v])=>`<option value="${t}">${v.name}</option>`).join("")}</select>`
+      + `<label>from <input id="s-from" type="time" value="${hh(from)}"></label><label>to <input id="s-to" type="time" value="${hh(to)}"></label>`
+      + `<button class="pick" type="submit">Log</button><button class="pick" type="button" id="s-logx">Cancel</button><div class="meta">Today. Items of that theme you ticked in that time are counted in it.</div></form>`;
+    return;
+  }
+  if(!line){ el.innerHTML=""; return; }
+  el.innerHTML=`<div class="th">${line}</div><div class="th-a">${Object.keys(THEMES).filter(t=>budgets()[t]).map(t=>`<button class="pick" type="button" data-sstart="${t}">Start ${THEMES[t].name}</button>`).join("")}<button type="button" class="link" id="s-logo">Log a session</button></div>`;
+}
+function windowRows(day, date, nowMin){
+  // the planner's good windows (today.json `windows`), shown for the theme furthest behind while no session runs
+  const t=behindTheme(now()); if(!t||activeSession()||nowMin==null) return [];
+  return (day.windows||[]).filter(w=>HHMM.test(w.start||"")&&HHMM.test(w.end||"")&&toMin(w.end)-15>nowMin).map(w=>{
+    const room=Math.max(0,toMin(w.end)-Math.max(toMin(w.start),nowMin)); let used=0; const list=[];
+    themeItems(t).forEach(i=>{ if(list.length<maxItems()&&used+itemMin(i)<=room){ used+=itemMin(i); list.push(i); } });
+    return { e:{ start:w.start, end:w.end, name:"Good window", kind:"window" }, win:{ theme:t, n:list.length, used } }; });
+}
+async function syncSessions(){
+  const remote=await ghGet("sessions.json"); let rr=[]; if(!remote.missing){ try{ rr=JSON.parse(remote.text).items||[]; }catch(e){} }
+  const merge=(a,b)=>{ const m={}; b.concat(a).forEach(i=>{ const o=m[i.id]; if(!o||(i.updated||"")>(o.updated||"")) m[i.id]=i; }); return Object.values(m).sort((x,y)=>x.start.localeCompare(y.start)); };
+  if(!sessions.dirty){ sessions={items:rr,dirty:false}; ls.set("overblik.sessions",sessions); return; }
+  let list=merge(sessions.items,rr);
+  for(let attempt=0, sha=remote.missing?null:remote.sha; attempt<3; attempt++){
+    const put=await ghPut("sessions.json", JSON.stringify({updated:new Date().toISOString(),items:list},null,1)+"\n", sha, "overblik: session");
+    if(!put.conflict){ const after=merge(sessions.items,list), more=JSON.stringify(after)!==JSON.stringify(list); sessions={items:after,dirty:more}; ls.set("overblik.sessions",sessions); return; }
+    const again=await ghGet("sessions.json"); sha=again.missing?null:again.sha; let ai=[]; if(!again.missing){ try{ ai=JSON.parse(again.text).items||[]; }catch(e){} } list=merge(sessions.items,ai);
+  }
+  throw new Error("sessions.json: could not write");
+}
+function renderThemeWeek(){
+  // Week page: this week per theme against its budget, and the average of the four weeks before
+  const el=document.getElementById("wk-th"); if(!el) return; const n=now(), b=budgets();
+  if(!Object.keys(b).length){ el.innerHTML=""; return; }
+  const m=mondayOf(n), f=v=>(Math.round(v*10)/10).toFixed(1);
+  const avg=t=>{ let s=0; for(let k=1;k<=4;k++){ const a=new Date(m); a.setDate(a.getDate()-7*k); const z=new Date(a); z.setDate(z.getDate()+6); s+=themeHours(t,a,z); } return s/4; };
+  el.innerHTML=`<table class="wk grp"><thead><tr><th>Themes</th><th>this week</th><th>budget</th><th class="avg">4-wk avg</th></tr></thead><tbody>${
+    Object.keys(THEMES).filter(t=>b[t]).map(t=>{ const h=themeHours(t,m,n), r=Math.min(1,h/b[t]);
+      return `<tr><td>${THEMES[t].name}<span class="gbar"><i style="width:${Math.round(r*100)}%"></i></span></td><td>${f(h)}</td><td>${f(b[t])}</td><td class="avg">${f(avg(t))}</td></tr>`; }).join("")
+  }</tbody></table><div class="src">Hours from your sessions and the to-do blocks you logged. Budgets are in template.json.</div>`;
 }
 function agendaItems(e, date){
   // what this agenda block holds today: the items done today in its block, then the open ones that fit, oldest first
@@ -1310,9 +1442,11 @@ function renderUnrec(day, n){
     + `<form class="eod-f" id="eod-f"><input class="eod" id="eod" type="text" enterkeyhint="done" placeholder="${lines.length?"Another line":"How was today, in one line"}" aria-label="One line about today" autocomplete="off"><button class="pick" type="submit">Save to journal</button></form>`;
   const hrs=`<button type="button" class="link" id="hrs-t" aria-expanded="${hoursOpen}">Hours not in the calendar${given?` · ${given} h given`:""}</button>`;
   if(!hoursOpen){ el.innerHTML=eod+hrs; return; }
-  el.innerHTML=eod+hrs+`<div class="pk-h">Not in the calendar today: about ${total} h${given?` · ${given} h given`:""}</div><div class="ticks">${
-    Object.keys(GROUPS).map(g=>`<button class="tick" type="button" data-unrec="${esc(g)}" aria-pressed="${!!have[g]}">${esc(g)}${have[g]?` ${have[g]} h`:""}</button>`).join("")
-  }<button class="tick" type="button" data-unrec="">Clear</button></div>`;
+  // 5 Dec (his wish): say what it is for, and let a tap be taken back. Each group adds half an hour; "−" takes half an hour off.
+  el.innerHTML=eod+hrs+`<div class="pk-h">Not in the calendar today: about ${total} h${given?` · ${given} h given`:""}</div>`
+    + `<div class="meta unrec-why">Time that is in no calendar entry, such as a dinner or an errand. Each tap adds half an hour to that group on the Week page; − takes it back.</div><div class="ticks">${
+    Object.keys(GROUPS).map(g=>`<span class="unrec-g"><button class="tick" type="button" data-unrec="${esc(g)}" aria-pressed="${!!have[g]}">${esc(g)}${have[g]?` ${have[g]} h`:""}</button>${have[g]?`<button class="tick minus" type="button" data-unrecdec="${esc(g)}" aria-label="Half an hour less ${esc(g)}">−</button>`:""}</span>`).join("")
+  }${given?'<button class="tick" type="button" data-unrec="">Clear all</button>':""}</div>`;
 }
 // Hours per area from the weekly lines. The build week (W47) is shown but left out of the average: his decision of 22 Nov.
 const NOT_BASELINE=["2026-W47"];
@@ -1331,7 +1465,7 @@ function renderWeek(){
     +(base.length?`Average of ${base.length} week${base.length===1?"":"s"}. `:"No ordinary week yet, so no average. ")+"From the calendar; overlaps are not netted out. Written each Sunday evening"+(weeklyFrom.startsWith("shadow/")?" (shadow run)":"")+".";
 }
 let renderHeld=false;   // a note being typed is not wiped by a re-render; the render waits until he leaves the field
-document.addEventListener("focusout",ev=>{ if(ev.target.matches&&ev.target.matches("input.ln, input.tg, input.pka, input.eod, #e-text, #e-by, #tb-j-text, #tb-j-where, #tb-b-title, #tb-b-author")&&renderHeld){ renderHeld=false; setTimeout(render,0); } });
+document.addEventListener("focusout",ev=>{ if(ev.target.matches&&ev.target.matches("input.ln, input.tg, input.pka, input.eod, #s-from, #s-to, #e-text, #e-by, #tb-j-text, #tb-j-where, #tb-b-title, #tb-b-author")&&renderHeld){ renderHeld=false; setTimeout(render,0); } });
 function typing(){ const a=document.activeElement; return !!(a&&a.matches&&a.matches('input:not([type]), input[type="text"], input[type="search"], textarea')); }
 function render(){
   // While he types (any text field has focus), a redraw from a sync or the minute timer must not move the page: the page
@@ -1342,13 +1476,14 @@ function render(){
 }
 document.addEventListener("focusout",()=>setTimeout(()=>{ if(!typing()) document.body.style.minHeight=""; },0));
 function renderNow(){
-  const a=document.activeElement; if(a&&a.matches&&a.matches("input.ln, input.tg, input.pka, input.eod, #e-text, #e-by, #tb-j-text, #tb-j-where, #tb-b-title, #tb-b-author")){ renderHeld=true; return; }
+  const a=document.activeElement; if(a&&a.matches&&a.matches("input.ln, input.tg, input.pka, input.eod, #s-from, #s-to, #e-text, #e-by, #tb-j-text, #tb-j-where, #tb-b-title, #tb-b-author")){ renderHeld=true; return; }
   if(logPractice() && !syncing) setTimeout(()=>sync("log"),0);
-  const n=now(); const day = withTraining(todayCard || templateDay(n) || { week:null, events:[], info:[] }, ymd(n));
+  const n=now(); closeStaleSession(n); const day = withTraining(todayCard || templateDay(n) || { week:null, events:[], info:[] }, ymd(n));
   document.getElementById("h-date").textContent = n.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});
   const wk = day.week || weekLetter(n), wkNote = wk && template && template.week_notes && template.week_notes[wk];
   document.getElementById("h-sub").textContent = `Week ${isoWeek(n)}` + (wk ? ` · ${wk} week` : "") + (wkNote ? ` · ${wkNote}` : "");
   const nowMin=n.getHours()*60+n.getMinutes();
+  renderThemes(n);
   const planned = timeline(document.getElementById("tl"), day, ymd(n), nowMin);
   document.getElementById("t-sum").textContent = (day.events||[]).length ? `${Math.round(planned/60*10)/10} h in blocks` : "";
   document.getElementById("fyi").innerHTML = (day.info&&day.info.length)?`<b>FYI</b> ${day.info.map(esc).join(" · ")}`:"";
@@ -1433,7 +1568,7 @@ function renderNow(){
   renderBeach(n);
   renderEvents();
   renderTb(n);
-  renderWeek(); renderGroups(); renderUnrec(day, n);
+  renderWeek(); renderThemeWeek(); renderGroups(); renderUnrec(day, n);
   renderPacking();
   renderTabs();
 
@@ -1469,20 +1604,56 @@ function renderBeach(n){
       : `chance · call from ${esc(new Date(r.call_from||"").toLocaleString("en-GB",{weekday:"short",hour:"2-digit",minute:"2-digit"}))}${r.public_price?` or ${esc(r.public_price)} kr.`:""}`;
     html+=`<div class="bc-row ${r.src}${r.tier==="morning"?" dim":""}"><span class="t">${esc(r.start)} to ${esc(r.end)}</span><span class="w">${esc(r.tier||"")} · ${how}${courts?`<span class="c">${esc(courts)}</span>`:""}</span></div>`;
   });
-  document.getElementById("bc").innerHTML = html || '<div class="empty">No free courts in the next 7 days.</div>';
+  // His own bookings first (his wish of 5 Dec): what is booked matters more than what is free. A booking has a start and a
+  // court; it ends at blocked_until when that is the same day, otherwise after the usual 90 minutes.
+  const mine=(Array.isArray(b.own_bookings)?b.own_bookings:[]).filter(o=>o&&o.date>=today&&HHMM.test(o.start||"")).map(o=>{
+    const bu=b.blocked_until?new Date(b.blocked_until):null, s=new Date(o.date+"T"+o.start+":00");
+    const end=bu&&ymd(bu)===o.date&&bu>s&&bu-s<=3*36e5 ? clock(b.blocked_until) : (m=>`${String(Math.floor(m/60)%24).padStart(2,"0")}:${String(m%60).padStart(2,"0")}`)(toMin(o.start)+90);
+    return {...o,end}; }).filter(o=>!(o.date===today&&toMin(o.end)<=nm)).sort((x,y)=>(x.date+x.start).localeCompare(y.date+y.start));
+  const booked = mine.length ? `<div class="bc-mine"><div class="bc-day">Booked</div>${mine.map(o=>`<div class="bc-row own"><span class="t">${esc(dayName(o.date))} ${esc(o.start)} to ${esc(o.end)}</span><span class="w"><b>your court</b><span class="c">${esc(courtNames([o.court]))}</span></span></div>`).join("")}</div>` : "";
+  document.getElementById("bc").innerHTML = booked + (html || '<div class="empty">No free courts in the next 7 days.</div>');
   document.getElementById("bc-count").textContent = list.length ? `${list.filter(r=>r.tier!=="morning").length} slots` : "";
   const age=(n-new Date(b.generated))/36e5;
   document.getElementById("bc-src").textContent = `checked ${clock(b.generated)}` + (isNaN(age)?"":age>12?` · stale: last checked ${Math.floor(age)} h ago`:"")
     + (blocked?` · your booking${ownBooking(b)} blocks member courts until ${blocked.toLocaleString("en-GB",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}`:"")
     + ((b.notes||[]).some(x=>/not verified/i.test(x)) && list.some(r=>r.src==="chance") ? " · chance court numbers not verified" : "");
 }
+// Move or drop later today (his wish of 3 Dec): a row the planner can name (uid, calendar, its calendar time `at`) gets
+// "Move", which offers up to three free slots later today of the same length, and for Overblik's own training event
+// "Drop", which removes it from the calendar. A tap writes accepts.json; the calendar writer applies it within half an hour.
+let moveOpen=null;
+const todayMoveId=(date,e)=>`today|${date}|${e.uid}|${e.at.start}`;
+const hhmm=m=>`${String(Math.floor(m/60)).padStart(2,"0")}:${String(m%60).padStart(2,"0")}`;
+function slotsLaterToday(day, e, nowMin){
+  const len=toMin(e.end)-toMin(e.start), hi=(e.kind==="quiet"?22*60+30:22*60), lo=Math.ceil((nowMin+10)/15)*15;
+  const busy=(day.events||[]).filter(x=>x!==e).map(x=>[toMin(x.start),Math.max(toMin(x.end),toMin(x.start))]).sort((a,b)=>a[0]-b[0]);
+  const out=[], own=toMin(e.start); let cur=lo;
+  const take=(a,b)=>{ const m=a===own?toMin(e.end):a; if(b-m>=len) out.push(m); };   // in its own gap: right after where it is now
+  busy.forEach(([a,b])=>{ if(b<=cur) return; if(a-cur>=len) take(cur,a); cur=Math.max(cur,Math.ceil(b/15)*15); });
+  if(hi-cur>=len) take(cur,hi);
+  return out.slice(0,3).map(m=>({start:hhmm(m),end:hhmm(m+len)}));
+}
+function moveHTML(day, date, e, nowMin){
+  if(nowMin==null || !e.uid || !e.at || e.kind==="work" || toMin(e.end)<=nowMin) return "";
+  const id=todayMoveId(date,e), cur=accepts.items.find(x=>x.id===id), k=esc(date+"|"+e.start+"|"+e.name), training=/^overblik-training-/.test(e.uid);
+  if(cur) return `<div class="mv"><span class="st">${cur.drop?"Dropped: it leaves the calendar within half an hour":`Moving to ${esc(cur.to.start)}: the calendar follows within half an hour`}</span><button type="button" class="link" data-mvundo="${esc(id)}">Undo</button></div>`;
+  if(moveOpen!==date+"|"+e.start+"|"+e.name) return `<div class="mv"><button type="button" class="link" data-mv="${k}">Move${training?" or drop":""}</button></div>`;
+  const sl=slotsLaterToday(day,e,nowMin);
+  return `<div class="mv slots">${sl.map(x=>`<button class="slot" type="button" data-mvto="${esc(k+"|"+x.start+"|"+x.end)}">${esc(x.start)}</button>`).join("")||'<span class="st">No free slot later today</span>'}`
+    + (training?`<button class="slot" type="button" data-mvdrop="${k}" style="--c:var(--bad)">Drop today</button>`:"") + `<button type="button" class="link" data-mv="">Cancel</button></div>`;
+}
 function timeline(tl, day, date, nowMin){
   // One day's rows. nowMin is null for a day that is not today (nothing is past, nothing is "now"). Returns minutes outside work.
   tl.innerHTML=""; let planned=0;
-  const gaps=(day.gaps||[]).map(g=>({e:{start:g.start,end:g.end,name:g.text,kind:"gap"},gap:g}));
+  const wins=windowRows(day, date, nowMin);   // a good window for a theme (5 Dec) replaces the quick gaps it overlaps
+  const gaps=(day.gaps||[]).filter(g=>!wins.some(w=>g.start<w.e.end&&w.e.start<g.end)).map(g=>({e:{start:g.start,end:g.end,name:g.text,kind:"gap"},gap:g})).concat(wins);
   const isPicked=e=>choices.options[date+"|"+e.name]==="yes";   // options not picked are one line under the day (1 Dec), not rows
   const rows=(day.events||[]).map(e=>({e})).concat((day.options||[]).filter(isPicked).map(e=>({e,opt:true}))).concat(gaps).sort((x,y)=>x.e.start.localeCompare(y.e.start)||x.e.end.localeCompare(y.e.end));
-  rows.forEach(({e,opt,gap})=>{
+  rows.forEach(({e,opt,gap,win})=>{
+    if(win){
+      const li=document.createElement("li"); li.className="gap win"; li.style.setProperty("--c",`var(--${win.theme==="fremtid"?"fremtid":"praktisk"})`);
+      li.innerHTML=`<span class="t">${esc(e.start)}<br>${esc(e.end)}</span><span class="bar"></span><div class="body split"><div><div class="name">Good window: ${esc(THEMES[win.theme].name)}</div><div class="meta">free at home · ${win.n} thing${win.n===1?"":"s"}, about ${win.used} min, if you have the energy</div></div><button class="pick" type="button" data-sstart="${esc(win.theme)}">Start</button></div>`;
+      tl.appendChild(li); return; }
     if(gap){   // free time at home with one quick to-do in it (26 Nov): a suggestion, never a block
       const it=items.find(i=>i.id===gap.id); if(!it) return; const li=document.createElement("li");
       const past=nowMin!=null&&toMin(gap.end)<=nowMin; li.className="gap"+(past?" past":""); li.style.setProperty("--c","var(--line)");
@@ -1500,6 +1671,7 @@ function timeline(tl, day, date, nowMin){
     let log = (nowMin!=null && !opt && s<=nowMin) ? logHTML(date,e) : "";
     if(nowMin!=null && !opt && /^tankebænken/i.test(e.name)) log = `<div class="lg">${["journal","read","ideas"].map(t=>`<button type="button" data-tbgo="${t}">${t==="journal"?"Journal":t==="read"?"Read":"Work an idea"}</button>`).join("")}</div>` + log;   // a block can be logged once it has started
     else if(nowMin!=null && !opt && /^læsning/i.test(e.name)) log = `<div class="lg"><button type="button" data-tbgo="read">Log reading</button></div>` + log;   // the evening reading of 29 Nov: one way in to the reading log
+    if(!opt) log += moveHTML(day, date, e, nowMin);
     li.innerHTML=`<span class="t">${esc(e.start)}<br>${esc(e.end)}</span><span class="bar"></span><div class="body${btn?" split":""}"><div><div class="name">${esc(e.name)}${e.session?` <span class="mono" style="font-weight:400;color:var(--fg-2)">${esc(e.session)}</span>`:""}</div><div class="meta">${esc(meta)}</div>${log}</div>${btn}</div>`;
     tl.appendChild(li);
   });
@@ -1657,6 +1829,7 @@ document.querySelector(".wrap").addEventListener("click",e=>{
     else { it.prevDue=it.due||today; it.prevLast=it.last||null; it.last=ts; it.count=(it.count||0)+1; it.due=nextDue(today,it.repeat,it.on); }
   } else it.done = it.done ? null : ts;
   it.updated=ts; meta.dirty=true; saveLocal();
+  sessionTick(it, !!it.done || (it.repeat && it.last && it.last.slice(0,10)===today));   // a running session time-stamps the tick (5 Dec)
   const d=todayCard||templateDay(now()), nm=now().getHours()*60+now().getMinutes();   // an agenda block that has started logs its items
   ((d&&d.events)||[]).filter(x=>x.kind==="block"&&x.block===it.block&&toMin(x.start)<=nm).forEach(x=>logAgenda(ymd(now()),x));
   render(); sync(it.done?"done":"undo");
@@ -1713,6 +1886,37 @@ document.querySelector(".wrap").addEventListener("click",ev=>{   // a morning wo
   const id=pmId(e,date), i=accepts.items.findIndex(x=>x.id===id);
   if(i>=0) accepts.items.splice(i,1);
   else accepts.items.push({ id, plan_id:"pm", calendar:e.pm.calendar, uid:e.pm.uid, title:e.name, date, from:e.pm.from, to:e.pm.to, at:new Date().toISOString() });
+  accepts.dirty=true; ls.set(LS.accepts,accepts); render(); sync("accept");
+});
+document.querySelector(".wrap").addEventListener("click",ev=>{   // theme sessions (5 Dec)
+  const st=ev.target.closest("button[data-sstart]");
+  if(st){ if(activeSession()) return; putSession({ id:uid(), theme:st.dataset.sstart, start:new Date().toISOString(), end:null, ticks:[] }); sessMore=false; render(); sync("session"); window.scrollTo(0,0); return; }
+  if(ev.target.closest("#s-stop")){ const x=activeSession(); if(!x) return; const ticks=x.ticks||[];
+    if(!ticks.length && new Date()-new Date(x.start)<5*6e4) putSession({...x, deleted:true});   // started by mistake
+    else putSession({...x, end:new Date().toISOString()});
+    render(); sync("session"); return; }
+  if(ev.target.closest("#s-more")){ sessMore=!sessMore; render(); return; }
+  if(ev.target.closest("#s-logo")){ sessLogOpen=true; render(); return; }
+  if(ev.target.closest("#s-logx")){ sessLogOpen=false; render(); return; }
+});
+document.querySelector(".wrap").addEventListener("submit",ev=>{ const f=ev.target.closest("#s-log"); if(!f) return; ev.preventDefault();
+  const date=ymd(now()), theme=document.getElementById("s-theme").value, a=document.getElementById("s-from").value, b=document.getElementById("s-to").value;
+  if(!HHMM.test(a)||!HHMM.test(b)||a>=b||!THEMES[theme]) return;
+  const start=new Date(date+"T"+a+":00"), end=new Date(date+"T"+b+":00");
+  const ticks=items.filter(i=>THEMES[theme].blocks.includes(i.block)&&i.done&&!i.dropped&&new Date(i.done)>=start&&new Date(i.done)<=new Date(end.getTime()+6e4))
+    .map(i=>({id:i.id, at:i.done})).sort((x,y)=>x.at.localeCompare(y.at));
+  putSession({ id:uid(), theme, start:start.toISOString(), end:end.toISOString(), ticks, manual:true }); sessLogOpen=false; document.activeElement&&document.activeElement.blur(); render(); sync("session"); });
+document.querySelector(".wrap").addEventListener("click",ev=>{   // Move or drop later today (5 Dec)
+  const t=ev.target.closest("button[data-mv],button[data-mvto],button[data-mvdrop],button[data-mvundo]"); if(!t) return;
+  if(t.dataset.mv!==undefined){ moveOpen=t.dataset.mv||null; render(); return; }
+  if(t.dataset.mvundo){ accepts.items=accepts.items.filter(x=>x.id!==t.dataset.mvundo); accepts.dirty=true; ls.set(LS.accepts,accepts); render(); sync("accept"); return; }
+  const parts=(t.dataset.mvto||t.dataset.mvdrop).split("|"), date=parts[0], start=parts[1];
+  const name=t.dataset.mvto?parts.slice(2,-2).join("|"):parts.slice(2).join("|");
+  const card=[todayCard,eveningToday,tomorrowCard].find(c=>c&&c.date===date&&(c.events||[]).some(x=>x.start===start&&x.name===name));
+  const e=card&&card.events.find(x=>x.start===start&&x.name===name); if(!e||!e.uid||!e.at) return;
+  const item={ id:todayMoveId(date,e), plan_id:"today", calendar:e.calendar, uid:e.uid, title:e.name, date, from:e.at, at:new Date().toISOString() };
+  if(t.dataset.mvto) item.to={ date, start:parts[parts.length-2], end:parts[parts.length-1] }; else { item.drop=true; item.to=null; }
+  accepts.items=accepts.items.filter(x=>x.id!==item.id).concat([item]); moveOpen=null;
   accepts.dirty=true; ls.set(LS.accepts,accepts); render(); sync("accept");
 });
 document.querySelector(".wrap").addEventListener("click",e=>{   // accept the suggested (first) slot of every open proposal in one tap
@@ -1862,9 +2066,10 @@ document.querySelector(".wrap").addEventListener("click",ev=>{ if(ev.target.clos
 document.querySelector(".wrap").addEventListener("submit",ev=>{ const f=ev.target.closest("#eod-f"); if(!f) return; ev.preventDefault();
   const inp=document.getElementById("eod"), text=inp.value.trim(); if(!text) return;
   tb.journal.push({ createdAt:isoNow(), text, where:"End of day" }); tbSave(); inp.value=""; inp.blur(); render(); tbSync(); });
-document.querySelector(".wrap").addEventListener("click",ev=>{ const b=ev.target.closest("button[data-unrec]"); if(!b) return;
+document.querySelector(".wrap").addEventListener("click",ev=>{ const b=ev.target.closest("button[data-unrec],button[data-unrecdec]"); if(!b) return;
   const date=ymd(now()), d=logBook.days[date]=logBook.days[date]||{}, cur={...((d[UNREC]||{}).hours||{})};
-  if(!b.dataset.unrec) Object.keys(cur).forEach(k=>delete cur[k]); else cur[b.dataset.unrec]=(cur[b.dataset.unrec]||0)+0.5;
+  if(b.dataset.unrecdec){ const g=b.dataset.unrecdec, v=(cur[g]||0)-0.5; if(v>0) cur[g]=v; else delete cur[g]; }
+  else if(!b.dataset.unrec) Object.keys(cur).forEach(k=>delete cur[k]); else cur[b.dataset.unrec]=(cur[b.dataset.unrec]||0)+0.5;
   d[UNREC]={ name:"Not in the calendar", hours:cur, at:new Date().toISOString() }; logBook.dirty=true; ls.set(LS.log,logBook); render(); sync("log"); });
 document.querySelector(".wrap").addEventListener("click",ev=>{ if(ev.target.closest("#tg-open")){ targetsOpen=true; render(); } });
 document.querySelector(".wrap").addEventListener("change",ev=>{ const i=ev.target.closest("input[data-tg]"); if(!i) return;

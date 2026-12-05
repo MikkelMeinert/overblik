@@ -70,6 +70,11 @@ const BEACH = { version: 1, generated: '2026-01-06T11:30:00+01:00', blocked_unti
     assert.match(await page.textContent('#bc-src'), /your booking \(Inside 2 15:30\) blocks member courts until Thu/);
     assert.match(await page.textContent('#bc-src'), / · chance court numbers not verified$/);
   });
+  await check('his bookings come first, with day, time and court (wish of 5 Dec)', async () => {
+    assert.strictEqual(await page.$eval('#bc .bc-day', e => e.textContent), 'Booked');
+    const own = await page.$$eval('#bc .bc-row.own', els => els.map(e => e.textContent));
+    assert.deepStrictEqual(own, ['Thu 15:30 to 17:00your courtInside 2'], 'ends at blocked_until when that is the same day');
+  });
   repo['beach.json'] = JSON.stringify({ ...BEACH, generated: '2026-01-05T20:00:00+01:00', blocked_until: '2026-01-08T17:00:00+01:00' });
   await page.reload(); await synced();
   await check('stale after 12 hours, and member courts blocked by his own booking', async () => {

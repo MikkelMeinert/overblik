@@ -193,6 +193,10 @@ const STATE = { version: 1, appVersion: '1.1.1', stones: [], quarry: [],
     const row = JSON.parse(repos['overblik-data']['log.json']).days['2026-01-06']._unrecorded;
     assert.deepStrictEqual(row.hours, { Rest: 1, People: 0.5 });
     assert.match(await page.textContent('#t-unrec .pk-h >> nth=1'), / · 1.5 h given$/);
+    assert.match(await page.textContent('#t-unrec .unrec-why'), /^Time that is in no calendar entry/, 'it says what it is for (5 Dec)');
+    await page.click('#t-unrec [data-unrecdec="People"]'); await page.click('#t-unrec [data-unrecdec="Rest"]'); await idle();
+    assert.deepStrictEqual(JSON.parse(repos['overblik-data']['log.json']).days['2026-01-06']._unrecorded.hours, { Rest: 0.5 }, 'minus takes half an hour back');
+    await page.click('#t-unrec [data-unrec="Rest"]'); await idle();
     await page.click('#tabs [data-tab="week"]');
   });
   await check('the evening Tankebænken row jumps to the Tankebænken page', async () => {
