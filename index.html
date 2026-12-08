@@ -149,6 +149,8 @@ input, select, textarea { font-size: 16px !important; }
 .tb-list li small { color: var(--fg-3); font-size: 12px; }
 .tb-list .acts { display: flex; gap: 6px; flex-wrap: wrap; }
 .tb-list .acts button, .tb-list .acts a { font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--fg-2); text-decoration: none; }
+.tb-row input[type=time] { font: inherit; font-size: 16px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--fg); }
+.tb-row #tb-r-when { flex: 1 1 140px; width: auto; }
 .tb-dial { display: grid; grid-template-columns: auto 1fr auto; gap: 8px 10px; align-items: center; }
 .tb-dial output { text-align: center; font-size: 22px; font-weight: 500; }
 .tb-dial input[type=range] { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); height: 32px; margin: 0; }
@@ -252,6 +254,7 @@ li.optl .pick { font-size: 11.5px; padding: 3px 8px; }
 #pk-sec .pk-form { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
 #pk-sec .pk-form input { grid-column: 1 / -1; }
 #pk-sec .pk-form select, #pk-sec .pk-form input { font-size: 16px; padding: 7px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--fg); }
+#pk-sec .pk-form #pk-cancel { grid-column: 1 / -1; background: none; color: var(--fg-2); font-weight: 400; padding: 2px; }
 #pk-sec .pk-form button { grid-column: 1 / -1; padding: 9px; border-radius: 8px; background: var(--accent); color: var(--accent-fg); font-weight: 600; }
 .pk-list { list-style: none; padding: 0; margin: 4px 0 0; display: grid; gap: 6px; font-size: 14px; }
 .pk-list li { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
@@ -370,12 +373,12 @@ details.built .mono { color: var(--fg-3); font-size: 11.5px; margin-right: 4px; 
   <div class="page" data-page="tomorrow" hidden>
   <section class="sec" id="tm-sec" hidden aria-label="Tomorrow">
     <div class="head"><h2>Tomorrow</h2><span class="count mono" id="tm-sum"></span></div>
+    <div class="props" id="tm-props"></div>
     <ul class="tl" id="tm-tl"></ul>
     <div class="fyi" id="tm-fyi"></div>
     <ul class="notes" id="tm-notes"></ul>
     <div class="pack" id="tm-pack"></div>
     <div class="src"><a href="#todos" id="pk-go">Packing rules</a>: things to add on certain days.</div>
-    <div class="props" id="tm-props"></div>
     <div class="src" id="tm-src"></div>
   </section>
 
@@ -417,7 +420,8 @@ details.built .mono { color: var(--fg-3); font-size: 11.5px; margin-right: 4px; 
         <select id="pk-when" aria-label="When"><option value="">every time</option><option value="7">every week on</option><option value="14">every other week on</option></select>
         <select id="pk-on" aria-label="Weekday" hidden></select>
         <select id="pk-start" aria-label="Starting" hidden></select>
-        <button class="btn primary" type="submit">Add rule</button>
+        <button class="btn primary" type="submit" id="pk-save">Add rule</button>
+        <button class="link" type="button" id="pk-cancel" hidden>Cancel edit</button>
       </form>
       <div class="src">Added to the packing lists from the next evening plan. Rules for work or every day out go on the daily list.</div>
     </div>
@@ -446,6 +450,7 @@ details.built .mono { color: var(--fg-3); font-size: 11.5px; margin-right: 4px; 
         <button class="pick" type="button" id="tb-r-up" aria-label="5 minutes more">+5</button>
         <input id="tb-r-min" type="range" min="5" max="180" step="5" value="30" aria-label="Minutes read">
       </div>
+      <div class="tb-row"><select id="tb-r-when" aria-label="When you read"><option value="now">Just now</option><option value="today">Earlier today, from</option><option value="yesterday">Yesterday, from</option></select><input id="tb-r-at" type="time" step="300" aria-label="When you started reading" hidden></div>
       <div class="tb-row"><button class="btn primary" type="button" id="tb-r-log">Log 30 min</button></div>
       <div class="tb-done" id="tb-r-done" aria-live="polite"></div>
       <ul class="tb-list" id="tb-r-list"></ul>
@@ -561,7 +566,7 @@ let cfg   = ls.get(LS.cfg, {owner:"",repo:"overblik-data",branch:"main",token:""
 let meta  = ls.get(LS.meta, {sha:null,lastSync:null,dirty:false});
 let template = ls.get(LS.tpl, null); if(!validTemplate(template)) template=null; // last good template.json, kept for offline use
 let templateError=false;                   // true when the repo copy failed validation on the last sync
-let todayCard=null, tomorrowCard=null, eveningToday=null, todayFromEvening=false, block="praktisk";
+let todayCard=null, tomorrowCard=null, previewCard=null, eveningToday=null, todayFromEvening=false, block="praktisk";
 let choices = ls.get(LS.choices, {options:{},dirty:false});   // options picked per date: {"YYYY-MM-DD|title":"yes"}; written to choices.json
 let beachCard = null;   // beach.json from the hub, never stored on the device
 let logBook = ls.get(LS.log, {days:{},dirty:false});        // block-by-block log: {"YYYY-MM-DD": {"HH:MM|name": entry}}; written to log.json
@@ -1065,7 +1070,7 @@ function isTrainingRow(e){
   return words.includes(String(e.name||"").split(/[\s:·]+/)[0].toLowerCase()) || Object.values(SPORT_MATCH).some(re=>re.test(e.name||""));
 }
 // Reading or journaling counts for the row it belongs to (his wish of 30 Nov): the evening Læsning row is done once he has
-// logged a book (not the paper) from two hours before its start; the weekend Tankebænken once he has journaled, read or
+// logged a book (not the paper) that day, at any hour (8 Dec); the weekend Tankebænken once he has journaled, read or
 // worked an idea that day. A row he logged himself is left alone. Returns true when it logged something.
 function practiceOn(date){
   const newsId=(tbList("books").find(b=>b.kind==="news")||{}).id, local=iso=>iso?ymd(new Date(iso)):"";
@@ -1080,7 +1085,8 @@ function logPractice(){
     if(toMin(e.start)>nm) return; const cur=(logBook.days[date]||{})[logKey(e)];
     if(/^læsning/i.test(e.name)){
       if(cur) return;
-      const from=toMin(e.start)-120, mine=tbReadings().filter(r=>r.date===date&&+r.minutes>0&&tbId(r.bookId)!==newsId&&(!r.updatedAt||(()=>{ const t=new Date(r.updatedAt); return t.getHours()*60+t.getMinutes()>=from; })()));
+      // any book read that day counts, earlier in the day too (his answer of 8 Dec; until then only from two hours before)
+      const mine=tbReadings().filter(r=>r.date===date&&+r.minutes>0&&tbId(r.bookId)!==newsId);
       if(mine.length){ setLog(date, e, { status:"done", from:"reading", note:`${mine.reduce((a,r)=>a+(+r.minutes),0)} min read` }); changed=true; }
     } else if(e.kind==="block" && /^tankebænken/i.test(e.name) && (!cur||cur.from==="practice"||!cur.status) && practiceOn(date)){
       const before=JSON.stringify(cur||null); logAgenda(date, e); const after=(logBook.days[date]||{})[logKey(e)];
@@ -1114,7 +1120,11 @@ function tbAddBook(title, author, kind, status, owned){
 // The old app shows an unknown kind as "thinking" and leaves it off its lists, so both apps keep working on one store.
 function tbNewsId(){ const b=tbList("books").find(x=>x.kind==="news"); if(b) return b.id;
   const n={ id:tmpId("b"), title:"Newspaper", author:"", kind:"news", status:"reading", earnedBy:null, owned:false, addedAt:isoNow(), updatedAt:isoNow() }; tbPut("books", n); return n.id; }
-function tbLogReading(bookId, minutes){ bookId=(tb.idmap||{})[bookId]||bookId; const r={ id:tmpId("r"), date:ymd(now()), bookId, minutes, updatedAt:isoNow() }; tbPut("readingLog", r); return r; }
+// Reading back in time (wish of 7 Dec: "today's reading was done around 15:30"): `at` is when he started, set only when he
+// picked a time; without it the log time stands for it, as before. `date` is the day he read.
+function tbLogReading(bookId, minutes, at){ bookId=(tb.idmap||{})[bookId]||bookId; const r={ id:tmpId("r"), date:at?ymd(new Date(at)):ymd(now()), bookId, minutes, updatedAt:isoNow() };
+  if(at) r.at=new Date(at).toISOString(); tbPut("readingLog", r); return r; }
+const readAt = r => r.at||r.updatedAt;   // when a session was read: the time he gave, else when he logged it
 // Reading sessions (wish of 28 Nov). A removed session stays in state.json as a tombstone (minutes 0, deleted true, a newer
 // stamp), because both apps merge per id and the newest stamp wins: a plain delete would come back from the other copy.
 // One not synced yet is simply dropped. Deleted sessions are left out of every list and count here.
@@ -1234,14 +1244,14 @@ function renderTb(n){
   if(tbMinutes==null) tbMinutes=tbDefaultMinutes(sel.value);
   document.getElementById("tb-r-min").value=String(tbMinutes); document.getElementById("tb-r-val").textContent=minLabel(tbMinutes);
   const waiting=r=>tb.pend.readingLog.some(x=>x.id===r.id);
-  const when=r=>{ const t=r.updatedAt?new Date(r.updatedAt):null; const d=r.date===ymd(n)?"Today":r.date===ymd(new Date(n.getFullYear(),n.getMonth(),n.getDate()-1))?"Yesterday":new Date(r.date+"T12:00:00").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"});
-    return d+(t&&ymd(t)===r.date?" "+clock(r.updatedAt):""); };
+  const when=r=>{ const t=readAt(r)?new Date(readAt(r)):null; const d=r.date===ymd(n)?"Today":r.date===ymd(new Date(n.getFullYear(),n.getMonth(),n.getDate()-1))?"Yesterday":new Date(r.date+"T12:00:00").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"});
+    return d+(t&&ymd(t)===r.date?" "+clock(readAt(r)):""); };
   const last=tbLast&&logs.find(r=>r.id===tbId(tbLast)), done=document.getElementById("tb-r-done"), again=tbAgainKey&&logs.find(r=>r.id===tbAgainKey.id);
   done.className="tb-done"+(again?" warn":"");
   done.innerHTML = again ? `<b>Already logged</b><span>${esc(minLabel(+again.minutes))} of ${esc(title(again.bookId))} at ${esc(clock(again.updatedAt))}. Tap again to log another session.</span>`
-    : last ? `<b>Logged</b><span>${esc(minLabel(+last.minutes))} of ${esc(title(last.bookId))} at ${esc(clock(last.updatedAt))} · ${waiting(last)?"waiting to sync":"saved"}</span><button type="button" data-tbrdel="${esc(last.id)}">Undo</button>` : "";
+    : last ? `<b>Logged</b><span>${esc(minLabel(+last.minutes))} of ${esc(title(last.bookId))} ${last.at?esc(when(last).replace(/^Today /,"today from ").replace(/^Yesterday /,"yesterday from ")):"at "+esc(clock(last.updatedAt))} · ${waiting(last)?"waiting to sync":"saved"}</span><button type="button" data-tbrdel="${esc(last.id)}">Undo</button>` : "";
   document.getElementById("tb-r-log").textContent = (again?"Log again: ":"Log ")+minLabel(tbMinutes);
-  document.getElementById("tb-r-list").innerHTML = logs.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.updatedAt||"").localeCompare(String(a.updatedAt||""))).slice(0,5).map(r=>
+  document.getElementById("tb-r-list").innerHTML = logs.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(readAt(b)||"").localeCompare(String(readAt(a)||""))).slice(0,5).map(r=>
     `<li><small>${esc(when(r))}${waiting(r)?" · waiting to sync":""}</small><span>${esc(title(r.bookId))}: ${esc(minLabel(+r.minutes))}</span><span class="acts"><button type="button" data-tbrdel="${esc(r.id)}" aria-label="Remove this session">Remove</button></span></li>`).join("");
   const nextSt={ shelf:"reading", reading:"done", done:"shelf" }, stName={ shelf:"on the shelf", reading:"reading", done:"read" };
   const bookActs=b=>`<span class="acts"><select data-tbstatus="${esc(b.id)}" aria-label="Status of ${esc(b.title)}">${["shelf","reading","done"].map(st=>`<option value="${st}"${b.status===st?" selected":""}>${stName[st]}</option>`).join("")}</select><button type="button" data-tbbook="${esc(b.id)}" data-f="kind">${b.kind==="easy"?"fiction":"thinking"}</button>${b.owned?"<small>owned</small>":""}</span>`;
@@ -1315,6 +1325,8 @@ async function loadCards(){
       eveningToday = (m && m.date===ymd(now())) ? m : null;   // last evening's plan for today: it holds today's packing list
       todayCard = todayFromEvening ? m : t;
       tomorrowCard = (m && m.date===ymd(tomorrowOf(now()))) ? m : null; })(),
+    // preview.json (8 Dec): the morning run's draft of tomorrow, so the Tomorrow page is there all day. The evening plan wins.
+    (async()=>{ try{ const r=await ghGet("preview.json"); const c=r.missing?null:JSON.parse(r.text); previewCard=(c && c.date===ymd(tomorrowOf(now()))) ? c : null; }catch(e){} })(),
     // training-data: state.json and plan.json of the training app, read only. Needs read access in the token; without it nothing shows.
     (async()=>{ try{ const date=ymd(now()), r=await ghGet("state.json", trRepo()); if(r.missing){ training=null; return; }
       let plan=null; try{ const pr=await ghGet("plan.json", trRepo()); if(!pr.missing) plan=JSON.parse(pr.text); }catch(e){}
@@ -1343,7 +1355,7 @@ let page=PAGES.includes(location.hash.slice(1)) ? location.hash.slice(1) : ls.ge
 let weekly=ls.get("overblik.weekly",[]), weeklyFrom="";
 function showPage(p){ if(!PAGES.includes(p)) return; page=p; ls.set("overblik.page",p); if(location.hash!=="#"+p) history.replaceState(null,"","#"+p); render(); window.scrollTo(0,0); }
 function renderTabs(){
-  const has={ tomorrow:!!tomorrowCard, beach:!!beachCard };
+  const has={ tomorrow:!!(tomorrowCard||previewCard), beach:!!beachCard };
   const shown=p=>has[p]!==false;
   const cur=shown(page)?page:"today";
   document.querySelectorAll("#tabs button[data-tab]").forEach(b=>{ b.hidden=!shown(b.dataset.tab); if(b.dataset.tab===cur) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current"); });
@@ -1369,6 +1381,36 @@ const shortWhy = w => String(w||"").replace(/^overlaps /,"clashes with ").replac
 // template.json's packing lists, "Work", or "Every day" (every day he leaves home). The planner applies them (packing_rules_for).
 let pkOpen=ls.get("overblik.pkOpen",false);
 const DAYNAME={mon:"Monday",tue:"Tuesday",wed:"Wednesday",thu:"Thursday",fri:"Friday",sat:"Saturday",sun:"Sunday"};
+// A rule from his own words (wish of 8 Dec: "items with the wished occurrence rather than the full text I wrote"): when a
+// to-do becomes a packing rule, the form gets a short item, what it is for and how often, read from the text. He checks it
+// before he saves; a rule's item can be tapped to edit it.
+const PK_DAY = "mandag|tirsdag|onsdag|torsdag|fredag|lørdag|søndag|monday|tuesday|wednesday|thursday|friday|saturday|sunday";
+function packSuggest(text, keys){
+  const raw=String(text||"").replace(/\s*\(\d+\s*m\)/i,"").replace(/\s+/g," ").trim(), low=" "+raw.toLowerCase()+" ";
+  keys=keys||["Every day","Work"];
+  const out={ item:raw, for:"Every day", when:"", on:null };
+  if(/\b(work\s?days?|weekdays?|arbejdsdag\w*|hverdag\w*|at work|på arbejde)\b/.test(low)) out.for="Work";
+  else { const k=keys.find(k=>k!=="Every day"&&k!=="Work"&&low.includes(k.toLowerCase())); if(k) out.for=k; else if(/\b(work|arbejde)\b/.test(low)&&keys.includes("Work")) out.for="Work"; }
+  const d=low.match(new RegExp(`\\b(${PK_DAY})(e|s)?\\b`));
+  if(d && out.for!=="Work"){ out.on=WDKEY[d[1]]; out.when=/(every other|hver anden|every two weeks|every second|two weeks|to uger|biweekly|14 dage)/.test(low)?"14":"7"; }
+  // the thing itself: the words after bring/add/pack/take/husk, up to where the sentence moves on
+  const m=raw.match(/\b(?:bring|add|pack|take|remember|husk(?:e)?(?:\s+at)?(?:\s+tage)?|tag|medbring|pakke?)\s+(.+?)(?=\s+(?:to|in|on|onto|into|til|på|i)\s+(?:the\s+|my\s+)?(?:packing|paknings?)|\s+(?:for|til)\s+(?:the\s+)?\w*(?:volley|beach|gym|padel|squash|work|arbejde)|\s+(?:on|om|hver|every|each|alle)\s+(?:other\s+|anden\s+)?(?:work\s?days?|weekdays?|hverdag\w*|arbejdsdag\w*|days?|dag|weeks?|uge|weekend|${PK_DAY})|\s+(?:if|hvis|when|når)\s|[,.;]|$)/i);
+  let item=m?m[1]:raw.replace(new RegExp(`\\b(every|each|hver|alle)\\s+(other\\s+|anden\\s+)?(work\\s?day|weekday|day|week|weekend|${PK_DAY})s?\\b`,"gi")," ");
+  item=item.replace(/\b(med|along|with me|too)\s*$/i,"").replace(/^\s*(a|an|the|my|some|en|et|min|mit|mine)\s+/i,"").replace(/[,.;:\s]+$/,"").trim();
+  if(/\b(if|hvis)\b[^.]*\b(room|space|plads)\b/i.test(raw)) item+=" (if room)";
+  out.item = item ? item[0].toUpperCase()+item.slice(1) : raw;
+  return out;
+}
+let pkEditing=null;
+function pkFill(r){   // put a rule (or a suggestion) into the form
+  document.getElementById("pk-item").value=r.item||"";
+  const f=document.getElementById("pk-for"); if([...f.options].some(o=>o.value===r.for)) f.value=r.for;
+  document.getElementById("pk-when").value = r.when!=null ? r.when : (r.on ? (r.every===14?"14":"7") : "");
+  if(r.on) document.getElementById("pk-on").value = Array.isArray(r.on)?r.on[0]:r.on;
+  renderPacking();
+  if(r.from){ const st=document.getElementById("pk-start"); if(![...st.options].some(o=>o.value===r.from)) st.insertAdjacentHTML("afterbegin",`<option value="${esc(r.from)}">first ${esc(evLabel({date:r.from}))}</option>`); st.value=r.from; }
+  document.getElementById("pk-save").textContent=pkEditing?"Save rule":"Add rule"; document.getElementById("pk-cancel").hidden=!pkEditing;
+}
 function pkWhen(r){ return r.date ? `only ${evLabel({date:r.date})}` : !r.on ? "every time" : `${r.every===14?"every other":"every"} ${DAYNAME[r.on[0]]}`; }
 function pkNext(r){ let d=ymd(now()); for(let k=0;k<30;k++){ const wd=WEEKDAYS[new Date(d+"T12:00").getDay()];
   if(!r.on||r.on.includes(wd)){ if(!(r.every&&r.from) || ((new Date(d+"T12:00")-new Date(r.from+"T12:00"))/86400000)%r.every===0) return d; } d=addDays(d,1); } return null; }
@@ -1381,7 +1423,7 @@ function renderPacking(){
   if(when==="14"){ const first=firstOn(ymd(now()),[on.value]), keep=st.value; st.innerHTML=[first,addDays(first,7)].map(d=>`<option value="${d}">first ${esc(evLabel({date:d}))}</option>`).join(""); if([...st.options].some(o=>o.value===keep)) st.value=keep; }
   const live=(packing.rules||[]).filter(r=>!r.removed&&(!r.date||r.date>=ymd(now())));
   document.getElementById("pk-list").innerHTML=live.length?live.map(r=>{ const nx=pkNext(r);
-    return `<li><span>${esc(r.item)} <span class="w">· ${esc(r.for==="Every day"?"every day out":r.for)} · ${esc(pkWhen(r))}${nx?` · next ${esc(evLabel({date:nx}))}`:""}</span></span><button class="pick" type="button" data-pkdel="${esc(r.id)}">Remove</button></li>`; }).join(""):'<li class="w">No rules yet.</li>';
+    return `<li><span><button type="button" class="link pk-ed" data-pkedit="${esc(r.id)}" aria-label="Edit this rule">${esc(r.item)}</button> <span class="w">· ${esc(r.for==="Every day"?"every day out":r.for)} · ${esc(pkWhen(r))}${nx?` · next ${esc(evLabel({date:nx}))}`:""}</span></span><button class="pick" type="button" data-pkdel="${esc(r.id)}">Remove</button></li>`; }).join(""):'<li class="w">No rules yet.</li>';
   document.getElementById("pk-count").textContent=live.length?`${live.length}`:"";
   document.getElementById("pk").hidden=!pkOpen; document.getElementById("pk-toggle").setAttribute("aria-expanded",String(pkOpen));
 }
@@ -1559,7 +1601,7 @@ function renderNow(){
   // App wishes: what he wants changed in Overblik itself. Read by each session; never planned into a block.
   const ap=document.getElementById("apps"), wishes=items.filter(i=>i.block==="app"&&(!i.done||i.done.slice(0,10)===today)).sort((x,y)=>x.created.localeCompare(y.created));
   // Built wishes (since 26 Nov): ticking a wish marks it built; it stays on record under "Built", newest first, with its date.
-  const built=items.filter(i=>i.block==="app"&&i.done&&i.done.slice(0,10)!==today).sort((x,y)=>y.done.localeCompare(x.done));
+  const built=items.filter(i=>i.block==="app"&&i.done&&!i.dropped&&i.done.slice(0,10)!==today)   // a wish he let go (dropped) is not "built".sort((x,y)=>y.done.localeCompare(x.done));
   ap.innerHTML=(wishes.length?`<section class="group app"><ul class="items">${wishes.map(it=>row(it,itemMin(it))).join("")}</ul></section>`:'<div class="empty">No wishes open. Tap App when you capture one.</div>')
     + (built.length?`<details class="built"><summary>Built (${built.length})</summary><ul>${built.map(i=>`<li><span class="mono">${esc(i.done.slice(0,10))}</span> ${esc(i.text)}</li>`).join("")}</ul></details>`:"");
   ap.hidden=!appsOpen; document.getElementById("a-toggle").setAttribute("aria-expanded",String(appsOpen));
@@ -1633,14 +1675,17 @@ function slotsLaterToday(day, e, nowMin){
   if(hi-cur>=len) take(cur,hi);
   return out.slice(0,3).map(m=>({start:hhmm(m),end:hhmm(m+len)}));
 }
+// Since 8 Dec the same on Tomorrow (wish of 6 Dec: "options of adjusting the day"): any row with a uid, slots from 06:00.
 function moveHTML(day, date, e, nowMin){
-  if(nowMin==null || !e.uid || !e.at || e.kind==="work" || toMin(e.end)<=nowMin) return "";
+  const ahead = nowMin==null && date>ymd(now());
+  if((nowMin==null && !ahead) || !e.uid || !e.at || e.kind==="work" || (!ahead && toMin(e.end)<=nowMin)) return "";
+  if(ahead) nowMin=6*60-10;
   const id=todayMoveId(date,e), cur=accepts.items.find(x=>x.id===id), k=esc(date+"|"+e.start+"|"+e.name), training=/^overblik-training-/.test(e.uid);
   if(cur) return `<div class="mv"><span class="st">${cur.drop?"Dropped: it leaves the calendar within half an hour":`Moving to ${esc(cur.to.start)}: the calendar follows within half an hour`}</span><button type="button" class="link" data-mvundo="${esc(id)}">Undo</button></div>`;
   if(moveOpen!==date+"|"+e.start+"|"+e.name) return `<div class="mv"><button type="button" class="link" data-mv="${k}">Move${training?" or drop":""}</button></div>`;
   const sl=slotsLaterToday(day,e,nowMin);
-  return `<div class="mv slots">${sl.map(x=>`<button class="slot" type="button" data-mvto="${esc(k+"|"+x.start+"|"+x.end)}">${esc(x.start)}</button>`).join("")||'<span class="st">No free slot later today</span>'}`
-    + (training?`<button class="slot" type="button" data-mvdrop="${k}" style="--c:var(--bad)">Drop today</button>`:"") + `<button type="button" class="link" data-mv="">Cancel</button></div>`;
+  return `<div class="mv slots">${sl.map(x=>`<button class="slot" type="button" data-mvto="${esc(k+"|"+x.start+"|"+x.end)}">${esc(x.start)}</button>`).join("")||`<span class="st">No free slot ${ahead?"that day":"later today"}</span>`}`
+    + (training?`<button class="slot" type="button" data-mvdrop="${k}" style="--c:var(--bad)">${ahead?"Drop":"Drop today"}</button>`:"") + `<button type="button" class="link" data-mv="">Cancel</button></div>`;
 }
 function timeline(tl, day, date, nowMin){
   // One day's rows. nowMin is null for a day that is not today (nothing is past, nothing is "now"). Returns minutes outside work.
@@ -1703,7 +1748,8 @@ function loadNotes(card){ const l=card&&card.load; if(!l) return "";
 const pmId=(e,date)=>`pm|${date}|${e.pm.uid}`;
 const acceptId=(c,p)=>`${c.plan_id}|${p.what}|${p.from?p.from.start:""}`;
 function renderTomorrow(n){
-  const sec=document.getElementById("tm-sec"), c=tomorrowCard; sec.hidden=!c; if(!c) return;
+  const sec=document.getElementById("tm-sec"), c=tomorrowCard||previewCard; sec.hidden=!c; if(!c) return;
+  const draft=!tomorrowCard;   // the morning's draft: proposals are shown, answered only once the evening plan is in
   const tm=tomorrowOf(n);
   timeline(document.getElementById("tm-tl"), c, c.date, null);
   const away=c.away||[];
@@ -1721,12 +1767,12 @@ function renderTomorrow(n){
   const open=`<a href="${cal}">Open calendar</a>`, at=p=>p.from?` <span class="mono">${esc(p.from.start)}</span>`:"";
   const head=(tag,p)=>`<div class="p-h"><span class="tag">${tag}</span><b>${esc(p.what)}</b>${at(p)}</div><div class="p-w">${esc(shortWhy(p.why))}</div>`;
   const slots=list=>list.length?`<div class="slots">${list.map((s,i)=>`<span class="slot${i===0?" first":""}">${esc(s.label)}</span>`).join("")}</div>`:"";
-  const tappable=p=>p.action==="move" && p.uid && (p.slots||[]).length;
+  const tappable=p=>!draft && p.action==="move" && p.uid && (p.slots||[]).length;
   const taps=(p,pi)=>{ const a=accepts.items.find(x=>x.id===acceptId(c,p));
     return `<div class="slots">${p.slots.map((s,si)=>{ const on=!!a&&a.to.date===s.date&&a.to.start===s.start;
       return `<button class="slot" type="button" data-acc="${pi}|${si}" aria-pressed="${on}">${esc(s.label)}${si===0?'<span class="sug">suggested</span>':""}</button>`; }).join("")}</div>`; };
   const open_=props.filter(p=>tappable(p) && !accepts.items.some(x=>x.id===acceptId(c,p))).length, anyTap=props.some(tappable);
-  const allBar = anyTap ? `<div class="acc-all">${open_?`<button class="btn primary" type="button" id="acc-all">Accept suggested (${open_})</button><span>Your Mac moves them at its next run.</span>`:`<span>All answered. Your Mac moves them at its next run.</span>`} ${open}</div>` : "";
+  const allBar = draft ? `<div class="src draft"><b>Draft</b> from this morning. The plan comes at about 17:17, checked again against your calendar; its proposals can be answered then.</div>` : anyTap ? `<div class="acc-all">${open_?`<button class="btn primary" type="button" id="acc-all">Accept suggested (${open_})</button><span>The calendar follows within half an hour.</span>`:`<span>All answered. The calendar follows within half an hour.</span>`} ${open}</div>` : "";
   document.getElementById("tm-props").innerHTML = oooHTML(c) + allBar + props.map((p,pi)=>{
     if(tappable(p)){ const a=accepts.items.find(x=>x.id===acceptId(c,p));
       return `<div class="prop move">${head("Yours to move",p)}${taps(p,pi)}${a?`<div class="p-a">Accepted. Tap it again to take it back.</div>`:""}</div>`; }
@@ -1735,7 +1781,8 @@ function renderTomorrow(n){
     if(p.action==="skip") return `<div class="prop skip">${head("No room",p)}<div class="p-a">No free slot: skipped tomorrow.</div></div>`;
     return `<div class="prop choose"><div class="p-h"><span class="tag">Yours to choose</span></div><div class="p-w">${esc(shortWhy(p.what))}</div><div class="p-a">${open}</div></div>`;
   }).join("");
-  document.getElementById("tm-src").textContent = `planned ${clock(c.generated)}` + ((c.changes||[]).length ? ` · ${c.changes.length} calendar change${c.changes.length===1?"":"s"} for the Mac to write` : "");
+  const pr=document.getElementById("tm-props"); if(!draft && !pr.innerHTML.trim()) pr.innerHTML=`<div class="src">Nothing to decide. If tomorrow will go differently, tap Move on a row.</div>`;
+  document.getElementById("tm-src").textContent = `${draft?"draft":"planned"} ${clock(c.generated)}` + ((c.changes||[]).length ? ` · ${c.changes.length} calendar change${c.changes.length===1?"":"s"} for the calendar writer` : "");
 }
 function esc(s){ return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 
@@ -1858,7 +1905,7 @@ document.querySelector(".wrap").addEventListener("click",e=>{ const b=e.target.c
   const o=ooo.items.find(x=>x.id===b.dataset.ooocancel); if(!o) return; o.cancelled=true; o.updated=new Date().toISOString(); ooo.dirty=true; ls.set("overblik.ooo",ooo); render(); sync("ooo"); });
 document.querySelector(".wrap").addEventListener("click",e=>{   // set or take back an out of office for the work calendar
   const b=e.target.closest("button[data-ooo]"); if(!b) return; const [date,start,end]=b.dataset.ooo.split("|");
-  const o=((tomorrowCard&&tomorrowCard.ooo)||[]).find(x=>x.date===date&&x.start===start); oooToggle(date, start, end, o?(o.for||[]).join(", "):null);
+  const o=(((tomorrowCard||previewCard)&&(tomorrowCard||previewCard).ooo)||[]).find(x=>x.date===date&&x.start===start); oooToggle(date, start, end, o?(o.for||[]).join(", "):null);
 });
 document.querySelector(".wrap").addEventListener("click",e=>{   // pick or drop an option for its date
   const btn=e.target.closest("button[data-opt]"); if(!btn) return;
@@ -1874,7 +1921,7 @@ document.querySelector(".wrap").addEventListener("click",ev=>{   // a tap on one
   else if(v==="merge"){ it.done=ts; it.merged=t.duplicate_of; }
   else if(v==="drop"){ it.done=ts; it.dropped=true; }
   else if(v==="later"){ const d=new Date(now()); d.setDate(d.getDate()+28); it.due=ymd(d); it.later=true; }
-  else if(v==="pack"){ convertFrom=it.id; pkOpen=true; ls.set("overblik.pkOpen",true); showPage("todos"); document.getElementById("pk-item").value=it.text.replace(/\s*\(\d+\s*m\)/i,""); document.getElementById("pk-sec").scrollIntoView({block:"start"}); document.getElementById("pk-item").focus(); return; }
+  else if(v==="pack"){ convertFrom=it.id; pkOpen=true; ls.set("overblik.pkOpen",true); showPage("todos"); renderPacking(); pkEditing=null; pkFill(packSuggest(it.text, [...document.getElementById("pk-for").options].map(o=>o.value))); document.getElementById("pk-sec").scrollIntoView({block:"start"}); document.getElementById("pk-item").focus(); return; }
   else if(v==="event"){ convertFrom=it.id; const c=document.getElementById("cap"); c.value=it.text; chipByHand=true; showBlock("event"); window.scrollTo(0,0); c.focus(); return; }
   it.updated=ts; meta.dirty=true; saveLocal(); render(); sync("triage");
 });
@@ -1882,7 +1929,7 @@ document.querySelector(".wrap").addEventListener("click",ev=>{   // a tap on one
 function finishConvert(){ if(!convertFrom) return; const it=items.find(i=>i.id===convertFrom); convertFrom=null; if(!it||it.done) return; it.done=new Date().toISOString(); it.updated=it.done; meta.dirty=true; saveLocal(); }
 document.querySelector(".wrap").addEventListener("click",ev=>{   // a morning workout to the afternoon (his wish of 26 Nov); again takes it back
   const b=ev.target.closest("button[data-pm]"); if(!b) return; const [date,start,...nm]=b.dataset.pm.split("|"), name=nm.join("|");
-  const card=[todayCard,tomorrowCard].find(c=>c&&c.date===date); const e=card&&(card.events||[]).find(x=>x.start===start&&x.name===name); if(!e||!e.pm) return;
+  const card=[todayCard,tomorrowCard,previewCard].find(c=>c&&c.date===date); const e=card&&(card.events||[]).find(x=>x.start===start&&x.name===name); if(!e||!e.pm) return;
   const id=pmId(e,date), i=accepts.items.findIndex(x=>x.id===id);
   if(i>=0) accepts.items.splice(i,1);
   else accepts.items.push({ id, plan_id:"pm", calendar:e.pm.calendar, uid:e.pm.uid, title:e.name, date, from:e.pm.from, to:e.pm.to, at:new Date().toISOString() });
@@ -1912,7 +1959,7 @@ document.querySelector(".wrap").addEventListener("click",ev=>{   // Move or drop
   if(t.dataset.mvundo){ accepts.items=accepts.items.filter(x=>x.id!==t.dataset.mvundo); accepts.dirty=true; ls.set(LS.accepts,accepts); render(); sync("accept"); return; }
   const parts=(t.dataset.mvto||t.dataset.mvdrop).split("|"), date=parts[0], start=parts[1];
   const name=t.dataset.mvto?parts.slice(2,-2).join("|"):parts.slice(2).join("|");
-  const card=[todayCard,eveningToday,tomorrowCard].find(c=>c&&c.date===date&&(c.events||[]).some(x=>x.start===start&&x.name===name));
+  const card=[todayCard,eveningToday,tomorrowCard,previewCard].find(c=>c&&c.date===date&&(c.events||[]).some(x=>x.start===start&&x.name===name));
   const e=card&&card.events.find(x=>x.start===start&&x.name===name); if(!e||!e.uid||!e.at) return;
   const item={ id:todayMoveId(date,e), plan_id:"today", calendar:e.calendar, uid:e.uid, title:e.name, date, from:e.at, at:new Date().toISOString() };
   if(t.dataset.mvto) item.to={ date, start:parts[parts.length-2], end:parts[parts.length-1] }; else { item.drop=true; item.to=null; }
@@ -2023,13 +2070,26 @@ document.getElementById("tb-r-min").addEventListener("input",e=>setMin(+e.target
 document.getElementById("tb-r-dn").addEventListener("click",()=>setMin((tbMinutes||30)-5));
 document.getElementById("tb-r-up").addEventListener("click",()=>setMin((tbMinutes||30)+5));
 document.getElementById("tb-r-book").addEventListener("change",e=>{ tbMinutes=tbDefaultMinutes(e.target.value); tbAgainKey=null; tbLast=null; render(); });
+// When (8 Dec): "Just now" as before; "Earlier today" and "Yesterday" ask for the start, suggested as now minus the minutes
+// (today) or the evening Læsning (yesterday). It goes back to "Just now" after each log.
+const rdHHMM=d=>`${String(d.getHours()).padStart(2,"0")}:${String(Math.floor(d.getMinutes()/5)*5).padStart(2,"0")}`;
+function rdWhenUI(){ const w=document.getElementById("tb-r-when").value, at=document.getElementById("tb-r-at");
+  at.hidden = w==="now"; if(w==="now") return;
+  const n=now(), lae=((todayCard||templateDay(n)||{events:[]}).events||[]).find(e=>/^læsning/i.test(e.name));
+  at.value = w==="yesterday" ? (lae?lae.start:"21:00") : rdHHMM(new Date(n.getTime()-(tbMinutes||30)*60000)); }
+function rdWhen(){ const w=document.getElementById("tb-r-when").value, v=document.getElementById("tb-r-at").value;
+  if(w==="now"||!/^\d{2}:\d{2}$/.test(v)) return null;
+  const d=new Date(now()); if(w==="yesterday") d.setDate(d.getDate()-1); d.setHours(+v.slice(0,2), +v.slice(3,5), 0, 0);
+  return d>now() ? null : d; }
+document.getElementById("tb-r-when").addEventListener("change",rdWhenUI);
 document.getElementById("tb-r-log").addEventListener("click",()=>{
   const sel=document.getElementById("tb-r-book"), book=sel.value; if(!book){ sel.focus(); return; }
-  const id=book==="news"?tbNewsId():tbId(book), m=tbMinutes||30;
+  const id=book==="news"?tbNewsId():tbId(book), m=tbMinutes||30, at=rdWhen();
   const recent=tbReadings().filter(r=>tbId(r.bookId)===tbId(id)&&r.updatedAt&&(now()-new Date(r.updatedAt))<READ_AGAIN_MIN*60000)
     .sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)))[0];
   if(recent && !(tbAgainKey&&tbAgainKey.id===recent.id)){ tbAgainKey={ id:recent.id }; render(); return; }
-  tbAgainKey=null; tbLast=tbLogReading(id, m).id; render(); tbSync();
+  tbAgainKey=null; tbLast=tbLogReading(id, m, at).id;
+  document.getElementById("tb-r-when").value="now"; rdWhenUI(); render(); tbSync();
 });
 document.getElementById("tb-read").addEventListener("click",e=>{ const b=e.target.closest("[data-tbrdel]"); if(!b) return;
   const id=b.dataset.tbrdel; if(tbLast&&tbId(tbLast)===tbId(id)) tbLast=null; tbAgainKey=null; tbRemoveReading(id); render(); tbSync(); });
@@ -2081,13 +2141,32 @@ document.getElementById("pk-go").addEventListener("click",e=>{ e.preventDefault(
 document.getElementById("pk-form").addEventListener("submit",e=>{ e.preventDefault();
   const item=document.getElementById("pk-item").value.trim(); if(!item){ document.getElementById("pk-item").focus(); return; }
   const when=document.getElementById("pk-when").value, wd=document.getElementById("pk-on").value, ts=new Date().toISOString();
-  const r={ id:uid(), item, for:document.getElementById("pk-for").value, created:ts, updated:ts };
+  const old=pkEditing&&packing.rules.find(x=>x.id===pkEditing);
+  const r=old||{ id:uid(), created:ts }; r.item=item; r.for=document.getElementById("pk-for").value; r.updated=ts; delete r.on; delete r.every; delete r.from;
   if(when){ r.on=[wd]; if(when==="14"){ r.every=14; r.from=document.getElementById("pk-start").value||firstOn(ymd(now()),[wd]); } }
-  packing.rules.push(r); packing.dirty=true; ls.set("overblik.packing",packing); document.getElementById("pk-item").value=""; finishConvert(); render(); sync("packing"); });
+  if(!old) packing.rules.push(r); pkEditing=null; pkFill({item:"",for:r.for});  packing.dirty=true; ls.set("overblik.packing",packing); document.getElementById("pk-item").value=""; finishConvert(); render(); sync("packing"); });
+document.getElementById("pk-cancel").addEventListener("click",()=>{ pkEditing=null; pkFill({item:""}); });
+document.querySelector(".wrap").addEventListener("click",e=>{ const b=e.target.closest("button[data-pkedit]"); if(!b) return;
+  const r=packing.rules.find(x=>x.id===b.dataset.pkedit); if(!r) return; pkEditing=r.id; pkFill(r); document.getElementById("pk-item").focus(); });
 document.querySelector(".wrap").addEventListener("click",e=>{ const b=e.target.closest("button[data-pkdel]"); if(!b) return;
   const r=packing.rules.find(x=>x.id===b.dataset.pkdel); if(!r) return; r.removed=true; r.updated=new Date().toISOString(); packing.dirty=true; ls.set("overblik.packing",packing); render(); sync("packing"); });
 document.getElementById("tabs").addEventListener("click",e=>{ const b=e.target.closest("button[data-tab]"); if(b) showPage(b.dataset.tab); });
 window.addEventListener("hashchange",()=>{ const h=location.hash.slice(1); if(PAGES.includes(h)&&h!==page) showPage(h); });
+// The page a push asks for (8 Dec). iOS brings the Home Screen app back where it was, so the service worker leaves the page in
+// the cache "overblik-nav" and posts it to an open window; the app takes it on start and each time it comes to the front.
+// A request older than 15 minutes is dropped, so an old tap never moves him later.
+const NAV_CACHE="overblik-nav", NAV_KEY="./__nav", NAV_MAX_MS=15*60000;
+async function takePendingPage(){
+  try{ if(!("caches" in window)) return; const c=await caches.open(NAV_CACHE), r=await c.match(NAV_KEY); if(!r) return;
+    let d=null; try{ d=await r.json(); }catch(e){} await c.delete(NAV_KEY);
+    if(d && PAGES.includes(d.page) && Date.now()-(+d.at||0)<NAV_MAX_MS) showPage(d.page);
+  }catch(e){ /* no cache storage: the address still works */ }
+}
+if("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message",e=>{ const d=e.data||{};
+  if(d.type==="open-page" && PAGES.includes(d.page)){ showPage(d.page); try{ caches.open(NAV_CACHE).then(c=>c.delete(NAV_KEY)).catch(()=>{}); }catch(err){} } });
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") takePendingPage(); });
+window.addEventListener("focus",takePendingPage);
+takePendingPage();
 setInterval(render, 60000);
 
 render();

@@ -199,7 +199,7 @@ const NOW = '2026-01-06T12:00:00+01:00'; // a Tuesday in an A week, Europe/Copen
     assert.match(await p1.textContent('#tm-props .prop.move'), /Call home.*18:00.*clashes with Cook.*Tomorrow 16:30 to 17:00suggested/s);
     assert.strictEqual(await p1.$$eval('#tm-props .prop.moved button.slot', els => els.length), 0, 'what the planner moved itself is not offered as a tap');
     assert.match(await p1.getAttribute('#tm-props .acc-all a', 'href'), /^calshow:\d+$/);
-    assert.strictEqual(await p1.textContent('#tm-src'), 'planned 18:30 · 1 calendar change for the Mac to write');
+    assert.strictEqual(await p1.textContent('#tm-src'), 'planned 18:30 · 1 calendar change for the calendar writer');
     assert.match(await p1.textContent('#fyi') + await p1.textContent('#tm-fyi'), /A birthday/);
   });
   if (process.env.SHOT_PLAN) await p1.screenshot({ path: process.env.SHOT_PLAN, fullPage: true });

@@ -137,8 +137,9 @@ const STATE = { version: 1, appVersion: '1.1.1', stones: [], quarry: [],
     assert.ok(a5.done && a5.merged === 'a1', 'merged: the newer one is done and points to the older');
     if (await page.evaluate(() => document.getElementById('backlog').hidden)) await page.click('#b-toggle');
     await page.click('button[data-tri="a4"][data-v="pack"]');
-    assert.strictEqual(await page.inputValue('#pk-item'), 'Bring madkasse every workday');
-    await page.fill('#pk-item', 'madkasse'); await page.selectOption('#pk-for', 'Work'); await page.selectOption('#pk-when', ''); await page.click('#pk-form button'); await idle();
+    assert.strictEqual(await page.inputValue('#pk-item'), 'Madkasse', 'the item, not the whole sentence (8 Dec)');
+    assert.strictEqual(await page.inputValue('#pk-for'), 'Work', 'every workday is the Work list');
+    await page.fill('#pk-item', 'madkasse'); await page.selectOption('#pk-for', 'Work'); await page.selectOption('#pk-when', ''); await page.click('#pk-save'); await idle();
     assert.ok(JSON.parse(repos['overblik-data']['inbox.json']).items.find(i => i.id === 'a4').done, 'the to-do is done once the rule is made');
     await page.click('button[data-tri="a3"][data-v="no"]'); await idle();
     assert.ok(JSON.parse(repos['overblik-data']['inbox.json']).items.find(i => i.id === 'a3').nosuggest);
@@ -229,8 +230,8 @@ const STATE = { version: 1, appVersion: '1.1.1', stones: [], quarry: [],
     await page.fill('#pk-item', 'sand socks'); await page.selectOption('#pk-for', 'Every day');
     await page.selectOption('#pk-when', '14'); await page.selectOption('#pk-on', 'mon');
     assert.deepStrictEqual(await page.$$eval('#pk-start option', o => o.map(x => x.textContent)), ['first Mon 12 Jan', 'first Mon 19 Jan']);
-    await page.selectOption('#pk-start', '2026-01-19'); await page.click('#pk-form button'); await idle();
-    await page.fill('#pk-item', 'lunchbox'); await page.selectOption('#pk-for', 'Work'); await page.selectOption('#pk-when', ''); await page.click('#pk-form button'); await idle();
+    await page.selectOption('#pk-start', '2026-01-19'); await page.click('#pk-save'); await idle();
+    await page.fill('#pk-item', 'lunchbox'); await page.selectOption('#pk-for', 'Work'); await page.selectOption('#pk-when', ''); await page.click('#pk-save'); await idle();
     const rules = JSON.parse(repos['overblik-data']['packing.json']).rules.filter(r => r.item !== 'madkasse');   // made in the triage check
     assert.deepStrictEqual(rules.map(r => [r.item, r.for, (r.on || []).join(), r.every || 0, r.from || '']),
       [['sand socks', 'Every day', 'mon', 14, '2026-01-19'], ['lunchbox', 'Work', '', 0, '']]);
