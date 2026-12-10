@@ -1094,7 +1094,7 @@ function logAgenda(date, e){   // an agenda block's entry follows its items: don
   if(cur.status===status && cur.items && cur.items.done===done && cur.items.planned===list.length) return;
   setLog(date, e, { status, items:{ done, planned:list.length } });
 }
-const WHY = [["forgot","Forgot"],["tired","Tired"],["ill","Ill"],["plans","Other plans"]];   // Ill since 10 Dec   // why a block was skipped (30 Nov), so the monthly tuning can tell them apart
+const WHY = [["forgot","Forgot"],["tired","Tired"],["ill","Sick"],["plans","Other plans"]];   // ill since 10 Dec; "Sick", because "Ill" alone reads as three bars on a chip   // why a block was skipped (30 Nov), so the monthly tuning can tell them apart
 function whyHTML(r, k){
   if(r.status!=="skipped") return "";
   return WHY.filter(([w])=>!r.why||r.why===w).map(([w,l])=>`<button type="button" class="why" data-why="${k}" data-w="${w}" aria-pressed="${r.why===w}" style="--c:var(--fg-2)">${l}</button>`).join("");

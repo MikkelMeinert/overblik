@@ -90,7 +90,7 @@ const TRAIN = { sessions: {}, logs: {}, acts: [], off: [ { from: '2026-01-05', t
     assert.deepStrictEqual([w.status, w.why, w.from], ['skipped', 'ill', 'off']);
     assert.match(await page.textContent('#t-off'), /^Ill today, from the training app \(since Mon 5 Jan\)\. Workouts are skipped\./);
     assert.strictEqual(await page.textContent('#off-skip'), 'Skip the rest of today (2)');
-    assert.deepStrictEqual(await page.$$eval('#tl li:has(.name:text-is("Træning Upper")) [data-why]', bs => bs.map(b => b.textContent)), ['Ill'], 'only the reason given shows');
+    assert.deepStrictEqual(await page.$$eval('#tl li:has(.name:text-is("Træning Upper")) [data-why]', bs => bs.map(b => b.textContent)), ['Sick'], 'only the reason given shows');
   });
   await shot('dec10-ill.png');
   await check('one tap skips what is not logged, with Ill; Undo puts it back', async () => {
@@ -106,7 +106,7 @@ const TRAIN = { sessions: {}, logs: {}, acts: [], off: [ { from: '2026-01-05', t
   });
   await check('Ill is a reason on any skipped row', async () => {
     await page.click('#tl li:has(.name:text-is("Work")) [data-st="skipped"]'); await idle();
-    assert.deepStrictEqual(await page.$$eval('#tl li:has(.name:text-is("Work")) [data-why]', bs => bs.map(b => b.textContent)), ['Forgot', 'Tired', 'Ill', 'Other plans']);
+    assert.deepStrictEqual(await page.$$eval('#tl li:has(.name:text-is("Work")) [data-why]', bs => bs.map(b => b.textContent)), ['Forgot', 'Tired', 'Sick', 'Other plans']);
     await page.click('#tl li:has(.name:text-is("Work")) [data-w="ill"]'); await idle();
     assert.strictEqual(dayLog('2026-01-06')['08:00|Work'].why, 'ill');
     await page.click('#tl li:has(.name:text-is("Work")) [data-st="skipped"]'); await idle();   // and back
