@@ -884,14 +884,14 @@ function evMissing(v){
   if(v.date<ymd(now())) return ["date","That day has passed"];
   return null;
 }
-// The calendar writer runs at :02 and :32 from 06 to 23; the work-calendar task at 04:31 and 16:31. An item counts as sent
-// until the run after it was saved has had a few minutes.
+// The calendar writer runs at :32 from 06 to 16 and at :02 and :32 from 17 to 23 (cron-job.org); the work-calendar task at 04:31
+// and 16:31. An item counts as sent until the run after it was saved has had a few minutes.
 function nextRun(fromIso, slots){   // the first run after fromIso, plus a few minutes for the run itself
   const t=new Date(fromIso), d=new Date(t); d.setSeconds(0,0); d.setMinutes(d.getMinutes()+1);
   for(let k=0;k<2*24*60;k++){ if(slots(d.getHours(),d.getMinutes())) return new Date(d.getTime()+3*60000); d.setMinutes(d.getMinutes()+1); }
   return new Date(t.getTime()+60*60000);
 }
-const writerAt = iso => nextRun(iso, (h,m)=>h>=6&&h<=23&&(m===2||m===32));
+const writerAt = iso => nextRun(iso, (h,m)=>(h>=6&&h<=16&&m===32)||(h>=17&&h<=23&&(m===2||m===32)));
 const workTaskAt = iso => nextRun(iso, (h,m)=>(h===4||h===16)&&m===31);
 const justSent = (x, at) => !x.cancelled && now() < new Date(Math.min(at(x.created||x.updated).getTime(), new Date(x.created||x.updated).getTime()+5*60000));
 const prepBy = date => { const d=addDays(date,-1); return d<ymd(now())?ymd(now()):d; };

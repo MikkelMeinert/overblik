@@ -161,7 +161,7 @@ const TRAIN = { sessions: {}, logs: {}, acts: [], off: [ { from: '2026-01-05', t
     assert.deepStrictEqual(ev.map(e => [e.title, e.calendar, e.date, e.start, e.end]), [['Fødselsdag · Nørrebro', 'Transport', '2026-03-14', '15:00', '18:00']]);
     assert.strictEqual(await page.inputValue('#cap'), '');
     assert.ok(await page.$eval('#ev-form', e => e.hidden), 'the fields go with the chip');
-    assert.match(await page.textContent('#ev-list'), /^Sent: Sat 14 Mar 15:00 to 18:00 Fødselsdag · Nørrebro · Transport, in your calendar by 12:05/);
+    assert.match(await page.textContent('#ev-list'), /^Sent: Sat 14 Mar 15:00 to 18:00 Fødselsdag · Nørrebro · Transport, in your calendar by 12:35/);
     assert.ok(await page.$('#ev-list [data-prep]') && await page.$('#ev-list [data-evcancel]'));
   });
   await check('a missing time is said in amber, Add puts the cursor there and keeps the text', async () => {

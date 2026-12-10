@@ -1,7 +1,7 @@
 // Overblik service worker: opens the app offline, and shows the evening push.
 // Bump CACHE on every deploy (SHARED-RULES): the new name makes the browser fetch the shell again and drop the old copy.
 // It caches only the shell from this origin. Calls to api.github.com are never cached here; the app keeps its own copy.
-const CACHE = "overblik-v30";
+const CACHE = "overblik-v31";
 const NAV = "overblik-nav", NAV_KEY = "./__nav";   // the page a push asks for (8 Dec); kept apart from the shell cache
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-180.png", "icon-512.png"];
 
