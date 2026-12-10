@@ -165,7 +165,7 @@ const TRAIN = { sessions: {}, logs: {}, acts: [], off: [ { from: '2026-01-05', t
     assert.ok(await page.$('#ev-list [data-prep]') && await page.$('#ev-list [data-evcancel]'));
   });
   await check('a missing time is said in amber, Add puts the cursor there and keeps the text', async () => {
-    await page.click('.capture .chip.event'); await page.fill('#cap', 'lørdag julefrokost'); await page.dispatchEvent('#cap', 'input');
+    await page.focus('#cap'); await page.click('.capture .chip.event'); await page.fill('#cap', 'lørdag julefrokost'); await page.dispatchEvent('#cap', 'input');
     assert.match(await page.textContent('#ev-prev'), /^Add a time/);
     assert.ok(await page.$eval('#ev-prev', e => e.classList.contains('miss')) && await page.$eval('#ev-start', e => e.classList.contains('miss')));
     await page.press('#cap', 'Enter'); await page.waitForTimeout(200);

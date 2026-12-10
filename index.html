@@ -62,6 +62,37 @@ header .sub { color: var(--fg-2); font-size: 13px; margin-top: 2px; }
 .chip.praktisk { --c: var(--praktisk); } .chip.hus { --c: var(--hus); } .chip.fremtid { --c: var(--fremtid); } .chip.idea { --c: var(--quiet); } .chip.app { --c: var(--accent); } .chip.event { --c: var(--body); }
 .evrow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--fg-2); }
 .evrow select { font: inherit; font-size: 16px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--fg); }
+.capture:not(.active) .chips, .capture:not(.active) .evrow:not(:has(.miss)) { display: none; }   /* 10 Dec: the chips show while the box is in use */
+.capture:not(.active) { padding: 10px 12px; gap: 6px; }
+.yday { margin: 0 0 12px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; }
+.yday .yd-h { display: flex; justify-content: space-between; gap: 8px; color: var(--fg-2); margin-bottom: 4px; }
+.yday .yd-h b { color: var(--fg); font-weight: 500; }
+.yday ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.yday li .yd-n { font-size: 13.5px; }
+.yday li .yd-n span { color: var(--fg-3); font-family: var(--font-mono, monospace); font-size: 12px; margin-right: 6px; }
+.yday .link, .tw .link, .whyday .link, .wa .link, #sw .link, .honest .link, .pk-daily .link { font: inherit; background: none; border: 0; color: var(--fg); text-decoration: underline; text-underline-offset: 2px; padding: 0; cursor: pointer; }
+.whyday { padding-left: 67px; font-size: 12.5px; margin-top: 2px; }
+.whyday .link { color: var(--fg-2); }
+.notes.folded li:not(.conf):not(.optl) { display: none; }
+.tw { margin-top: 12px; font-size: 13px; }
+.tw .tw-h { display: flex; justify-content: space-between; color: var(--fg-2); margin-bottom: 2px; }
+.tw .tw-h b { color: var(--fg); font-weight: 500; }
+.pk-daily .ticks.folded { display: none; }
+.pk-daily .pk-sum { font-size: 12.5px; color: var(--fg-2); }
+.wa { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.wa > li { border-left: 3px solid var(--line); padding: 1px 0 1px 10px; font-size: 13px; color: var(--fg-2); }
+.wa > li.heavy { border-left-color: var(--warn); }
+.wa .wa-h { display: flex; justify-content: space-between; gap: 8px; color: var(--fg); font-size: 14px; }
+.wa .wa-h b { font-weight: 500; }
+.wa .wa-h .mono { font-size: 11.5px; color: var(--warn); }
+.wa .wa-ev { color: var(--fg); }
+.wa .wa-ev .mono, .wa .mono.t { color: var(--fg-3); font-size: 11.5px; }
+.wa .wa-l b { font-weight: 500; color: var(--fg-2); }
+#sw ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+#sw li .sw-t { font-size: 14px; }
+#sw li .sw-t small { color: var(--fg-3); margin-left: 6px; }
+#sw li .acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+#sw .meta, #sw .done { font-size: 12.5px; color: var(--fg-2); margin-top: 6px; }
 .evform { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 12.5px; color: var(--fg-2); }
 .evform label { display: inline-flex; align-items: center; gap: 5px; }
 .evform input { font: inherit; font-size: 16px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--fg); min-width: 0; }
@@ -390,11 +421,14 @@ details.built .mono { color: var(--fg-3); font-size: 11.5px; margin-right: 4px; 
   <div class="page" data-page="today">
   <section class="sec" aria-label="Today">
     <div class="head"><h2>Today</h2><span class="count mono" id="t-sum"></span></div>
+    <div class="yday" id="t-yday" hidden></div>
     <div class="off" id="t-off" hidden></div>
     <div class="themes" id="t-themes"></div>
     <ul class="tl" id="tl"></ul>
     <div class="fyi" id="fyi"></div>
     <ul class="notes" id="t-notes"></ul>
+    <div class="whyday" id="t-why"></div>
+    <div class="tw" id="t-week" hidden></div>
     <div class="whatw" id="t-what"></div>
     <div class="pack" id="t-pack"></div>
     <div class="unrec" id="t-unrec" hidden></div>
@@ -410,6 +444,7 @@ details.built .mono { color: var(--fg-3); font-size: 11.5px; margin-right: 4px; 
     <ul class="tl" id="tm-tl"></ul>
     <div class="fyi" id="tm-fyi"></div>
     <ul class="notes" id="tm-notes"></ul>
+    <div class="whyday" id="tm-why"></div>
     <div class="pack" id="tm-pack"></div>
     <div class="src"><a href="#todos" id="pk-go">Packing rules</a>: things to add on certain days.</div>
     <div class="src" id="tm-src"></div>
@@ -435,6 +470,7 @@ details.built .mono { color: var(--fg-3); font-size: 11.5px; margin-right: 4px; 
   <section class="sec" aria-label="Next up">
     <div class="head"><h2>Next up</h2><span class="count mono" id="i-count"></span></div>
     <div class="honest mono" id="i-honest"></div>
+    <div class="themes" id="td-themes"></div>
     <div id="groups"></div>
   </section>
 
@@ -515,8 +551,17 @@ details.built .mono { color: var(--fg-3); font-size: 11.5px; margin-right: 4px; 
   </div>
 
   <div class="page" data-page="week" hidden>
-  <section class="sec" id="wk-sec" aria-label="Week">
-    <div class="head"><h2>Week</h2><span class="count mono" id="wk-count"></span></div>
+  <section class="sec" id="sw-sec" aria-label="Sweep" hidden>
+    <div class="head"><h2>Sweep</h2><span class="count mono" id="sw-count"></span></div>
+    <div id="sw"></div>
+  </section>
+  <section class="sec" id="wa-sec" aria-label="Week ahead">
+    <div class="head"><h2>Week ahead</h2><span class="count mono" id="wa-count"></span></div>
+    <ul class="wa" id="wa"></ul>
+    <div class="src" id="wa-src"></div>
+  </section>
+  <section class="sec" id="wk-sec" aria-label="Last weeks">
+    <div class="head"><h2>Last weeks</h2><span class="count mono" id="wk-count"></span></div>
     <div id="wk-th"></div>
     <div id="wk-g"></div>
     <details class="built" id="wk-areas"><summary>By area</summary><div id="wk"></div></details>
@@ -555,6 +600,8 @@ function weekLetter(date){ // "A" or "B", counted in whole weeks from the templa
   const mon=new Date(date); mon.setHours(0,0,0,0); mon.setDate(mon.getDate()-((mon.getDay()+6)%7));
   const w=Math.round((mon-new Date(y,m-1,d))/864e5/7); return ((w%2)+2)%2===0 ? "A" : "B";
 }
+function isoWeekKey(d){ const x=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())); const n=x.getUTCDay()||7; x.setUTCDate(x.getUTCDate()+4-n);
+  const y=new Date(Date.UTC(x.getUTCFullYear(),0,1)); return `${x.getUTCFullYear()}-W${String(Math.ceil(((x-y)/864e5+1)/7)).padStart(2,"0")}`; }
 function isoWeek(d){ const x=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())); const n=x.getUTCDay()||7; x.setUTCDate(x.getUTCDate()+4-n); const y=new Date(Date.UTC(x.getUTCFullYear(),0,1)); return Math.ceil(((x-y)/864e5+1)/7); }
 function rulesFor(date){ // template rules that apply on this date: weekday matches, and the A/B week if the rule names one
   if(!template) return [];
@@ -605,6 +652,7 @@ let meta  = ls.get(LS.meta, {sha:null,lastSync:null,dirty:false});
 let template = ls.get(LS.tpl, null); if(!validTemplate(template)) template=null; // last good template.json, kept for offline use
 let templateError=false;                   // true when the repo copy failed validation on the last sync
 let todayCard=null, tomorrowCard=null, previewCard=null, eveningToday=null, todayFromEvening=false, block="praktisk";
+let yesterdayCard=null, aheadCard=ls.get("overblik.ahead",null);   // yesterday.json and week_ahead.json from the Action (10 Dec)
 let choices = ls.get(LS.choices, {options:{},dirty:false});   // options picked per date: {"YYYY-MM-DD|title":"yes"}; written to choices.json
 let beachCard = null;   // beach.json from the hub, never stored on the device
 let logBook = ls.get(LS.log, {days:{},dirty:false});        // block-by-block log: {"YYYY-MM-DD": {"HH:MM|name": entry}}; written to log.json
@@ -628,7 +676,8 @@ const STALE_DAYS = 14;   // a low-importance to-do open this long is offered Dro
 const URGENT_DAYS = 7;
 const byOf = i => i.by || (!i.noby && (tri(i)||{}).deadline) || null;
 const urgent = i => { const b=byOf(i); return !!b && !i.done && b<=addDays(ymd(now()),URGENT_DAYS); };
-const byImportance = (x,y) => (urgent(y)-urgent(x)) || (urgent(x)&&urgent(y)&&byOf(x).localeCompare(byOf(y))) || imp(y)-imp(x) || x.created.localeCompare(y.created) || x.id.localeCompare(y.id);
+const thisWeek = i => !!i.week && i.week===isoWeekKey(now());   // picked for this week in the Sunday sweep (10 Dec)
+const byImportance = (x,y) => (urgent(y)-urgent(x)) || (urgent(x)&&urgent(y)&&byOf(x).localeCompare(byOf(y))) || (thisWeek(y)-thisWeek(x)) || imp(y)-imp(x) || x.created.localeCompare(y.created) || x.id.localeCompare(y.id);
 function parseBy(text, from){
   // "til fredag", "inden lørdag", "by Friday", "d. 4. december", "4. dec", "4/12", "inden jul": the date it must be done by.
   // A weekday needs a word before it (til, inden, før, senest, by, before, until, on, på), so "fredagsbar" or a day in a
@@ -717,6 +766,7 @@ async function sync(reason){
     try{ await syncTargets(); }catch(e){ console.warn(e); }
     try{ await syncLog(); }catch(e){ console.warn(e); }
     try{ await syncSessions(); }catch(e){ console.warn(e); }
+    try{ await syncUsage(); }catch(e){ console.warn(e); }
     tbSync();
     await loadCards();
     logTraining(); if(logBook.dirty){ try{ await syncLog(); }catch(e){ console.warn(e); } }
@@ -1027,6 +1077,8 @@ function renderThemes(n){
   const el=document.getElementById("t-themes"); if(!el) return;
   const w=weekThemes(n), x=activeSession(), f=v=>(Math.round(v*10)/10).toFixed(1);
   const line=Object.entries(w).filter(([,v])=>v.budget).map(([t,v])=>`<span class="th-b"><b>${THEMES[t].name}</b> ${f(v.hours)} of ${v.budget} h</span>`).join(" · ");
+  const td=document.getElementById("td-themes");   // the To-dos page always has the line (10 Dec); Start there opens Today
+  if(td) td.innerHTML=line&&!x?`<div class="th">${line}</div><div class="th-a">${Object.keys(THEMES).filter(t=>budgets()[t]).map(t=>`<button class="pick" type="button" data-sstart="${t}">Start ${THEMES[t].name}</button>`).join("")}</div>`:x?`<div class="th"><b>${THEMES[x.theme].name}</b> session running: see Today</div>`:"";
   if(x){
     const mins=Math.round((n-new Date(x.start))/6e4), ticked=(x.ticks||[]).map(t=>items.find(i=>i.id===t.id)).filter(Boolean);
     const open=themeItems(x.theme).filter(i=>!ticked.includes(i)), show=open.slice(0,sessMore?8:3);
@@ -1044,7 +1096,9 @@ function renderThemes(n){
       + `<button class="pick" type="submit">Log</button><button class="pick" type="button" id="s-logx">Cancel</button><div class="meta">Today. Items of that theme you ticked in that time are counted in it.</div></form>`;
     return;
   }
-  if(!line){ el.innerHTML=""; return; }
+  // Today (10 Dec): the idle line shows once something counts this week or he has used sessions; the To-dos page always has it
+  const used=(sessions.items||[]).length>0 || Object.values(w).some(v=>v.hours>0);
+  if(!line || !used){ el.innerHTML=""; return; }
   el.innerHTML=`<div class="th">${line}</div><div class="th-a">${Object.keys(THEMES).filter(t=>budgets()[t]).map(t=>`<button class="pick" type="button" data-sstart="${t}">Start ${THEMES[t].name}</button>`).join("")}<button type="button" class="link" id="s-logo">Log a session</button></div>`;
 }
 function windowRows(day, date, nowMin){
@@ -1151,7 +1205,7 @@ function trainingDay(st, plan, date){
 function withTraining(day, date){
   // The planned workout moves to when he trained; with none planned the session gets its own row. A planned sport row
   // takes the logged time; other sport gets a row. These rows carry fromTraining so they are logged done once.
-  const tr=training&&training.date===date?training.day:null; if(!tr) return day;
+  const tr=training&&training.date===date?training.day:(training&&training.prev&&training.prev.date===date?training.prev.day:null); if(!tr) return day;
   const words=((template&&template.planning&&template.planning.workouts)||["Gym","Træning","Upper","Lower"]).map(w=>w.toLowerCase());
   const first=e=>String(e.name||"").split(/[\s:·]+/)[0].toLowerCase();
   const evs=(day.events||[]).slice();
@@ -1203,6 +1257,8 @@ function logPractice(){
 function logTraining(){   // a row from the training app counts as done, unless he logged it himself
   const date=ymd(now()), d=withTraining(todayCard||templateDay(now())||{events:[]}, date);
   (d.events||[]).filter(e=>e.fromTraining).forEach(e=>{ const cur=(logBook.days[date]||{})[logKey(e)]; if(!cur) setLog(date,e,{ status:"done", from:"training" }); });   // any entry, a cleared one too, is his
+  const yd=addDays(date,-1), yc=dayFor(yd,true);   // yesterday's game is often logged the morning after (10 Dec)
+  if(yc) (withTraining(yc,yd).events||[]).filter(e=>e.fromTraining).forEach(e=>{ if(!(logBook.days[yd]||{})[logKey(e)]) setLog(yd,e,{ status:"done", from:"training" }); });
   // Ill, injured or away in the training app (its off-period log): a workout that has started and is not logged is skipped,
   // with that reason (his wish of 6 Dec)
   const off=offToday(), nm=now().getHours()*60+now().getMinutes();
@@ -1478,13 +1534,18 @@ async function loadCards(){
       todayFromEvening = !t && !!m && m.date===ymd(now());
       eveningToday = (m && m.date===ymd(now())) ? m : null;   // last evening's plan for today: it holds today's packing list
       todayCard = todayFromEvening ? m : t;
+      if(todayCard){ const kept=ls.get("overblik.dayCards",{}); kept[todayCard.date]=todayCard; Object.keys(kept).sort().slice(0,-3).forEach(k=>delete kept[k]); ls.set("overblik.dayCards",kept); }
       tomorrowCard = (m && m.date===ymd(tomorrowOf(now()))) ? m : null; })(),
+    // yesterday.json and week_ahead.json (10 Dec): yesterday from the calendar for the morning catch-up, and the next seven days
+    (async()=>{ try{ const r=await ghGet("yesterday.json"); const c=r.missing?null:JSON.parse(r.text); yesterdayCard=(c&&c.date===ymd(new Date(now().getTime()-864e5)))?c:null; }catch(e){} })(),
+    (async()=>{ try{ const r=await ghGet("week_ahead.json"); if(!r.missing){ aheadCard=JSON.parse(r.text); ls.set("overblik.ahead",aheadCard); } }catch(e){} })(),
     // preview.json (8 Dec): the morning run's draft of tomorrow, so the Tomorrow page is there all day. The evening plan wins.
     (async()=>{ try{ const r=await ghGet("preview.json"); const c=r.missing?null:JSON.parse(r.text); previewCard=(c && c.date===ymd(tomorrowOf(now()))) ? c : null; }catch(e){} })(),
     // training-data: state.json and plan.json of the training app, read only. Needs read access in the token; without it nothing shows.
     (async()=>{ try{ const date=ymd(now()), r=await ghGet("state.json", trRepo()); if(r.missing){ training=null; return; }
       let plan=null; try{ const pr=await ghGet("plan.json", trRepo()); if(!pr.missing) plan=JSON.parse(pr.text); }catch(e){}
-      const st=JSON.parse(r.text); training={ date, day:trainingDay(st, plan, date), off:offOn(st, date) }; }catch(e){ /* no access or offline: keep what we had */ } })(),
+      const st=JSON.parse(r.text), yd=addDays(date,-1);
+      training={ date, day:trainingDay(st, plan, date), off:offOn(st, date), prev:{ date:yd, day:trainingDay(st, plan, yd) } }; }catch(e){ /* no access or offline: keep what we had */ } })(),
     // beach.json: written by the cphbeach Action. Optional; the Beach card shows only when it exists and reads.
     (async()=>{ try{ const r=await ghGet("triage.json"); if(!r.missing){ triage=JSON.parse(r.text); ls.set("overblik.triage",triage); } }catch(e){} })(),
     (async()=>{ try{ const r=await ghGet("beach.json"); beachCard = r.missing? null : JSON.parse(r.text); }catch(e){ beachCard=null; } })(),
@@ -1507,7 +1568,7 @@ function setStatus(text, cls){ const s=document.getElementById("status"); s.text
 const PAGES=["today","tomorrow","todos","tb","week","beach"];
 let page=PAGES.includes(location.hash.slice(1)) ? location.hash.slice(1) : ls.get("overblik.page","today");
 let weekly=ls.get("overblik.weekly",[]), weeklyFrom="";
-function showPage(p){ if(!PAGES.includes(p)) return; page=p; ls.set("overblik.page",p); if(location.hash!=="#"+p) history.replaceState(null,"","#"+p); render(); window.scrollTo(0,0); }
+function showPage(p){ if(!PAGES.includes(p)) return; if(p!==page) countUse("page",p); page=p; ls.set("overblik.page",p); if(location.hash!=="#"+p) history.replaceState(null,"","#"+p); render(); window.scrollTo(0,0); }
 function renderTabs(){
   const has={ tomorrow:!!(tomorrowCard||previewCard), beach:!!beachCard };
   const shown=p=>has[p]!==false;
@@ -1710,6 +1771,7 @@ function renderNow(){
   document.getElementById("fyi").innerHTML = (day.info&&day.info.length)?`<b>FYI</b> ${day.info.map(esc).join(" · ")}`:"";
   document.getElementById("t-notes").innerHTML = optLine(day, ymd(n)) + loadNotes(day) + shortConflicts(day.conflicts).map(c=>`<li class="conf"><b>Conflict</b> ${esc(c)}</li>`).join("")
     + (day.adjustments||[]).map(a=>`<li><b>Adjusted</b> ${esc(a)}</li>`).join("");
+  foldNotes("t");
   document.getElementById("t-pack").innerHTML = packHTML(eveningToday, ymd(n));
   renderTomorrow(n);
   document.getElementById("t-src").textContent = (todayCard ? (todayFromEvening ? `from last evening's plan, ${clock(todayCard.generated)}` : `from planner card, ${clock(todayCard.generated)}`)
@@ -1767,8 +1829,8 @@ function renderNow(){
   if(!items.some(i=>!i.done)) g.innerHTML='<div class="empty">Nothing open. Type above and press Enter.</div>';
   document.getElementById("i-count").textContent=`${nextCount} planned · ${items.filter(i=>i.done&&!i.dropped&&i.done.slice(0,10)===today).length} done today`;
   document.getElementById("b-count").textContent=backCount?`${backCount} waiting`:"empty";
-  const nStale=items.filter(i=>!i.done&&isDue(i)&&stale(i)&&tri(i)&&!i.nosuggest).length;
-  document.getElementById("i-honest").innerHTML=esc(honestLine())+(nStale?` · <button type="button" class="link" id="i-stale">${nStale} waiting 2+ weeks: drop or put off</button>`:"");
+  const nSweep=sweepCandidates().filter(i=>daysSince(i.created.slice(0,10))>=STALE_DAYS).length;   // 10 Dec: the sweep replaces "drop or put off"
+  document.getElementById("i-honest").innerHTML=esc(honestLine())+(nSweep?` · <button type="button" class="link" id="i-sweep">${nSweep} waiting 2+ weeks: sweep the oldest</button>`:"");
   if(!backCount) bl.innerHTML='<div class="empty">Everything open fits in the next blocks.</div>';
   // Repeating items that are not due yet (since 26 Nov): listed at the end of the backlog with their rhythm and next date,
   // so he can see and edit them; before, an item waiting for its date was nowhere in the app.
@@ -1787,7 +1849,7 @@ function renderNow(){
   document.getElementById("a-count").textContent=`${items.filter(i=>i.block==="app"&&!i.done).length} open`;
 
   renderBeach(n);
-  renderEvents(); renderComingUp();
+  renderEvents(); renderComingUp(); renderYday(n); renderThisWeek(n); renderAhead(n); renderSweep(n); syncCap();
   renderTb(n);
   renderWeek(); renderThemeWeek(); renderGroups(); renderUnrec(day, n);
   renderPacking();
@@ -1901,7 +1963,7 @@ function timeline(tl, day, date, nowMin){
     if(nowMin!=null && !opt && /^tankebænken/i.test(e.name)) log = `<div class="lg">${["journal","read","ideas"].map(t=>`<button type="button" data-tbgo="${t}">${t==="journal"?"Journal":t==="read"?"Read":"Work an idea"}</button>`).join("")}</div>` + log;   // a block can be logged once it has started
     else if(nowMin!=null && !opt && /^læsning/i.test(e.name)) log = `<div class="lg"><button type="button" data-tbgo="read">Log reading</button></div>` + log;   // the evening reading of 29 Nov: one way in to the reading log
     if(!opt) log += moveHTML(day, date, e, nowMin);
-    li.innerHTML=`<span class="t">${esc(e.start)}<br>${esc(e.end)}</span><span class="bar"></span><div class="body${btn?" split":""}"><div><div class="name">${esc(e.name)}${e.session?` <span class="mono" style="font-weight:400;color:var(--fg-2)">${esc(e.session)}</span>`:""}</div><div class="meta">${esc(meta)}</div>${log}</div>${btn}</div>`;
+    li.innerHTML=`<span class="t">${esc(e.start)}<br>${esc(e.end)}</span><span class="bar"></span><div class="body${btn?" split":""}"><div><div class="name">${esc(e.name)}${e.session?` <span class="mono" style="font-weight:400;color:var(--fg-2)">${esc(sessionRest(e))}</span>`:""}</div><div class="meta">${esc(meta)}</div>${log}</div>${btn}</div>`;
     tl.appendChild(li);
   });
   return planned;
@@ -1922,7 +1984,11 @@ function packHTML(card, date){
   if(!lists.length) return add;
   card={ date, pack:lists };
   const t=packTicks[card.date]||{}, all=lists.flatMap(p=>p.items.map(i=>p.for+"|"+i)), done=all.filter(k=>t[k]).length;
-  return `<div class="pk-n">${done} of ${all.length} packed</div>` + lists.map(p=>`<div><div class="pk-h">${esc(p.for)}</div><div class="ticks">${
+  // the every-day list (keys, phone, water bottle...) folds to one line (10 Dec): it is the same every day out
+  const daily=p=>p.for==="Every day", packed=p=>p.items.filter(i=>t[p.for+"|"+i]).length;
+  return `<div class="pk-n">${done} of ${all.length} packed</div>` + lists.map(p=>`<div${daily(p)?' class="pk-daily"':""}><div class="pk-h">${esc(p.for)}</div>`
+    + (daily(p)?`<div class="pk-sum">${p.items.length} things you take every day${packed(p)?`, ${packed(p)} packed`:""} · <button type="button" class="link" data-pkdaily="1">${pkDailyOpen?"hide":"show"}</button></div>`:"")
+    + `<div class="ticks${daily(p)&&!pkDailyOpen?" folded":""}">${
     p.items.map(i=>{ const k=p.for+"|"+i; return `<button class="tick" type="button" data-pack="${esc(card.date+"/"+k)}" aria-pressed="${!!t[k]}">${esc(i)}</button>`; }).join("")}</div></div>`).join("") + add;
 }
 // Day load (26 Nov): one line when the day is heavy, one when the evening before ended late.
@@ -1944,6 +2010,7 @@ function renderTomorrow(n){
   if(away.length) notes.push(`<li><b>Away</b> ${away.map(a=>`${esc(a.from)} to ${esc(a.to)} (${a.for.map(esc).join(", ")})`).join(", home, ")}</li>`);
   (c.adjustments||[]).filter(a=>!movedNames.some(m=>a.startsWith(m+" "))).forEach(a=>notes.push(`<li><b>Adjusted</b> ${esc(a)}</li>`));
   document.getElementById("tm-notes").innerHTML=optLine(c, c.date)+loadNotes(c)+notes.join("");
+  foldNotes("tm");
   document.getElementById("tm-pack").innerHTML=packHTML(c, c.date);
   // proposals: short cards. The first slot is the suggestion; "Accept suggested" takes the first slot of every card in one tap,
   // and the Mac job moves them at its next run. Dragging in the calendar still works.
@@ -1969,6 +2036,179 @@ function renderTomorrow(n){
   document.getElementById("tm-src").textContent = `${draft?"draft":"planned"} ${clock(c.generated)}` + ((c.changes||[]).length ? ` · ${c.changes.length} calendar change${c.changes.length===1?"":"s"} for the calendar writer` : "");
 }
 function esc(s){ return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+// =====================================================================
+// 4b. Built 10 Dec from the usage review (his picks 1 to 5) and his meditation answer
+// =====================================================================
+// The card for a day: today's as before; yesterday's from yesterday.json (the Action's morning run, from the calendar), else
+// the copy this device kept of yesterday's card, else nothing (strict) or the template.
+function dayFor(date, strict){
+  const today=ymd(now());
+  if(date===today) return todayCard||templateDay(now());
+  if(yesterdayCard&&yesterdayCard.date===date) return yesterdayCard;
+  const kept=ls.get("overblik.dayCards",{}); if(kept[date]) return kept[date];
+  return strict ? null : templateDay(new Date(date+"T12:00"));
+}
+// "Træning Lower · strength" with the session "Lower · strength · Nordics, 4 reps opens": the name once (10 Dec)
+function sessionRest(e){ const nm=String(e.name||"").replace(/^\S+\s+/,""), s=String(e.session||"");
+  return nm&&s.startsWith(nm) ? s.slice(nm.length).replace(/^\s*·\s*/,"") : s; }
+// The planner's notes under a day (heavy day, late evening, away, adjusted) fold into one line, "Why the day looks like this";
+// conflicts, the option line and FYI (his reminders) stay in view (10 Dec).
+let notesOpen=ls.get("overblik.notesOpen",false), pkDailyOpen=ls.get("overblik.pkDailyOpen",false);
+function foldNotes(pre){
+  const ul=document.getElementById(pre+"-notes"), why=document.getElementById(pre+"-why");
+  const n=[...ul.querySelectorAll("li")].filter(li=>!li.classList.contains("conf")&&!li.classList.contains("optl")).length;
+  ul.classList.toggle("folded", !notesOpen);
+  why.innerHTML = n ? `<button type="button" class="link" data-whyday="1">${notesOpen?"Hide the notes":`Why the day looks like this (${n})`}</button>` : "";
+}
+document.querySelector(".wrap").addEventListener("click",ev=>{
+  if(ev.target.closest("[data-whyday]")){ notesOpen=!notesOpen; ls.set("overblik.notesOpen",notesOpen); render(); return; }
+  if(ev.target.closest("[data-pkdaily]")){ pkDailyOpen=!pkDailyOpen; ls.set("overblik.pkDailyOpen",pkDailyOpen); render(); return; }
+});
+
+// ---- 1. Yesterday's catch-up (until noon): the rows of yesterday he did not log, one tap each. He logs in one or two sittings,
+// mostly before 21:00, so the evening rows were never logged (Læsning on 1 of 10 evenings). The evening reading is one tap:
+// the book he read last, for the minutes he logged last; no reminder to read, only a record of what he did.
+let cuTouched={}, cuLeft=ls.get("overblik.cuLeft",null);
+function lastBook(){ const newsId=(tbList("books").find(b=>b.kind==="news")||{}).id;
+  const r=tbReadings().filter(x=>+x.minutes>0&&tbId(x.bookId)!==newsId).sort((a,b)=>String(readAt(b)).localeCompare(String(readAt(a))))[0];
+  const b=r&&tbList("books").find(x=>x.id===tbId(r.bookId)); return b?{ book:b, minutes:tbDefaultMinutes(b.id) }:null; }
+function renderYday(n){
+  const el=document.getElementById("t-yday"), y=addDays(ymd(n),-1), c=dayFor(y,true);
+  if(n.getHours()>=12 || !c || cuLeft===y){ el.hidden=true; el.innerHTML=""; return; }
+  const log=logBook.days[y]||{}, rows=(withTraining(c,y).events||[]).filter(e=>!(log[logKey(e)]||{}).status||cuTouched[y+"/"+logKey(e)]);
+  if(!rows.length){ el.hidden=true; el.innerHTML=""; return; }
+  const open=rows.filter(e=>!(log[logKey(e)]||{}).status).length, lb=lastBook();
+  el.hidden=false;
+  el.innerHTML=`<div class="yd-h"><span><b>Yesterday</b> · ${open?`${open} not logged`:"all logged"}</span><button type="button" class="link" id="cu-leave">${open?"Leave them":"Close"}</button></div><ul>`
+    + rows.map(e=>{ const k=esc(y+"/"+logKey(e)), r=log[logKey(e)]||{}, b=(st,l,c)=>`<button type="button" data-log="${k}" data-st="${st}" aria-pressed="${r.status===st}" style="--c:var(--${c})">${l}</button>`;
+      let acts;
+      if(isTrainingRow(e)) acts=`<div class="lg">${r.status==="done"?'<span class="st">Done · from the training app</span>':`<span class="st">Log it in the training app, or</span>${b("skipped","Skipped","bad")}${whyHTML(r,k)}`}</div>`;
+      else if(/^læsning/i.test(e.name) && !r.status && lb) acts=`<div class="lg"><button type="button" data-curead="${k}">Read ${lb.minutes} min of ${esc(lb.book.title)}</button><button type="button" data-tbgo="read" data-cuother="1">Other</button>${b("skipped","Skipped","bad")}</div>`;
+      else acts=`<div class="lg">${[["done","Done","ok"],["partly","Partly","warn"],["skipped","Skipped","bad"]].filter(([st])=>!r.status||r.status===st).map(x=>b(...x)).join("")}${whyHTML(r,k)}</div>`;
+      return `<li><div class="yd-n"><span>${esc(e.start)}</span>${esc(e.name)}</div>${acts}</li>`; }).join("") + `</ul>`;
+}
+document.querySelector(".wrap").addEventListener("click",ev=>{
+  const lg=ev.target.closest("#t-yday button[data-log], #t-yday button[data-why]"); if(lg){ cuTouched[(lg.dataset.log||lg.dataset.why)]=true; return; }   // the shared handlers log it; the row stays to show the choice
+  if(ev.target.closest("#cu-leave")){ cuLeft=addDays(ymd(now()),-1); ls.set("overblik.cuLeft",cuLeft); render(); return; }
+  const rd=ev.target.closest("button[data-curead]"); if(rd){ const { date, e }=rowOf(rd.dataset.curead), lb=lastBook(); if(!e||!lb) return;
+    const r=tbLogReading(lb.book.id, lb.minutes, new Date(date+"T"+e.start+":00").toISOString());
+    setLog(date, e, { status:"done", from:"reading", note:`${lb.minutes} min read` }); cuTouched[rd.dataset.curead]=true;
+    render(); sync("log"); tbSync(); return; }
+  if(ev.target.closest("[data-cuother]")){ setTimeout(()=>{ const w=document.getElementById("tb-r-when"); if(w){ w.value="yesterday"; w.dispatchEvent(new Event("change",{bubbles:true})); } },0); }
+});
+
+// ---- 4. The Sunday sweep: the five oldest to-dos, one tap each (This week, Later, Drop, Keep). At most five open for a week;
+// they show on Today and go before importance in the blocks, the app and the planner alike. On Sunday the week is the
+// coming one. Nothing was ever dropped or put off before (30 Nov to 10 Dec), with 12 to-dos open for two weeks or more.
+const SWEEP_N=5, WEEK_MAX=5;
+let sweepOpen=false;
+const sweepWeek = () => { const n=now(); return isoWeekKey(n.getDay()===0 ? new Date(n.getTime()+864e5) : n); };
+function sweepCandidates(){ const wk=sweepWeek(), since=addDays(ymd(now()),-14);
+  return items.filter(i=>BLOCKS.includes(i.block)&&!i.done&&isDue(i)&&!i.repeat&&i.week!==wk&&!(i.swept&&i.swept>since)).sort((x,y)=>x.created.localeCompare(y.created)||x.id.localeCompare(y.id)); }
+const weekItems = wk => items.filter(i=>i.week===wk&&BLOCKS.includes(i.block)&&!i.dropped);
+function sweepDue(n){ const d=n.getDay(), h=n.getHours(); return (d===0&&h>=12)||(d===1&&h<12); }
+let sweepShown=[];   // the five shown in this sweep, so a choice stays on screen
+function renderSweep(n){
+  const sec=document.getElementById("sw-sec"), el=document.getElementById("sw"), wk=sweepWeek(), done=ls.get("overblik.swept",null)===wk;
+  if(!(sweepOpen || (sweepDue(n)&&!done))){ sec.hidden=true; sweepShown=[]; return; }
+  if(!sweepShown.length) sweepShown=sweepCandidates().slice(0,SWEEP_N).map(i=>i.id);
+  const list=sweepShown.map(id=>items.find(i=>i.id===id)).filter(Boolean), picked=weekItems(wk).filter(i=>!i.done).length;
+  sec.hidden=false; document.getElementById("sw-count").textContent=`${picked} of ${WEEK_MAX} for ${wk===isoWeekKey(n)?"this week":"next week"}`;
+  const state=i=>i.dropped?"drop":i.later&&i.due>ymd(n)?"later":i.week===wk?"week":i.swept===ymd(n)?"keep":"";
+  el.innerHTML = list.length ? `<ul>${list.map(i=>{ const st=state(i), full=picked>=WEEK_MAX&&st!=="week";
+      const b=(v,l)=>`<button class="pick" type="button" data-sweep="${esc(i.id)}" data-v="${v}" aria-pressed="${st===v}"${v==="week"&&full?" disabled":""}>${l}</button>`;
+      return `<li><div class="sw-t">${esc(i.text.replace(/\s*\(\d+\s*m\)/i,""))}<small>${esc(String(daysSince(i.created.slice(0,10))))} days · ${esc(i.block)}</small></div><div class="acts">${b("week",wk===isoWeekKey(n)?"This week":"Next week")}${b("later","In 4 weeks")}${b("drop","Drop")}${b("keep","Keep")}</div></li>`; }).join("")}</ul>`
+      + `<div class="meta">The oldest open to-dos. What you pick shows on Today and goes first in the blocks. <button type="button" class="link" id="sw-done">Done</button></div>`
+    : `<div class="done">Nothing old to sweep. <button type="button" class="link" id="sw-done">Close</button></div>`;
+}
+document.querySelector(".wrap").addEventListener("click",ev=>{
+  if(ev.target.closest("#i-sweep")){ sweepOpen=true; sweepShown=[]; showPage("week"); return; }
+  if(ev.target.closest("#sw-done")){ sweepOpen=false; ls.set("overblik.swept",sweepWeek()); sweepShown=[]; render(); return; }
+  const b=ev.target.closest("button[data-sweep]"); if(!b) return; const it=items.find(i=>i.id===b.dataset.sweep); if(!it) return;
+  const v=b.dataset.v, ts=new Date().toISOString(), today=ymd(now()), wk=sweepWeek();
+  // a second tap on the same choice takes it back
+  const undo=()=>{ if(it.week===wk) delete it.week; if(it.later&&it.sweptLater){ delete it.later; delete it.due; delete it.sweptLater; } if(it.dropped&&it.sweptDrop){ it.done=null; delete it.dropped; delete it.sweptDrop; } };
+  const was=it.dropped?"drop":it.later&&it.sweptLater?"later":it.week===wk?"week":it.swept===today?"keep":"";
+  undo();
+  if(was!==v){
+    if(v==="week"){ if(weekItems(wk).filter(i=>!i.done).length>=WEEK_MAX) return; it.week=wk; }
+    else if(v==="later"){ it.due=addDays(today,28); it.later=true; it.sweptLater=true; }
+    else if(v==="drop"){ it.done=ts; it.dropped=true; it.sweptDrop=true; }
+    it.swept=today;
+  } else delete it.swept;
+  it.updated=ts; meta.dirty=true; saveLocal(); render(); sync("sweep");
+});
+// This week on Today: what he picked in the sweep, with tick boxes
+function renderThisWeek(n){
+  const el=document.getElementById("t-week"), wk=isoWeekKey(n), list=weekItems(wk).sort((x,y)=>(!!x.done-!!y.done)||x.created.localeCompare(y.created));
+  if(!list.length){ el.hidden=true; el.innerHTML=""; return; }
+  const done=list.filter(i=>i.done).length; el.hidden=false;
+  el.innerHTML=`<div class="tw-h"><span><b>This week</b> · ${done} of ${list.length} done</span></div><ul class="items">${list.map(it=>`<li class="item${it.done?" done":""}"><button class="box" aria-label="Mark done" data-id="${esc(it.id)}"><svg viewBox="0 0 12 12" fill="none" stroke-width="2"><path d="M2 6.5l2.5 2.5L10 3.5"/></svg></button><span class="txt">${esc(it.text.replace(/\s*\(\d+\s*m\)/i,""))}</span><span class="min">${itemMin(it)} m</span></li>`).join("")}</ul>`;
+}
+
+// ---- 3. Week ahead (week_ahead.json, the Action's morning run and each evening run): seven days, one compact entry each.
+// Rows that come every day (meditation, reading) are left out; what is due that day and his options are added.
+function routineNames(){ const per={}; ((template&&template.events)||[]).forEach(r=>{ per[r.name]=(per[r.name]||new Set()); (r.days||[]).forEach(d=>per[r.name].add(d)); });
+  return new Set(Object.entries(per).filter(([,d])=>d.size>=6).map(([nm])=>nm)); }
+function renderAhead(n){
+  const el=document.getElementById("wa"), a=aheadCard, today=ymd(n), src=document.getElementById("wa-src");
+  const days=((a&&a.days)||[]).filter(d=>d.date>=today);
+  if(!days.length){ el.innerHTML=`<li>No week ahead yet. The planner writes it every morning and evening.</li>`; src.textContent=""; document.getElementById("wa-count").textContent=""; return; }
+  const routine=routineNames(), isRoutine=e=>routine.has(e.name)||[...routine].some(r=>e.name.startsWith(r+",")||e.name.startsWith(r+":"));
+  const label=d=>d===today?"Today":d===addDays(today,1)?"Tomorrow":evLabel({date:d});
+  el.innerHTML=days.map(d=>{
+    const rows=(d.events||[]).filter(e=>!isRoutine(e));
+    const known=new Set(rows.map(e=>e.name)), pend=(events.items||[]).filter(e=>!e.cancelled&&e.date===d.date&&!known.has(e.title)).map(e=>({ start:e.start, end:e.end, name:e.title, kind:"quiet" }));
+    const all=rows.concat(pend).sort((x,y)=>x.start.localeCompare(y.start));
+    const due=items.filter(i=>!i.done&&BLOCKS.includes(i.block)&&byOf(i)===d.date), free=(d.windows||[])[0];
+    const line=(lab,txt)=>txt?`<div class="wa-l"><b>${lab}</b> ${txt}</div>`:"";
+    return `<li class="${d.heavy?"heavy":""}"><div class="wa-h"><b>${esc(label(d.date))}</b>${d.heavy?'<span class="mono">heavy day</span>':""}</div>`
+      + `<div class="wa-ev">${all.length?all.map(e=>`<span class="mono t">${esc(e.start)}</span> ${esc(e.name)}${e.kind==="work"&&e.end?` <span class="mono">to ${esc(e.end)}</span>`:""}`).join(" · "):"Nothing in the calendar"}</div>`
+      + line("Free at home", (d.windows||[]).map(w=>`${esc(w.start)} to ${esc(w.end)}`).join(", "))
+      + line("Option", (d.options||[]).map(o=>`${esc(o.name)} ${esc(o.start)}`).join(", "))
+      + line("Due", due.map(i=>esc(i.text.replace(/\s*\(\d+\s*m\)/i,""))).join("; "))
+      + line("Conflict", (d.conflicts||[]).length?shortConflicts(d.conflicts).map(esc).join("; "):"")
+      + `</li>`; }).join("");
+  document.getElementById("wa-count").textContent=`${days.length} days`;
+  const gen=a.generated&&a.generated.slice(0,10)!==today?` ${evLabel({date:a.generated.slice(0,10)})}`:"";
+  src.textContent=`From your calendars at ${clock(a.generated)}${gen}. Meditation and reading are left out: they come every day.`;
+}
+
+// ---- 2. The chips show while the box is in use (focused, text in it, a chip picked, an event or prep under way): on every
+// page the box with six chips took a quarter of the first screen.
+let capHold=0;
+function syncCap(){ const inp=document.getElementById("cap"), c=document.querySelector(".capture");
+  c.classList.toggle("active", document.activeElement===inp || !!inp.value.trim() || chipByHand || block==="event" || !!prepFor || Date.now()<capHold); }
+document.getElementById("cap").addEventListener("focus",syncCap);
+document.getElementById("cap").addEventListener("blur",()=>setTimeout(syncCap,Math.max(350,capHold-Date.now()+50)));
+document.querySelector(".capture").addEventListener("pointerdown",ev=>{ if(ev.target.closest(".chips, .evform, .evrow")) capHold=Date.now()+1500; });
+
+// ---- 5. Usage counters (10 Dec): only writes left a trace, so opening the app, the pages he looks at and the push taps were
+// invisible. Counts per day on this device (opens, pages, push taps, taps per feature), written once a day to usage.json.
+// Counts only: no text, no titles.
+let usage=ls.get("overblik.usage",{ days:{}, sent:null });
+function countUse(kind, name){ const d=ymd(now()), u=usage.days[d]=usage.days[d]||{ opens:0, pages:{}, push:0, taps:{} };
+  if(kind==="open") u.opens++; else if(kind==="push") u.push++; else if(kind==="page") u.pages[name]=(u.pages[name]||0)+1; else u.taps[name]=(u.taps[name]||0)+1;
+  ls.set("overblik.usage",usage); }
+const TAPS=[["#t-yday [data-log], #t-yday [data-curead]","catchup"],["[data-log]","log"],["[data-why]","why"],["[data-mv], [data-mvto]","move"],["[data-mvdrop]","drop"],["[data-sstart]","session"],
+  ["[data-opt]","option"],["[data-acc], #acc-all","accept"],["[data-tri]","triage"],["[data-prep]","prep"],["#what-open","what"],["#off-skip","offskip"],["[data-tbgo]","tankebaenken"],
+  ["[data-id]","tick"],["[data-pack]","pack"],["[data-sweep]","sweep"],["[data-ooo]","ooo"],["[data-evcancel]","evcancel"],["[data-tbtoapp]","toapp"],["#tb-r-log","reading"],
+  ["[data-whyday]","notes"],["[data-pkdaily]","packdaily"],["[data-edit]","edit"],[".capture .chip","chip"],["#tabs [data-tab]",null]];
+document.addEventListener("click",ev=>{ for(const [sel,name] of TAPS){ if(ev.target.closest(sel)){ if(name) countUse("tap",name); return; } } },true);
+document.addEventListener("submit",ev=>{ if(ev.target.closest("#cap-form")) countUse("tap","capture"); else if(ev.target.closest("#eod-f")) countUse("tap","eod"); },true);
+async function syncUsage(){
+  const today=ymd(now()); if(usage.sent===today) return;
+  const mine=Object.fromEntries(Object.entries(usage.days).filter(([d])=>d<today)); if(!Object.keys(mine).length){ usage.sent=today; ls.set("overblik.usage",usage); return; }
+  for(let attempt=0; attempt<3; attempt++){
+    const r=await ghGet("usage.json"); let u={ devices:{} }; if(!r.missing){ try{ u=JSON.parse(r.text); }catch(e){} } u.devices=u.devices||{};
+    const id=deviceId(), cut=addDays(today,-120), dev=u.devices[id]||{ name:deviceName(), days:{} };
+    dev.name=deviceName(); dev.days={ ...(dev.days||{}), ...mine }; Object.keys(dev.days).forEach(d=>{ if(d<cut) delete dev.days[d]; }); u.devices[id]=dev; u.updated=new Date().toISOString();
+    const put=await ghPut("usage.json", JSON.stringify(u,null,1)+"\n", r.missing?null:r.sha, "overblik: usage");
+    if(put.conflict) continue;
+    usage.sent=today; Object.keys(usage.days).forEach(d=>{ if(d<addDays(today,-14)) delete usage.days[d]; }); ls.set("overblik.usage",usage); return;
+  }
+}
 
 // =====================================================================
 // 5. Interactions
@@ -2035,7 +2275,7 @@ document.querySelector(".wrap").addEventListener("click",e=>{
     else render();
   }
 });
-const showBlock = b => { block=b; document.querySelectorAll(".capture .chip").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.block===b))); renderEvents(); };
+const showBlock = b => { block=b; document.querySelectorAll(".capture .chip").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.block===b))); renderEvents(); syncCap(); };
 document.getElementById("cap").addEventListener("input",e=>{ if(!chipByHand){ const ev=parseEvent(e.target.value); showBlock(ev&&ev.dated?"event":guessBlock(e.target.value)); } renderEvents(); });
 Object.entries(EV_FIELDS).forEach(([k,id])=>document.getElementById(id).addEventListener("input",e=>{ evHand[k]=e.target.value||""; renderEvents(); }));
 const capDone = () => { const inp=document.getElementById("cap"); inp.value=""; evHand={}; document.getElementById("ev-cal").value="Transport"; chipByHand=false; showBlock("praktisk"); render(); inp.focus(); };
@@ -2085,7 +2325,7 @@ document.querySelector(".wrap").addEventListener("click",e=>{
   ((d&&d.events)||[]).filter(x=>x.kind==="block"&&x.block===it.block&&toMin(x.start)<=nm).forEach(x=>logAgenda(ymd(now()),x));
   render(); sync(it.done?"done":"undo");
 });
-const rowOf = k => { const date=k.slice(0,10), key=k.slice(11), d=withTraining(todayCard||templateDay(now())||{events:[]}, date); return { date, e:(d.events||[]).find(x=>logKey(x)===key) }; };
+const rowOf = k => { const date=k.slice(0,10), key=k.slice(11), d=withTraining(dayFor(date)||{events:[]}, date); return { date, e:(d.events||[]).find(x=>logKey(x)===key) }; };
 document.querySelector(".wrap").addEventListener("click",ev=>{   // log a block: Done, Partly or Skipped; the same tap again clears it
   const btn=ev.target.closest("button[data-log]"); if(!btn) return;
   const { date, e }=rowOf(btn.dataset.log); if(!e) return;
@@ -2141,7 +2381,7 @@ document.querySelector(".wrap").addEventListener("click",ev=>{   // a morning wo
 });
 document.querySelector(".wrap").addEventListener("click",ev=>{   // theme sessions (5 Dec)
   const st=ev.target.closest("button[data-sstart]");
-  if(st){ if(activeSession()) return; putSession({ id:uid(), theme:st.dataset.sstart, start:new Date().toISOString(), end:null, ticks:[] }); sessMore=false; render(); sync("session"); window.scrollTo(0,0); return; }
+  if(st){ if(activeSession()) return; putSession({ id:uid(), theme:st.dataset.sstart, start:new Date().toISOString(), end:null, ticks:[] }); sessMore=false; if(page!=="today") showPage("today"); else render(); sync("session"); window.scrollTo(0,0); return; }
   if(ev.target.closest("#s-stop")){ const x=activeSession(); if(!x) return; const ticks=x.ticks||[];
     if(!ticks.length && new Date()-new Date(x.start)<5*6e4) putSession({...x, deleted:true});   // started by mistake
     else putSession({...x, end:new Date().toISOString()});
@@ -2324,7 +2564,7 @@ document.querySelector(".wrap").addEventListener("click",ev=>{
   const go=ev.target.closest("button[data-tbgo]"); if(go){ tbTab=go.dataset.tbgo; showPage("tb"); }
 });
 window.addEventListener("online",()=>sync("online"));
-document.addEventListener("visibilitychange",()=>{ if(!document.hidden) sync("resume"); });
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden){ countUse("open"); countUse("page",page); sync("resume"); } });
 document.getElementById("tabs").addEventListener("scroll",e=>e.currentTarget.classList.toggle("at-end", e.currentTarget.scrollLeft+e.currentTarget.clientWidth>=e.currentTarget.scrollWidth-2),{passive:true});
 document.querySelector(".wrap").addEventListener("submit",ev=>{ const f=ev.target.closest("#eod-f"); if(!f) return; ev.preventDefault();
   const inp=document.getElementById("eod"), text=inp.value.trim(); if(!text) return;
@@ -2357,17 +2597,18 @@ const NAV_CACHE="overblik-nav", NAV_KEY="./__nav", NAV_MAX_MS=15*60000;
 async function takePendingPage(){
   try{ if(!("caches" in window)) return; const c=await caches.open(NAV_CACHE), r=await c.match(NAV_KEY); if(!r) return;
     let d=null; try{ d=await r.json(); }catch(e){} await c.delete(NAV_KEY);
-    if(d && PAGES.includes(d.page) && Date.now()-(+d.at||0)<NAV_MAX_MS) showPage(d.page);
+    if(d && PAGES.includes(d.page) && Date.now()-(+d.at||0)<NAV_MAX_MS){ countUse("push"); showPage(d.page); }
   }catch(e){ /* no cache storage: the address still works */ }
 }
 if("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message",e=>{ const d=e.data||{};
-  if(d.type==="open-page" && PAGES.includes(d.page)){ showPage(d.page); try{ caches.open(NAV_CACHE).then(c=>c.delete(NAV_KEY)).catch(()=>{}); }catch(err){} } });
+  if(d.type==="open-page" && PAGES.includes(d.page)){ countUse("push"); showPage(d.page); try{ caches.open(NAV_CACHE).then(c=>c.delete(NAV_KEY)).catch(()=>{}); }catch(err){} } });
 document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") takePendingPage(); });
 window.addEventListener("focus",takePendingPage);
 takePendingPage();
 setInterval(render, 60000);
 
 render();
+countUse("open"); countUse("page",page);
 if(configured()) sync("load"); else setStatus("not set up","warn");
 window.addEventListener("load",()=>{ if(configured()) try{ document.getElementById("cap").focus(); }catch(e){} });
 </script>

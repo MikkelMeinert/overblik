@@ -151,7 +151,8 @@ const INBOX = { version: 1, items: [
     o = hub('ooo.json').items; assert.strictEqual(o.length, 1); assert.ok(o[0].cancelled, 'kept as cancelled, so the task can remove one it has set');
   });
   await check('out of office for any day, from the capture box', async () => {
-    await page.click('.capture .chip.event'); await page.fill('#cap', 'fredag 8.30-11 tandlæge'); await page.selectOption('#ev-cal', 'OOO');
+    // the chips show while the box is in use (10 Dec)
+    await page.focus('#cap'); await page.click('.capture .chip.event'); await page.fill('#cap', 'fredag 8.30-11 tandlæge'); await page.selectOption('#ev-cal', 'OOO');
     await page.press('#cap', 'Enter'); await idle();
     const o = hub('ooo.json').items.filter(x => !x.cancelled);
     assert.deepStrictEqual(o.map(x => [x.date, x.start, x.end]), [['2026-01-09', '08:30', '11:00']]);

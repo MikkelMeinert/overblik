@@ -62,7 +62,7 @@ const TRIAGE = { generated: '2026-01-19T17:43:00+01:00', items: {
     assert.deepStrictEqual(await nextUp(), ['Call the bank', 'Pay the bill', 'Book a table'], 'four 5-minute things would fit an hour');
   });
   await check('the honest line: open, its hours, the last week in and done, what the blocks clear', async () => {
-    assert.strictEqual(await page.textContent('#i-honest'), '6 open, about 40 min · last 7 days 2 in, 1 done · the blocks clear about 12 a week · 1 waiting 2+ weeks: drop or put off');
+    assert.strictEqual(await page.textContent('#i-honest'), '6 open, about 40 min · last 7 days 2 in, 1 done · the blocks clear about 12 a week · 5 waiting 2+ weeks: sweep the oldest');   // 10 Dec: every to-do open two weeks, not only the low-importance ones
   });
   await check('a low-importance item open two weeks offers Drop or In 4 weeks; a new one does not', async () => {
     const txt = await page.$$eval('li.tri', els => els.map(e => e.textContent));
@@ -70,9 +70,10 @@ const TRIAGE = { generated: '2026-01-19T17:43:00+01:00', items: {
     assert.ok(await page.$('button[data-tri="e"][data-v="later"]') && await page.$('button[data-tri="e"][data-v="drop"]'));
     assert.ok(!(await page.$('button[data-tri="g"][data-v="later"]')), 'two weeks first');
   });
-  await check('the honest line points to the stale ones, and the tap opens the backlog there', async () => {
-    assert.match(await page.textContent('#i-honest'), /· 1 waiting 2\+ weeks: drop or put off$/);
-    await page.click('#i-stale');
+  await check('the honest line offers the sweep of the oldest (10 Dec: it replaced the stale-item link)', async () => {
+    assert.match(await page.textContent('#i-honest'), /· 5 waiting 2\+ weeks: sweep the oldest$/);
+    assert.ok(!(await page.$('#i-stale')));
+    await page.click('#b-toggle');   // the backlog, where the stale item's own Drop and In 4 weeks still are
     assert.strictEqual(await page.$eval('#backlog', e => e.hidden), false);
   });
   await page.click('button[data-tri="e"][data-v="later"]'); await settle();
@@ -81,7 +82,7 @@ const TRIAGE = { generated: '2026-01-19T17:43:00+01:00', items: {
     assert.strictEqual(e.due, '2026-02-17'); assert.strictEqual(e.later, true); assert.strictEqual(e.done, null);
     const later = await page.$eval('#backlog .group.later', el => el.innerHTML);
     assert.ok(/Old idle thing/.test(later) && /from Tue 17 Feb/.test(later), 'listed with its date');
-    assert.strictEqual(await page.textContent('#i-honest'), '5 open, about 30 min · last 7 days 2 in, 1 done · the blocks clear about 12 a week');
+    assert.strictEqual(await page.textContent('#i-honest'), '5 open, about 30 min · last 7 days 2 in, 1 done · the blocks clear about 12 a week · 4 waiting 2+ weeks: sweep the oldest');
   });
   put('inbox.json', { version: 1, items: inbox().map(i => i.id === 'e' ? { ...i, due: null, later: false } : i) });
   await page.reload(); await synced();
