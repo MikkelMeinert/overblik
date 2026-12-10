@@ -62,6 +62,30 @@ header .sub { color: var(--fg-2); font-size: 13px; margin-top: 2px; }
 .chip.praktisk { --c: var(--praktisk); } .chip.hus { --c: var(--hus); } .chip.fremtid { --c: var(--fremtid); } .chip.idea { --c: var(--quiet); } .chip.app { --c: var(--accent); } .chip.event { --c: var(--body); }
 .evrow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--fg-2); }
 .evrow select { font: inherit; font-size: 16px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--fg); }
+.evform { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 12.5px; color: var(--fg-2); }
+.evform label { display: inline-flex; align-items: center; gap: 5px; }
+.evform input { font: inherit; font-size: 16px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--fg); min-width: 0; }
+.evform input.miss { border-color: var(--warn); }
+#ev-prev.miss { color: var(--warn); }
+.prepbar { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: 13px; color: var(--fg-2); padding: 6px 10px; border-radius: 8px; background: color-mix(in srgb, var(--praktisk) 9%, transparent); }
+.prepbar b { color: var(--fg); font-weight: 500; }
+.prepbar button, #ev-list .link, .cu .link, .off .link, .added .link, .whatf .link, .whatw .link { font: inherit; background: none; border: 0; color: var(--fg); text-decoration: underline; text-underline-offset: 2px; padding: 0; cursor: pointer; }
+#ev-list li .acts { display: inline-flex; gap: 12px; white-space: nowrap; }
+.cu { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.cu > li { border-left: 3px solid var(--body); padding: 2px 0 2px 10px; }
+.cu .cu-h { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
+.cu .cu-h b { font-weight: 500; }
+.cu .cu-m { font-size: 12.5px; color: var(--fg-2); display: flex; gap: 12px; flex-wrap: wrap; margin-top: 2px; }
+.cu .items { margin-top: 4px; }
+.off { font-size: 13px; color: var(--fg-2); margin: 0 0 10px; padding: 8px 10px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--bad) 35%, var(--line)); display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
+.off b { color: var(--fg); font-weight: 500; }
+.tl li.added .name { font-style: italic; }
+.whatw { margin-top: 8px; font-size: 13px; }
+.whatw .meta { color: var(--fg-2); font-size: 12.5px; }
+.whatf { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; font-size: 13px; }
+.whatf input, .whatf select { font: inherit; font-size: 16px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--fg); min-width: 0; }
+.whatf input[type="text"] { flex: 1 1 160px; }
+.whatf .msg { flex-basis: 100%; color: var(--fg-2); font-size: 12.5px; }
 #ev-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 13px; color: var(--fg-2); }
 #ev-list li { display: flex; justify-content: space-between; gap: 8px; }
 #ev-list button { all: unset; cursor: pointer; color: var(--fg-3); font-size: 12px; }
@@ -340,11 +364,18 @@ details.built .mono { color: var(--fg-3); font-size: 11.5px; margin-right: 4px; 
       <button class="chip hus" type="button" data-block="hus" aria-pressed="false">Hus</button>
       <button class="chip fremtid" type="button" data-block="fremtid" aria-pressed="false">Fremtid</button>
       <button class="chip idea" type="button" data-block="idea" aria-pressed="false">Idé</button>
-      <button class="chip app" type="button" data-block="app" aria-pressed="false">App</button>
+      <button class="chip app" type="button" data-block="app" aria-pressed="false">App idea</button>
       <button class="chip event" type="button" data-block="event" aria-pressed="false">Event</button>
     </div>
-    <div class="evrow"><select id="ev-cal" aria-label="Calendar" hidden><option>Transport</option><option>Hjem</option><option>S&amp;M</option><option value="OOO">Work: out of office</option></select><span id="ev-prev"></span></div>
-    <ul id="ev-list" aria-label="Events sent to the calendar"></ul>
+    <div class="evform" id="ev-form" hidden>
+      <label>Day <input id="ev-date" type="date" aria-label="Day"></label>
+      <label>From <input id="ev-start" type="time" step="300" aria-label="From"></label>
+      <label>To <input id="ev-end" type="time" step="300" aria-label="To"></label>
+      <select id="ev-cal" aria-label="Calendar" hidden><option>Transport</option><option>Hjem</option><option>S&amp;M</option><option value="OOO">Work: out of office</option></select>
+    </div>
+    <div class="evrow"><span id="ev-prev"></span></div>
+    <div class="prepbar" id="prep-bar" hidden></div>
+    <ul id="ev-list" aria-label="Just sent to the calendar"></ul>
   </section>
 
   <nav class="tabs" id="tabs" aria-label="Pages">
@@ -359,10 +390,12 @@ details.built .mono { color: var(--fg-3); font-size: 11.5px; margin-right: 4px; 
   <div class="page" data-page="today">
   <section class="sec" aria-label="Today">
     <div class="head"><h2>Today</h2><span class="count mono" id="t-sum"></span></div>
+    <div class="off" id="t-off" hidden></div>
     <div class="themes" id="t-themes"></div>
     <ul class="tl" id="tl"></ul>
     <div class="fyi" id="fyi"></div>
     <ul class="notes" id="t-notes"></ul>
+    <div class="whatw" id="t-what"></div>
     <div class="pack" id="t-pack"></div>
     <div class="unrec" id="t-unrec" hidden></div>
     <div class="src" id="t-src"></div>
@@ -394,6 +427,11 @@ details.built .mono { color: var(--fg-3); font-size: 11.5px; margin-right: 4px; 
   </div>
 
   <div class="page" data-page="todos" hidden>
+  <section class="sec" id="cu-sec" aria-label="Coming up" hidden>
+    <div class="head"><h2>Coming up</h2><span class="count mono" id="cu-count"></span></div>
+    <ul class="cu" id="cu"></ul>
+  </section>
+
   <section class="sec" aria-label="Next up">
     <div class="head"><h2>Next up</h2><span class="count mono" id="i-count"></span></div>
     <div class="honest mono" id="i-honest"></div>
@@ -405,8 +443,8 @@ details.built .mono { color: var(--fg-3); font-size: 11.5px; margin-right: 4px; 
     <div id="backlog"></div>
   </section>
 
-  <section class="sec backlog" aria-label="App wishes">
-    <div class="head"><h2><button class="fold" id="a-toggle" aria-expanded="false" aria-controls="apps">App wishes</button></h2><span class="count mono" id="a-count"></span></div>
+  <section class="sec backlog" aria-label="App ideas">
+    <div class="head"><h2><button class="fold" id="a-toggle" aria-expanded="false" aria-controls="apps">App ideas</button></h2><span class="count mono" id="a-count"></span></div>
     <div id="apps" hidden></div>
   </section>
 
@@ -705,38 +743,46 @@ async function syncChoices(){
 // ---- events captured in the box: "i morgen 10-21 forældre", "fredag kl 14 tandlæge", "22/1 18.30-20 middag"
 const DOW = { søndag:0, sunday:0, mandag:1, monday:1, tirsdag:2, tuesday:2, onsdag:3, wednesday:3, torsdag:4, thursday:4, fredag:5, friday:5, lørdag:6, saturday:6 };
 const MON = { jan:0, feb:1, mar:2, apr:3, maj:4, may:4, jun:5, jul:6, aug:7, sep:8, okt:9, oct:9, nov:10, dec:11 };
-function parseEvent(text, ref){
-  // Returns {date, start, end, title, dated} or null. A time is required; one time alone lasts an hour. Without a day the
-  // event is today if its start is still ahead, otherwise tomorrow; a weekday is the next one, today included while the
-  // start is ahead. Nothing past midnight.
-  ref=ref||now(); let t=" "+String(text||"").replace(/[–—]/g,"-")+" ";
+function parseEvent(text, ref){ const p=parseEventParts(text, ref); return p&&p.start&&p.end&&p.date ? { ...p, title:p.title||"Event" } : null; }
+const MONRE="(?:jan(?:uar|uary)?|feb(?:ruar|ruary)?|mar(?:ts|ch)?|apr(?:il)?|maj|may|jun(?:i|e)?|jul(?:i|y)?|aug(?:ust)?|sep(?:t|tember)?|okt(?:ober)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)(?![a-zæøå])";   // a month, not julefrokost
+function parseEventParts(text, ref){
+  // Returns {date, start, end, title, dated} with any part it could not read left null, or null for empty text.
+  // A time needs a word before it (kl, kl., klokken, fra, from, at) unless it is HH:MM or a range; one time alone lasts an
+  // hour. Without a day the event is today if its start is still ahead, otherwise tomorrow; a weekday is the next one, today
+  // included while the start is ahead. Nothing past midnight. Since 10 Dec (his wish of 8 Dec: an event written with "klokken"
+  // and a comma was not read): "klokken", a time followed by a comma or a full stop, "fra 13" alone, "den"/"d." before a
+  // date, "i aften", a number before a month is never a time, and "på <Place>" goes to the end of the title.
+  ref=ref||now(); if(!String(text||"").trim()) return null;
+  let t=" "+String(text).replace(/[–—]/g,"-").replace(/[’]/g,"'")+" ";
   const take=re=>{ const m=t.match(re); if(m) t=t.replace(m[0]," "); return m; };
+  const END=`(?![./]?\\s*${MONRE})(?=[\\s,;!?]|\\.(?:\\s))`, PRE="(?:kl\\.?\\s*|klokken\\s+)";
   const H="(\\d{1,2})(?:[:.](\\d{2}))?", hm=(h,m)=>(+h<24&&+(m||0)<60)?`${String(+h).padStart(2,"0")}:${m||"00"}`:null;
   let start=null, end=null, m;
-  if((m=take(new RegExp(`\\s(?:kl\\.?\\s*|fra\\s+|from\\s+)?${H}\\s*(?:-|til|to)\\s*(?:kl\\.?\\s*)?${H}(?=\\s)`,"i")))){ start=hm(m[1],m[2]); end=hm(m[3],m[4]); if(!start||!end) return null; }
-  else if((m=take(new RegExp(`\\s(?:kl\\.?\\s*|at\\s+)${H}(?=\\s)`,"i"))) || (m=take(/\s(\d{1,2})[:](\d{2})(?=\s)/))){
-    start=hm(m[1],m[2]); if(!start) return null; const e=Math.min(toMin(start)+60, 23*60+59); end=`${String(Math.floor(e/60)).padStart(2,"0")}:${String(e%60).padStart(2,"0")}`; }
-  else return null;
-  if(end<=start) return null;
+  if((m=take(new RegExp(`\\s(?:${PRE}|fra\\s+${PRE}?|from\\s+)?${H}\\s*(?:-|til|to)\\s*${PRE}?${H}${END}`,"i")))){ start=hm(m[1],m[2]); end=hm(m[3],m[4]); if(!start||!end||end<=start){ start=end=null; } }
+  else if((m=take(new RegExp(`\\s(?:${PRE}|fra\\s+${PRE}?|from\\s+|at\\s+)${H}${END}`,"i"))) || (m=take(new RegExp(`\\s(\\d{1,2})[:](\\d{2})${END}`)))){
+    start=hm(m[1],m[2]); if(start){ const e=Math.min(toMin(start)+60, 23*60+59); end=`${String(Math.floor(e/60)).padStart(2,"0")}:${String(e%60).padStart(2,"0")}`; } }
   const day=n=>{ const d=new Date(ref); d.setHours(12,0,0,0); d.setDate(d.getDate()+n); return d; };
-  const nowMin=ref.getHours()*60+ref.getMinutes(), ahead=toMin(start)>nowMin;
+  const nowMin=ref.getHours()*60+ref.getMinutes(), ahead=start?toMin(start)>nowMin:true;
   let date=null;
-  if(take(/\s(?:i\s?overmorgen|day after tomorrow)(?=\s)/i)) date=day(2);
-  else if(take(/\s(?:i\s?morgen|tomorrow)(?=\s)/i)) date=day(1);
-  else if(take(/\s(?:i\s?dag|today)(?=\s)/i)) date=day(0);
-  else if((m=take(/\s(\d{1,2})[./](\d{1,2})(?:[./](\d{2,4}))?(?=\s)/))||(m=take(/\s(\d{1,2})\.?\s(jan|feb|mar|apr|maj|may|jun|jul|aug|sep|okt|oct|nov|dec)[a-zæøå]*\.?(?=\s)/i))){
+  if(take(/\s(?:i\s?overmorgen|day after tomorrow)(?=[\s,.;])/i)) date=day(2);
+  else if(take(/\s(?:i\s?morgen|tomorrow)(?=[\s,.;])/i)) date=day(1);
+  else if(take(/\s(?:i\s?dag|i\s?aften|today|tonight)(?=[\s,.;])/i)) date=day(0);
+  else if((m=take(/\s(?:den\s+|d\.\s*)?(\d{1,2})[./](\d{1,2})(?:[./](\d{2,4}))?(?=[\s,;])/i))||(m=take(new RegExp(`\\s(?:den\\s+|d\\.\\s*)?(\\d{1,2})\\.?\\s(${MONRE})\\.?(?=[\\s,;])`,"i")))){
     const mo=isNaN(+m[2])?MON[m[2].toLowerCase().slice(0,3)]:+m[2]-1, y=m[3]?(+m[3]<100?2000+ +m[3]:+m[3]):ref.getFullYear();
     let d=new Date(y,mo,+m[1],12); if(d.getMonth()!==mo) return null;
     if(!m[3] && ymd(d)<ymd(ref)) d=new Date(y+1,mo,+m[1],12);
     date=d;
   }
-  else if((m=take(/\s(?:på\s|on\s|næste\s|next\s)?(søndag|mandag|tirsdag|onsdag|torsdag|fredag|lørdag|sunday|monday|tuesday|wednesday|thursday|friday|saturday)(?=\s)/i))){
+  else if((m=take(/\s(?:på\s|on\s|næste\s|next\s)?(søndag|mandag|tirsdag|onsdag|torsdag|fredag|lørdag|sunday|monday|tuesday|wednesday|thursday|friday|saturday)(?=[\s,.;])/i))){
     let n=(DOW[m[1].toLowerCase()]-ref.getDay()+7)%7; if(n===0&&!ahead) n=7; date=day(n);
   }
-  const dated=!!date; if(!date) date=day(ahead?0:1);
-  let title=t.replace(/\s(?:kl\.?|fra|from|på|on|at)(?=\s)/gi," ").replace(/\s+/g," ").trim().replace(/^[,.:;-]+|[,.:;-]+$/g,"").trim();
-  title=title?title[0].toUpperCase()+title.slice(1):"Event";
-  return { date:ymd(date), start, end, title, dated };
+  const dated=!!date; if(!date && start) date=day(ahead?0:1);
+  const place=take(/\s(?:på|at)\s+([A-ZÆØÅ][\wæøåÆØÅ'-]*(?:\s+[A-ZÆØÅ][\wæøåÆØÅ'-]*)*)/);
+  let title=t.replace(/\s(?:kl\.?|klokken|fra|from|på|on|at|den|d\.)(?=\s)/gi," ").replace(/\s*[,;]\s*/g,", ").replace(/(?:,\s*){2,}/g,", ").replace(/\s+/g," ").trim()
+    .replace(/^[,.:;\-\s]+|[,.:;\-\s]+$/g,"").trim();
+  if(place) title=(title?title+" · ":"")+place[1];
+  title=title?title[0].toUpperCase()+title.slice(1):"";
+  return { date:date?ymd(date):null, start, end, title, dated };
 }
 // ---- repeating to-dos: "hver weekend", "every other week", "hver anden søndag", "hver måned", and since 26 Nov
 // "hver hverdag / every workday", "hver dag / daily", "every monday", "every other monday". The model: `repeat` is the
@@ -766,16 +812,75 @@ const daysSince = date => Math.round((new Date(ymd(now())+"T12:00")-new Date(dat
 const isDue = i => !i.done && (!i.due || i.due<=ymd(now()));   // a repeating item waits until its next date
 const doneOn = (i, date) => (i.done && !i.dropped && i.done.slice(0,10)===date) || (i.repeat && i.last && i.last.slice(0,10)===date);
 const evLabel = e => `${new Date(e.date+"T12:00").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"}).replace(",","")}`;
+// ---- the event form (10 Dec, his wishes of 6 and 8 Dec): with the Event chip on, Day, From and To sit under the box, filled
+// from his words as he types; a field he changed by hand keeps his value until the event is saved. What is missing is
+// said in amber and Add puts the cursor there. A sent event stays under the box only until the calendar writer has run
+// (or five minutes), so it does not linger: the To-dos page lists what is coming up, with its prep.
+let evHand = {}, prepFor = null;   // fields set by hand; the event to-dos are being added for {id,title,date,until}
+const EV_FIELDS = { date:"ev-date", start:"ev-start", end:"ev-end" };
+function evParts(){
+  const text=document.getElementById("cap").value, p=parseEventParts(text)||{ date:null, start:null, end:null, title:"", dated:false };
+  const v={ date:p.date, start:p.start, end:p.end, title:p.title };
+  Object.keys(EV_FIELDS).forEach(k=>{ if(evHand[k]!==undefined) v[k]=evHand[k]||null; });
+  if(v.start && !v.end && evHand.end===undefined){ const e=Math.min(toMin(v.start)+60,23*60+59); v.end=hhmm(e); }
+  if(v.start && !v.date){ v.date=toMin(v.start)>now().getHours()*60+now().getMinutes()?ymd(now()):ymd(tomorrowOf(now())); }
+  return v;
+}
+function evMissing(v){
+  if(!v.title) return ["title","Add what it is"];
+  if(!v.date) return ["date","Add a day"];
+  if(!v.start) return ["start","Add a time, like “fredag 18.30-20” or the From field"];
+  if(!v.end || v.end<=v.start) return ["end","The end must be after the start"];
+  if(v.date<ymd(now())) return ["date","That day has passed"];
+  return null;
+}
+// The calendar writer runs at :02 and :32 from 06 to 23; the work-calendar task at 04:31 and 16:31. An item counts as sent
+// until the run after it was saved has had a few minutes.
+function nextRun(fromIso, slots){   // the first run after fromIso, plus a few minutes for the run itself
+  const t=new Date(fromIso), d=new Date(t); d.setSeconds(0,0); d.setMinutes(d.getMinutes()+1);
+  for(let k=0;k<2*24*60;k++){ if(slots(d.getHours(),d.getMinutes())) return new Date(d.getTime()+3*60000); d.setMinutes(d.getMinutes()+1); }
+  return new Date(t.getTime()+60*60000);
+}
+const writerAt = iso => nextRun(iso, (h,m)=>h>=6&&h<=23&&(m===2||m===32));
+const workTaskAt = iso => nextRun(iso, (h,m)=>(h===4||h===16)&&m===31);
+const justSent = (x, at) => !x.cancelled && now() < new Date(Math.min(at(x.created||x.updated).getTime(), new Date(x.created||x.updated).getTime()+5*60000));
+const prepBy = date => { const d=addDays(date,-1); return d<ymd(now())?ymd(now()):d; };
 function renderEvents(){
-  const sel=document.getElementById("ev-cal"), prev=document.getElementById("ev-prev"), text=document.getElementById("cap").value;
-  sel.hidden=block!=="event";
-  if(block==="event"){ const e=parseEvent(text); prev.textContent = e ? `${evLabel(e)} · ${e.start} to ${e.end} · ${e.title}` : (text.trim()?"Add a time, like \u201ci morgen 10-21 forældre\u201d":"A day and a time, like \u201ci morgen 10-21 forældre\u201d"); }
-  else prev.textContent="";
-  const today=ymd(now()), open=(events.items||[]).filter(e=>!e.cancelled&&e.date>=today).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
-  document.getElementById("ev-list").innerHTML=open.map(e=>`<li><span>${esc(evLabel(e))} ${esc(e.start)} to ${esc(e.end)} ${esc(e.title)} · ${esc(e.calendar)}</span><button data-evcancel="${esc(e.id)}">Cancel</button></li>`).join("")
-    + (open.length?`<li><span style="color:var(--fg-3)">The calendar writer adds these within half an hour.</span></li>`:"")
-    + (ooo.items||[]).filter(o=>!o.cancelled&&o.date>=today).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start))
-      .map(o=>`<li><span>${esc(evLabel(o))} ${esc(o.start)} to ${esc(o.end)} out of office · work calendar</span><button data-ooocancel="${esc(o.id)}">Cancel</button></li>`).join("");
+  const form=document.getElementById("ev-form"), sel=document.getElementById("ev-cal"), prev=document.getElementById("ev-prev"), text=document.getElementById("cap").value;
+  const on=block==="event"; form.hidden=!on; sel.hidden=!on; prev.classList.remove("miss");
+  if(on){
+    const v=evParts(), miss=text.trim()?evMissing(v):null;
+    Object.entries(EV_FIELDS).forEach(([k,id])=>{ const el=document.getElementById(id); if(document.activeElement!==el) el.value=v[k]||""; el.classList.toggle("miss", !!miss&&miss[0]===k); });
+    if(!text.trim()) prev.textContent="A day and a time, like “i morgen 10-21 forældre”";
+    else if(miss){ prev.textContent=miss[1]; prev.classList.add("miss"); }
+    else prev.textContent=`${evLabel(v)} · ${v.start} to ${v.end} · ${v.title}`;
+  } else prev.textContent="";
+  const bar=document.getElementById("prep-bar");
+  if(prepFor && now()>new Date(prepFor.until)) prepFor=null;
+  bar.hidden=!prepFor;
+  if(prepFor) bar.innerHTML=`<span><b>Prep for ${esc(prepFor.title)}</b> · ${esc(evLabel(prepFor))}: what you add now is due ${esc(evLabel({date:prepBy(prepFor.date)}))}</span><button type="button" id="prep-done">Done</button>`;
+  const sent=(events.items||[]).filter(e=>justSent(e,writerAt)).map(e=>({ key:e.date+e.start, html:`<li><span>Sent: ${esc(evLabel(e))} ${esc(e.start)} to ${esc(e.end)} ${esc(e.title)} · ${esc(e.calendar)}, in your calendar by ${esc(clock(writerAt(e.created).toISOString()))}</span><span class="acts"><button type="button" class="link" data-prep="${esc(e.id)}">+ Prep</button><button type="button" class="link" data-evcancel="${esc(e.id)}">Cancel</button></span></li>` }))
+    .concat((ooo.items||[]).filter(o=>justSent(o,workTaskAt)).map(o=>({ key:o.date+o.start, html:`<li><span>Sent: ${esc(evLabel(o))} ${esc(o.start)} to ${esc(o.end)} out of office · work calendar</span><span class="acts"><button type="button" class="link" data-ooocancel="${esc(o.id)}">Cancel</button></span></li>` })));
+  document.getElementById("ev-list").innerHTML=sent.sort((x,y)=>x.key.localeCompare(y.key)).map(x=>x.html).join("");
+}
+// Coming up (To-dos page): the events he captured, from today on, with the to-dos he added to prepare for them.
+function comingUp(){
+  const today=ymd(now());
+  const ev=(events.items||[]).filter(e=>!e.cancelled&&e.date>=today).map(e=>({ ...e, kind:"event" }))
+    .concat((ooo.items||[]).filter(o=>!o.cancelled&&o.date>=today).map(o=>({ ...o, title:"Out of office"+(o.why?` (${o.why})`:""), kind:"ooo" })));
+  return ev.sort((x,y)=>(x.date+x.start).localeCompare(y.date+y.start));
+}
+function renderComingUp(){
+  const el=document.getElementById("cu"), list=comingUp(); document.getElementById("cu-sec").hidden=!list.length; if(!list.length){ el.innerHTML=""; return; }
+  document.getElementById("cu-count").textContent=`${list.length}`;
+  el.innerHTML=list.map(e=>{
+    const prep=items.filter(i=>i.prep&&i.prep.id===e.id), open=prep.filter(i=>!i.done), pend=e.kind==="event"?justSent(e,writerAt)||now()<writerAt(e.created):now()<workTaskAt(e.created);
+    return `<li><div class="cu-h"><b>${esc(e.title)}</b><span class="mono">${esc(evLabel(e))} ${esc(e.start)}</span></div>`
+      + `<div class="cu-m"><span>${e.kind==="ooo"?"work calendar":esc(e.calendar)}${pend?" · on its way to the calendar":""}</span>`
+      + (e.kind==="event"?`<button type="button" class="link" data-prep="${esc(e.id)}">+ Prep to-do</button>`:"")
+      + (pend?`<button type="button" class="link" data-${e.kind==="ooo"?"ooocancel":"evcancel"}="${esc(e.id)}">Cancel</button>`:"") + `</div>`
+      + (prep.length?`<ul class="items">${prep.sort((x,y)=>(!!x.done-!!y.done)||x.created.localeCompare(y.created)).map(it=>`<li class="item${it.done?" done":""}"><button class="box" aria-label="Mark done" data-id="${esc(it.id)}"><svg viewBox="0 0 12 12" fill="none" stroke-width="2"><path d="M2 6.5l2.5 2.5L10 3.5"/></svg></button><button class="txt" data-edit="${esc(it.id)}">${esc(it.text.replace(/\s*\(\d+\s*m\)/i,""))}</button><span class="min">${it.done?"done":`by ${esc(evLabel({date:byOf(it)||prepBy(e.date)}))}`}</span></li>`).join("")}</ul>`:"")
+      + `</li>`; }).join("");
 }
 async function syncEvents(){
   // events.json: this app is its only writer, on every device; merged by id, the newest `updated` wins. Past dates are pruned.
@@ -989,7 +1094,7 @@ function logAgenda(date, e){   // an agenda block's entry follows its items: don
   if(cur.status===status && cur.items && cur.items.done===done && cur.items.planned===list.length) return;
   setLog(date, e, { status, items:{ done, planned:list.length } });
 }
-const WHY = [["forgot","Forgot"],["tired","Tired"],["plans","Other plans"]];   // why a block was skipped (30 Nov), so the monthly tuning can tell them apart
+const WHY = [["forgot","Forgot"],["tired","Tired"],["ill","Ill"],["plans","Other plans"]];   // Ill since 10 Dec   // why a block was skipped (30 Nov), so the monthly tuning can tell them apart
 function whyHTML(r, k){
   if(r.status!=="skipped") return "";
   return WHY.filter(([w])=>!r.why||r.why===w).map(([w,l])=>`<button type="button" class="why" data-why="${k}" data-w="${w}" aria-pressed="${r.why===w}" style="--c:var(--fg-2)">${l}</button>`).join("");
@@ -1076,7 +1181,7 @@ function practiceOn(date){
   const newsId=(tbList("books").find(b=>b.kind==="news")||{}).id, local=iso=>iso?ymd(new Date(iso)):"";
   return tbReadings().some(r=>r.date===date&&+r.minutes>0&&tbId(r.bookId)!==newsId)
     || (tb.entries||[]).some(e=>e.date===date) || (tb.journal||[]).some(e=>!e.id&&local(e.createdAt)===date)
-    || tbList("quarry").some(q=>local(q.updatedAt||q.createdAt)===date);
+    || tbList("quarry").some(q=>q.status!=="moved"&&local(q.updatedAt||q.createdAt)===date);
 }
 function logPractice(){
   const date=ymd(now()), n=now(), nm=n.getHours()*60+n.getMinutes(), d=todayCard||templateDay(n)||{events:[]}; let changed=false;
@@ -1098,6 +1203,47 @@ function logPractice(){
 function logTraining(){   // a row from the training app counts as done, unless he logged it himself
   const date=ymd(now()), d=withTraining(todayCard||templateDay(now())||{events:[]}, date);
   (d.events||[]).filter(e=>e.fromTraining).forEach(e=>{ const cur=(logBook.days[date]||{})[logKey(e)]; if(!cur) setLog(date,e,{ status:"done", from:"training" }); });   // any entry, a cleared one too, is his
+  // Ill, injured or away in the training app (its off-period log): a workout that has started and is not logged is skipped,
+  // with that reason (his wish of 6 Dec)
+  const off=offToday(), nm=now().getHours()*60+now().getMinutes();
+  if(off) (d.events||[]).filter(e=>isTrainingRow(e)&&!e.fromTraining&&toMin(e.start)<=nm).forEach(e=>{ if(!(logBook.days[date]||{})[logKey(e)]) setLog(date,e,{ status:"skipped", why:offWhy(off), from:"off" }); });
+}
+// The training app's off periods (state.off: {kind: ill|injured|away, from, to|null}), read only.
+function offOn(st, date){ const l=((st&&st.off)||[]).filter(o=>o&&o.from&&o.from<=date&&(!o.to||o.to>=date)&&["ill","injured","away"].includes(o.kind)); return l.sort((a,b)=>(b.ts||0)-(a.ts||0))[0]||null; }
+const offToday = () => training&&training.date===ymd(now())&&training.off ? training.off : null;
+const offWhy = o => o.kind==="away" ? "plans" : "ill";
+const OFF_NAME = { ill:"Ill", injured:"Injured", away:"Away" };
+let offUndo=null;   // {date, at, prev: {key: entry or null}} after "Skip the rest of today"
+function dayRows(date){ return (withTraining(todayCard||templateDay(now())||{events:[]}, date).events||[]); }
+function renderOff(day, date){
+  const el=document.getElementById("t-off"), off=offToday(), log=logBook.days[date]||{};
+  if(offUndo && offUndo.date===date && now()-new Date(offUndo.at)<10*60000){ const n=Object.keys(offUndo.prev).length;
+    el.hidden=false; el.innerHTML=`<span>Skipped ${n} row${n===1?"":"s"} not logged: ${esc((OFF_NAME[offUndo.kind]||"Ill").toLowerCase())}</span><button type="button" class="link" id="off-undo">Undo</button>`; return; }
+  const open=(day.events||[]).filter(e=>!(log[logKey(e)]||{}).status);
+  if(!off || !open.length){ el.hidden=true; el.innerHTML=""; return; }
+  el.hidden=false;
+  el.innerHTML=`<span><b>${esc(OFF_NAME[off.kind]||"Ill")} today</b>, from the training app${off.from<date?` (since ${esc(evLabel({date:off.from}))})`:""}. Workouts are skipped.</span>`
+    + `<button type="button" class="pick" id="off-skip">Skip the rest of today (${open.length})</button>`;
+}
+document.querySelector(".wrap").addEventListener("click",ev=>{
+  if(ev.target.closest("#off-skip")){ const date=ymd(now()), off=offToday()||{kind:"ill"}, d=logBook.days[date]=logBook.days[date]||{}, prev={};
+    dayRows(date).filter(e=>!(d[logKey(e)]||{}).status).forEach(e=>{ prev[logKey(e)]=d[logKey(e)]?{...d[logKey(e)]}:null; setLog(date,e,{ status:"skipped", why:offWhy(off), from:"off" }); });
+    offUndo={ date, at:new Date().toISOString(), prev, kind:off.kind }; render(); sync("log"); return; }
+  if(ev.target.closest("#off-undo") && offUndo){ const d=logBook.days[offUndo.date]||{}, at=new Date().toISOString();
+    Object.entries(offUndo.prev).forEach(([k,v])=>{ d[k]=v?{ ...v, at }:{ ...(d[k]||{}), status:null, why:null, from:null, at }; });
+    logBook.dirty=true; ls.set(LS.log,logBook); offUndo=null; render(); sync("log"); }
+});
+// A row logged under one time keeps its log when the plan moves it (8 Dec: a row logged at the template's time before the
+// morning card arrived showed again at the card's time and was logged twice). The entry follows the row when it is the only one of that name.
+function rekeyLog(date, day){
+  const d=logBook.days[date]; if(!d) return false; let changed=false;
+  const keys=new Set((day.events||[]).map(logKey));
+  (day.events||[]).filter(e=>!isTrainingRow(e)).forEach(e=>{ const k=logKey(e); if((d[k]||{}).status) return;
+    const orphans=Object.entries(d).filter(([k2,r])=>!k2.startsWith("_")&&!keys.has(k2)&&r&&r.status&&!r.added&&r.name===e.name&&r.start&&Math.abs(toMin(r.start)-toMin(e.start))<=180);
+    if(orphans.length!==1) return; const [k2,r]=orphans[0], at=new Date().toISOString();
+    d[k]={ ...r, start:e.start, end:e.end, at }; d[k2]={ cleared:true, at }; changed=true; });
+  if(changed){ logBook.dirty=true; ls.set(LS.log,logBook); }
+  return changed;
 }
 const tbSave = () => ls.set(LS.tb, tb);
 const isoNow = () => new Date().toISOString();
@@ -1211,7 +1357,7 @@ async function writePractice(){
   const news=new Set(tbList("books").filter(b=>b.kind==="news").map(b=>b.id));
   tbReadings().forEach(r=>{ add(r.date,"reading_min",+r.minutes||0); add(r.date,"reading_sessions",1); if(news.has(r.bookId)) add(r.date,"news_min",+r.minutes||0); });
   tbList("readingLog").forEach(r=>{ if(r&&r.deleted) add(r.date,"reading_min",0); });   // a day whose sessions were all removed is recounted to 0
-  tbList("quarry").forEach(q=>add(String(q.createdAt||"").slice(0,10),"ideas",1));
+  tbList("quarry").filter(q=>q.status!=="moved").forEach(q=>add(String(q.createdAt||"").slice(0,10),"ideas",1));
   const r=await ghGet("practice.json"); let old={}; if(!r.missing){ try{ old=JSON.parse(r.text).days||{}; }catch(e){} }
   // Only this month's journal file is loaded, so a day in another month keeps the journal count it was written with;
   // reading and ideas come from the whole state and are recounted for every day.
@@ -1265,15 +1411,23 @@ function renderTb(n){
   tbNext = nextSt;
   // ideas: open first; discuss one with Claude in one tap, keep it for later, or mark it worked
   const order={ open:0, kept:1, worked:2 };
-  document.getElementById("tb-i-list").innerHTML = ideas.filter(q=>q.status!=="benched").sort((a,b)=>(order[a.status]??3)-(order[b.status]??3)||String(b.createdAt).localeCompare(String(a.createdAt))).slice(0,12).map(q=>
+  document.getElementById("tb-i-list").innerHTML = ideas.filter(q=>q.status!=="benched"&&q.status!=="moved").sort((a,b)=>(order[a.status]??3)-(order[b.status]??3)||String(b.createdAt).localeCompare(String(a.createdAt))).slice(0,12).map(q=>
     `<li><span>${esc(q.text)}</span><small>${esc(String(q.createdAt||"").slice(0,10))}${q.source?" · "+esc(q.source):""}${q.status&&q.status!=="open"?" · "+esc(q.status):""}</small>`
     + `<span class="acts"><a href="${esc(claudeLink(q))}" target="_blank" rel="noopener">Discuss with Claude</a>`
     + (q.status!=="kept"?`<button type="button" data-tbidea="${esc(q.id)}" data-st="kept">Keep for later</button>`:"")
     + (q.status!=="worked"?`<button type="button" data-tbidea="${esc(q.id)}" data-st="worked">Worked</button>`:`<button type="button" data-tbidea="${esc(q.id)}" data-st="open">Reopen</button>`)
+    + (q.status==="open"&&looksLikeApp(q.text)?`<button type="button" data-tbtoapp="${esc(q.id)}">Move to App ideas</button>`:"")
     + `</span></li>`).join("") || '<li><small>No ideas yet. Capture one with the Idé chip.</small></li>';
   document.getElementById("tb-src").textContent = (tb.dirty||tb.journal.some(e=>!e.id)) ? "changes waiting to sync to tankebaenken-data" : tb.synced ? `synced ${clock(tb.synced)} with ${tbRepo()}` : "";
 }
 let tbNext={};
+document.querySelector(".wrap").addEventListener("click",ev=>{   // an idea that is app feedback moves to App ideas (10 Dec); the idea is kept as moved
+  const b=ev.target.closest("button[data-tbtoapp]"); if(!b) return; const q=tbList("quarry").find(x=>x.id===b.dataset.tbtoapp); if(!q) return;
+  const ts=new Date().toISOString(), day=String(q.createdAt||"").slice(0,10)||ymd(now());
+  items.push({ id:uid(), text:q.text, block:"app", created:day, updated:ts, done:null, from_idea:q.id }); meta.dirty=true; saveLocal();
+  tbPut("quarry", { ...q, status:"moved", movedTo:"overblik-app", updatedAt:isoNow() });
+  appsOpen=true; ls.set("overblik.appsOpen",true); render(); sync("add"); tbSync();
+});
 function parseCsv(text){   // RFC 4180: quoted fields, doubled quotes, newlines inside quotes
   const rows=[]; let row=[], f="", q=false;
   for(let i=0;i<text.length;i++){ const c=text[i];
@@ -1330,7 +1484,7 @@ async function loadCards(){
     // training-data: state.json and plan.json of the training app, read only. Needs read access in the token; without it nothing shows.
     (async()=>{ try{ const date=ymd(now()), r=await ghGet("state.json", trRepo()); if(r.missing){ training=null; return; }
       let plan=null; try{ const pr=await ghGet("plan.json", trRepo()); if(!pr.missing) plan=JSON.parse(pr.text); }catch(e){}
-      training={ date, day:trainingDay(JSON.parse(r.text), plan, date) }; }catch(e){ /* no access or offline: keep what we had */ } })(),
+      const st=JSON.parse(r.text); training={ date, day:trainingDay(st, plan, date), off:offOn(st, date) }; }catch(e){ /* no access or offline: keep what we had */ } })(),
     // beach.json: written by the cphbeach Action. Optional; the Beach card shows only when it exists and reads.
     (async()=>{ try{ const r=await ghGet("triage.json"); if(!r.missing){ triage=JSON.parse(r.text); ls.set("overblik.triage",triage); } }catch(e){} })(),
     (async()=>{ try{ const r=await ghGet("beach.json"); beachCard = r.missing? null : JSON.parse(r.text); }catch(e){ beachCard=null; } })(),
@@ -1465,30 +1619,52 @@ async function syncTargets(){
   if(put.conflict) throw new Error("targets.json: written elsewhere; try again"); targets.dirty=JSON.stringify(targets.targets)!==sent; ls.set("overblik.targets",targets);
 }
 // ---- the end of the day (26 Nov): hours not in the calendar, given per group with a tap each (half an hour per tap)
-const UNREC="_unrecorded";
-function unrecordedHours(day){
-  const ev=(day.events||[]).map(e=>[toMin(e.start),Math.max(toMin(e.end),toMin(e.start))]).sort((a,b)=>a[0]-b[0]);
-  const lo=ev.length?Math.min(ev[0][0],7*60):7*60, hi=22*60+30; let cov=0, cur=lo;
-  ev.forEach(([a,b])=>{ a=Math.max(a,cur); b=Math.min(b,hi); if(b>a){ cov+=b-a; cur=b; } });
-  return Math.max(0,Math.round((hi-lo-cov)/30)/2);
+// What happened, after the fact (10 Dec, his idea of 6 Dec: log how a day was actually spent when it went otherwise than
+// planned).
+// A row with what, from, to and a group goes into log.json as `added`; it shows on Today and counts for its group on the Week
+// page. It replaces the half-hour taps of 26 Nov ("Hours not in the calendar"), which he never used on purpose.
+let whatOpen=false, whatDraft={ what:"", from:"", to:"", group:ls.get("overblik.whatGroup","People"), day:"0" }, whatMsg="";
+function renderWhat(n){
+  const el=document.getElementById("t-what");
+  if(!whatOpen){ el.innerHTML=`<button type="button" class="link whatl" id="what-open">Add what happened</button>${whatMsg?` <span class="meta">${esc(whatMsg)}</span>`:""}`; return; }
+  const w=whatDraft;
+  el.innerHTML=`<form class="whatf" id="what-f"><input class="wf" type="text" id="w-what" placeholder="What, like dinner out" aria-label="What happened" autocomplete="off" value="${esc(w.what)}">`
+    + `<input class="wf" type="time" step="300" id="w-from" aria-label="From" value="${esc(w.from)}"><span>to</span><input class="wf" type="time" step="300" id="w-to" aria-label="To" value="${esc(w.to)}">`
+    + `<select id="w-group" aria-label="Group">${Object.keys(GROUPS).map(g=>`<option${g===w.group?" selected":""}>${esc(g)}</option>`).join("")}</select>`
+    + `<select id="w-day" aria-label="Day"><option value="0"${w.day==="0"?" selected":""}>today</option><option value="-1"${w.day==="-1"?" selected":""}>yesterday</option></select>`
+    + `<button class="pick" type="submit">Add</button><button type="button" class="link" id="what-cancel">Cancel</button>`
+    + `<span class="msg">${esc(whatMsg||"Something that is not in the calendar, or went otherwise than planned. It counts for its group on the Week page. Mark a planned row Skipped if it did not happen.")}</span></form>`;
 }
-let hoursOpen=false;
+document.querySelector(".wrap").addEventListener("click",ev=>{
+  if(ev.target.closest("#what-open")){ whatOpen=true; whatMsg=""; render(); const f=document.getElementById("w-what"); if(f) f.focus(); return; }
+  if(ev.target.closest("#what-cancel")){ whatOpen=false; whatMsg=""; render(); return; }
+  const rm=ev.target.closest("button[data-whatrm]"); if(rm){ const [date,key]=[rm.dataset.whatrm.slice(0,10), rm.dataset.whatrm.slice(11)], d=logBook.days[date];
+    if(d&&d[key]){ d[key]={ cleared:true, at:new Date().toISOString() }; logBook.dirty=true; ls.set(LS.log,logBook); render(); sync("log"); } }
+});
+document.querySelector(".wrap").addEventListener("input",ev=>{ const f=ev.target.closest("#what-f"); if(!f) return;
+  whatDraft={ what:document.getElementById("w-what").value, from:document.getElementById("w-from").value, to:document.getElementById("w-to").value, group:document.getElementById("w-group").value, day:document.getElementById("w-day").value }; });
+document.querySelector(".wrap").addEventListener("change",ev=>{ if(ev.target.closest("#w-group,#w-day")){ whatDraft.group=document.getElementById("w-group").value; whatDraft.day=document.getElementById("w-day").value; } });
+document.querySelector(".wrap").addEventListener("submit",ev=>{ const f=ev.target.closest("#what-f"); if(!f) return; ev.preventDefault();
+  const w={ what:document.getElementById("w-what").value.trim(), from:document.getElementById("w-from").value, to:document.getElementById("w-to").value, group:document.getElementById("w-group").value, day:document.getElementById("w-day").value };
+  whatDraft={ ...w };
+  if(!w.what||!w.from||!w.to||w.to<=w.from){ whatMsg=!w.what?"Say what it was.":(!w.from||!w.to)?"Give a from and a to.":"The end must be after the start."; render(); return; }
+  const date=w.day==="-1"?addDays(ymd(now()),-1):ymd(now()), d=logBook.days[date]=logBook.days[date]||{}, key=`${w.from}|${w.what}`;
+  d[key]={ name:w.what, start:w.from, end:w.to, kind:"added", group:w.group, status:"done", added:true, at:new Date().toISOString() };
+  logBook.dirty=true; ls.set(LS.log,logBook); ls.set("overblik.whatGroup",w.group);
+  whatMsg=`Added ${w.what} ${w.from} to ${w.to} (${w.group})${w.day==="-1"?" to yesterday":""}.`;
+  whatDraft={ what:"", from:w.to, to:"", group:w.group, day:w.day };   // the next one often starts where this one ended
+  document.activeElement&&document.activeElement.blur&&document.activeElement.blur(); render(); sync("log");
+  const x=document.getElementById("w-what"); if(x) x.focus();
+});
 function renderUnrec(day, n){
   // From 19:00: one line about the day, saved to his journal (1 Dec: logging in the evening is the habit that stuck, so the
-  // journal rides on it). The hours outside the calendar, never used in two weeks, are folded under a link.
+  // journal rides on it).
   const el=document.getElementById("t-unrec"); el.hidden=n.getHours()<19; if(el.hidden) return;
-  const date=ymd(n), have=((logBook.days[date]||{})[UNREC]||{}).hours||{}, given=Object.values(have).reduce((a,b)=>a+b,0), total=unrecordedHours(day);
+  const date=ymd(n);
   const lines=(tb.entries||[]).filter(e=>e.date===date).map(e=>({text:e.text})).concat((tb.journal||[]).filter(e=>!e.id&&ymd(new Date(e.createdAt))===date).map(e=>({text:e.text,waiting:true})));
-  const eod=`<div class="pk-h">One line about today</div>`
+  el.innerHTML=`<div class="pk-h">One line about today</div>`
     + (lines.length?`<ul class="eod-list">${lines.map(l=>`<li>${esc(l.text.length>140?l.text.slice(0,140)+"…":l.text)}${l.waiting?' <span class="w">waiting to sync</span>':""}</li>`).join("")}</ul>`:"")
     + `<form class="eod-f" id="eod-f"><input class="eod" id="eod" type="text" enterkeyhint="done" placeholder="${lines.length?"Another line":"How was today, in one line"}" aria-label="One line about today" autocomplete="off"><button class="pick" type="submit">Save to journal</button></form>`;
-  const hrs=`<button type="button" class="link" id="hrs-t" aria-expanded="${hoursOpen}">Hours not in the calendar${given?` · ${given} h given`:""}</button>`;
-  if(!hoursOpen){ el.innerHTML=eod+hrs; return; }
-  // 5 Dec (his wish): say what it is for, and let a tap be taken back. Each group adds half an hour; "−" takes half an hour off.
-  el.innerHTML=eod+hrs+`<div class="pk-h">Not in the calendar today: about ${total} h${given?` · ${given} h given`:""}</div>`
-    + `<div class="meta unrec-why">Time that is in no calendar entry, such as a dinner or an errand. Each tap adds half an hour to that group on the Week page; − takes it back.</div><div class="ticks">${
-    Object.keys(GROUPS).map(g=>`<span class="unrec-g"><button class="tick" type="button" data-unrec="${esc(g)}" aria-pressed="${!!have[g]}">${esc(g)}${have[g]?` ${have[g]} h`:""}</button>${have[g]?`<button class="tick minus" type="button" data-unrecdec="${esc(g)}" aria-label="Half an hour less ${esc(g)}">−</button>`:""}</span>`).join("")
-  }${given?'<button class="tick" type="button" data-unrec="">Clear all</button>':""}</div>`;
 }
 // Hours per area from the weekly lines. The build week (W47) is shown but left out of the average: his decision of 22 Nov.
 const NOT_BASELINE=["2026-W47"];
@@ -1507,7 +1683,7 @@ function renderWeek(){
     +(base.length?`Average of ${base.length} week${base.length===1?"":"s"}. `:"No ordinary week yet, so no average. ")+"From the calendar; overlaps are not netted out. Written each Sunday evening"+(weeklyFrom.startsWith("shadow/")?" (shadow run)":"")+".";
 }
 let renderHeld=false;   // a note being typed is not wiped by a re-render; the render waits until he leaves the field
-document.addEventListener("focusout",ev=>{ if(ev.target.matches&&ev.target.matches("input.ln, input.tg, input.pka, input.eod, #s-from, #s-to, #e-text, #e-by, #tb-j-text, #tb-j-where, #tb-b-title, #tb-b-author")&&renderHeld){ renderHeld=false; setTimeout(render,0); } });
+document.addEventListener("focusout",ev=>{ if(ev.target.matches&&ev.target.matches("input.ln, input.tg, input.pka, input.eod, input.wf, #s-from, #s-to, #e-text, #e-by, #tb-j-text, #tb-j-where, #tb-b-title, #tb-b-author")&&renderHeld){ renderHeld=false; setTimeout(render,0); } });
 function typing(){ const a=document.activeElement; return !!(a&&a.matches&&a.matches('input:not([type]), input[type="text"], input[type="search"], textarea')); }
 function render(){
   // While he types (any text field has focus), a redraw from a sync or the minute timer must not move the page: the page
@@ -1518,15 +1694,18 @@ function render(){
 }
 document.addEventListener("focusout",()=>setTimeout(()=>{ if(!typing()) document.body.style.minHeight=""; },0));
 function renderNow(){
-  const a=document.activeElement; if(a&&a.matches&&a.matches("input.ln, input.tg, input.pka, input.eod, #s-from, #s-to, #e-text, #e-by, #tb-j-text, #tb-j-where, #tb-b-title, #tb-b-author")){ renderHeld=true; return; }
+  const a=document.activeElement; if(a&&a.matches&&a.matches("input.ln, input.tg, input.pka, input.eod, input.wf, #s-from, #s-to, #e-text, #e-by, #tb-j-text, #tb-j-where, #tb-b-title, #tb-b-author")){ renderHeld=true; return; }
   if(logPractice() && !syncing) setTimeout(()=>sync("log"),0);
   const n=now(); closeStaleSession(n); const day = withTraining(todayCard || templateDay(n) || { week:null, events:[], info:[] }, ymd(n));
   document.getElementById("h-date").textContent = n.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});
   const wk = day.week || weekLetter(n), wkNote = wk && template && template.week_notes && template.week_notes[wk];
   document.getElementById("h-sub").textContent = `Week ${isoWeek(n)}` + (wk ? ` · ${wk} week` : "") + (wkNote ? ` · ${wkNote}` : "");
   const nowMin=n.getHours()*60+n.getMinutes();
+  if(rekeyLog(ymd(n), day) && !syncing) setTimeout(()=>sync("log"),0);
+  renderOff(day, ymd(n));
   renderThemes(n);
   const planned = timeline(document.getElementById("tl"), day, ymd(n), nowMin);
+  renderWhat(n);
   document.getElementById("t-sum").textContent = (day.events||[]).length ? `${Math.round(planned/60*10)/10} h in blocks` : "";
   document.getElementById("fyi").innerHTML = (day.info&&day.info.length)?`<b>FYI</b> ${day.info.map(esc).join(" · ")}`:"";
   document.getElementById("t-notes").innerHTML = optLine(day, ymd(n)) + loadNotes(day) + shortConflicts(day.conflicts).map(c=>`<li class="conf"><b>Conflict</b> ${esc(c)}</li>`).join("")
@@ -1547,7 +1726,7 @@ function renderNow(){
   const stale=it=>!it.repeat&&!it.later&&imp(it)===1&&BLOCKS.includes(it.block)&&daysSince(it.created.slice(0,10))>=STALE_DAYS;
   const suggest=it=>{ const t=tri(it); if(!t||it.done||it.nosuggest) return "";
     const acts=[], why=[];
-    if(t.kind==="wish"&&it.block!=="app"){ why.push("looks like an app wish"); acts.push(["app","Move to App wishes"]); }
+    if(t.kind==="wish"&&it.block!=="app"){ why.push("looks like an app idea"); acts.push(["app","Move to App ideas"]); }
     else if(t.kind==="packing"){ why.push("looks like a packing rule"); acts.push(["pack","Make a packing rule"]); }
     else if(t.kind==="event"){ why.push("looks like an event"); acts.push(["event","Make an event"]); }
     else if(t.block&&BLOCKS.includes(t.block)&&t.block!==it.block&&it.block!=="app"){ why.push(`fits ${t.block[0].toUpperCase()+t.block.slice(1)} better`); acts.push(["block:"+t.block,"Move"]); }
@@ -1559,10 +1738,10 @@ function renderNow(){
     return `<li class="edit tri"><span>Claude: ${esc(why.join("; "))}</span><span class="acts">${acts.map(([v,l])=>`<button class="pick" type="button" data-tri="${esc(it.id)}" data-v="${esc(v)}">${l}</button>`).join("")}<button class="pick" type="button" data-tri="${esc(it.id)}" data-v="no">Keep as is</button></span></li>`; };
   const row=(it,m)=>`<li class="item${it.done?" done":""}${pending(it)?" pending":""}${imp(it)===3?" imp":""}">
       <button class="box" aria-label="Mark done" data-id="${esc(it.id)}"><svg viewBox="0 0 12 12" fill="none" stroke-width="2"><path d="M2 6.5l2.5 2.5L10 3.5"/></svg></button>
-      <button class="txt" data-edit="${esc(it.id)}" aria-label="Edit">${esc(it.text.replace(/\s*\(\d+\s*m\)/i,""))}<small>${it.created===today?"today":new Date(it.created).toLocaleDateString("en-GB",{day:"numeric",month:"short"})}</small></button>
+      <button class="txt" data-edit="${esc(it.id)}" aria-label="Edit">${esc(it.text.replace(/\s*\(\d+\s*m\)/i,""))}<small>${it.created===today?"today":new Date(it.created).toLocaleDateString("en-GB",{day:"numeric",month:"short"})}${it.prep&&!it.done?` · for ${esc(it.prep.title)}`:""}</small></button>
       <span class="min">${byOf(it)&&!it.done?`<span class="rep by${byOf(it)<today?" late":urgent(it)?" soon":""}">${byOf(it)<today?"was due":"by"} ${esc(evLabel({date:byOf(it)}))}</span> `:""}${it.repeat?`<span class="rep">${esc(repeatLabel(it))}${it.due&&it.due>ymd(now())?` · ${esc(evLabel({date:it.due}))}`:""}</span> `:it.due&&it.due>ymd(now())?`<span class="rep">from ${esc(evLabel({date:it.due}))}</span> `:""}${m} m</span></li>${it.repeat&&it.due&&!it.done&&daysSince(it.due)>=Math.max(7,2*it.repeat)?`<li class="edit rc"><span>Not done for ${daysSince(it.due)<14?daysSince(it.due)+" days":Math.round(daysSince(it.due)/7)+" weeks"}. Still worth it?</span>
       <span class="acts">${[["keep","Keep"],["less","Less often"],["drop","Drop"]].map(([v,l])=>`<button class="pick" data-rc="${esc(it.id)}" data-v="${v}">${l}</button>`).join("")}</span></li>`:""}${suggest(it)}${editing===it.id?`<li class="edit"><input id="e-text" value="${esc(it.text)}" aria-label="Text">
-      <select id="e-block" aria-label="Block">${BLOCKS.concat("app").map(b=>`<option value="${b}"${it.block===b?" selected":""}>${b==="app"?"App wish":label(b)}</option>`).join("")}</select>
+      <select id="e-block" aria-label="Block">${BLOCKS.concat("app").map(b=>`<option value="${b}"${it.block===b?" selected":""}>${b==="app"?"App idea":label(b)}</option>`).join("")}</select>
       <select id="e-repeat" aria-label="Repeat">${(()=>{ const cur=!it.repeat?"":it.repeat===1?(it.on&&it.on.length===5?"wd":"1"):String(it.repeat);
         return [["","No repeat"],["1","Every day"],["wd","Every workday"],["7","Every week"],["14","Every other week"],["30","Every month"]].map(([v,l])=>`<option value="${v}"${cur===v?" selected":""}>${l}</option>`).join(""); })()}</select>
       <select id="e-on" aria-label="On">${[["","any day"],["mon","Monday"],["tue","Tuesday"],["wed","Wednesday"],["thu","Thursday"],["fri","Friday"],["sat","weekend"],["sun","Sunday"]].map(([v,l])=>`<option value="${v}"${(it.on&&it.on.length===1?it.on[0]:"")===v?" selected":""}>${l}</option>`).join("")}</select>
@@ -1602,13 +1781,13 @@ function renderNow(){
   const ap=document.getElementById("apps"), wishes=items.filter(i=>i.block==="app"&&(!i.done||i.done.slice(0,10)===today)).sort((x,y)=>x.created.localeCompare(y.created));
   // Built wishes (since 26 Nov): ticking a wish marks it built; it stays on record under "Built", newest first, with its date.
   const built=items.filter(i=>i.block==="app"&&i.done&&!i.dropped&&i.done.slice(0,10)!==today)   // a wish he let go (dropped) is not "built".sort((x,y)=>y.done.localeCompare(x.done));
-  ap.innerHTML=(wishes.length?`<section class="group app"><ul class="items">${wishes.map(it=>row(it,itemMin(it))).join("")}</ul></section>`:'<div class="empty">No wishes open. Tap App when you capture one.</div>')
+  ap.innerHTML=(wishes.length?`<section class="group app"><ul class="items">${wishes.map(it=>row(it,itemMin(it))).join("")}</ul></section>`:'<div class="empty">No app ideas open. Tap App idea when you capture one.</div>')
     + (built.length?`<details class="built"><summary>Built (${built.length})</summary><ul>${built.map(i=>`<li><span class="mono">${esc(i.done.slice(0,10))}</span> ${esc(i.text)}</li>`).join("")}</ul></details>`:"");
   ap.hidden=!appsOpen; document.getElementById("a-toggle").setAttribute("aria-expanded",String(appsOpen));
   document.getElementById("a-count").textContent=`${items.filter(i=>i.block==="app"&&!i.done).length} open`;
 
   renderBeach(n);
-  renderEvents();
+  renderEvents(); renderComingUp();
   renderTb(n);
   renderWeek(); renderThemeWeek(); renderGroups(); renderUnrec(day, n);
   renderPacking();
@@ -1693,8 +1872,13 @@ function timeline(tl, day, date, nowMin){
   const wins=windowRows(day, date, nowMin);   // a good window for a theme (5 Dec) replaces the quick gaps it overlaps
   const gaps=(day.gaps||[]).filter(g=>!wins.some(w=>g.start<w.e.end&&w.e.start<g.end)).map(g=>({e:{start:g.start,end:g.end,name:g.text,kind:"gap"},gap:g})).concat(wins);
   const isPicked=e=>choices.options[date+"|"+e.name]==="yes";   // options not picked are one line under the day (1 Dec), not rows
-  const rows=(day.events||[]).map(e=>({e})).concat((day.options||[]).filter(isPicked).map(e=>({e,opt:true}))).concat(gaps).sort((x,y)=>x.e.start.localeCompare(y.e.start)||x.e.end.localeCompare(y.e.end));
-  rows.forEach(({e,opt,gap,win})=>{
+  const added=nowMin==null?[]:Object.entries(logBook.days[date]||{}).filter(([k,r])=>r&&r.added&&r.status==="done").map(([k,r])=>({e:{ start:r.start, end:r.end, name:r.name, group:r.group, key:k }, added:true}));
+  const rows=(day.events||[]).map(e=>({e})).concat((day.options||[]).filter(isPicked).map(e=>({e,opt:true}))).concat(gaps).concat(added).sort((x,y)=>x.e.start.localeCompare(y.e.start)||x.e.end.localeCompare(y.e.end));
+  rows.forEach(({e,opt,gap,win,added})=>{
+    if(added){   // what happened, added after the fact (10 Dec): a record for the Week page, not a plan
+      const li=document.createElement("li"); li.className="added past"; li.style.setProperty("--c","var(--line)");
+      li.innerHTML=`<span class="t">${esc(e.start)}<br>${esc(e.end)}</span><span class="bar"></span><div class="body split"><div><div class="name">${esc(e.name)}</div><div class="meta">added afterwards · ${esc(e.group||"")}</div></div><button class="pick" type="button" data-whatrm="${esc(date+"/"+e.key)}">Remove</button></div>`;
+      tl.appendChild(li); return; }
     if(win){
       const li=document.createElement("li"); li.className="gap win"; li.style.setProperty("--c",`var(--${win.theme==="fremtid"?"fremtid":"praktisk"})`);
       li.innerHTML=`<span class="t">${esc(e.start)}<br>${esc(e.end)}</span><span class="bar"></span><div class="body split"><div><div class="name">Good window: ${esc(THEMES[win.theme].name)}</div><div class="meta">free at home · ${win.n} thing${win.n===1?"":"s"}, about ${win.used} min, if you have the energy</div></div><button class="pick" type="button" data-sstart="${esc(win.theme)}">Start</button></div>`;
@@ -1798,13 +1982,22 @@ const SEED = {
 const words = t => (t.toLowerCase().replace(/\(\d+\s*m\)/g," ").match(/[a-zæøåéü]{3,}/g)||[]);
 function guessBlock(text){
   const w=words(text); if(!w.length) return "praktisk";
-  if(/\b(app|appen|feature|features|improvement)\b/i.test(text)) return "app";   // wishes for Overblik itself: their own list
+  if(looksLikeApp(text)) return "app";   // ideas for Overblik itself: their own list
   const score={praktisk:0,hus:0,fremtid:0}, seen={praktisk:{},hus:{},fremtid:{}}, n={praktisk:0,hus:0,fremtid:0};
   items.forEach(i=>{ if(!seen[i.block]) return; n[i.block]++; new Set(words(i.text)).forEach(x=>{ seen[i.block][x]=(seen[i.block][x]||0)+1; }); });
   w.forEach(x=>{ BLOCKS.forEach(b=>{ if(seen[b][x]) score[b]+=seen[b][x]/(n[b]+1)*3;   // his own filing counts most
     if(SEED[b] && SEED[b].split(" ").some(k=>x===k||(k.length>=5&&x.startsWith(k)))) score[b]+=1; }); });
   const best=BLOCKS.reduce((a,b)=>score[b]>score[a]?b:a,"praktisk");
   return score[best]>score.praktisk ? best : "praktisk";
+}
+// App feedback (10 Dec): all three "ideas" captured from 17 Nov to 10 Dec were feedback on the app, filed under Idé. Besides the
+// words app, feature and improvement, a sentence that reports or asks ("I tried to", "I would like to be able to", "should",
+// "keeps", "can't") about a part of the app (tab, button, field, push, log, event, calendar, sync) is guessed as an App idea.
+function looksLikeApp(text){
+  const t=String(text||"").replace(/[’]/g,"'");
+  if(/\b(app|appen|feature|features|improvement|overblik|bug)\b/i.test(t)) return true;
+  return /\b(i tried|tried to|i want to be able|i need to be able|i would like to|i would like the|i'd like to|we need to|need to show|should be able|should be|should show|shouldn't|should just|it didn't|didn't look|doesn't|isn't|keeps|can't|cannot|no option|no way to|if i log)\b/i.test(t)
+    && /\b(tab|tabs|button|push|field|screen|page|today|tomorrow|log|logged|logging|event|events|calendar|sync|synced|click|clicked|tap|tapped|deselect|plan|block|blocks|overview|week overview|courts|recurring|capture|packing list|schedule)\b/i.test(t);
 }
 let chipByHand=false;
 // Backlog folded by default, remembered per device. Tapping an item's text edits it (words and block); the box marks it done.
@@ -1813,7 +2006,7 @@ document.getElementById("a-toggle").addEventListener("click",()=>{ appsOpen=!app
 document.querySelector(".wrap").addEventListener("click",e=>{
   const c=e.target.closest("button[data-evcancel]"); if(!c) return;
   const ev=events.items.find(x=>x.id===c.dataset.evcancel); if(!ev) return;
-  ev.cancelled=true; ev.updated=new Date().toISOString(); events.dirty=true; ls.set("overblik.events",events); renderEvents(); sync("event");
+  ev.cancelled=true; ev.updated=new Date().toISOString(); events.dirty=true; ls.set("overblik.events",events); if(prepFor&&prepFor.id===ev.id) prepFor=null; render(); sync("event");
 });
 document.getElementById("b-toggle").addEventListener("click",()=>{ backlogOpen=!backlogOpen; ls.set("overblik.backlogOpen",backlogOpen); render(); });
 document.querySelector(".wrap").addEventListener("click",e=>{ if(!e.target.closest("#i-stale")) return;   // open the backlog at the first stale item
@@ -1844,6 +2037,15 @@ document.querySelector(".wrap").addEventListener("click",e=>{
 });
 const showBlock = b => { block=b; document.querySelectorAll(".capture .chip").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.block===b))); renderEvents(); };
 document.getElementById("cap").addEventListener("input",e=>{ if(!chipByHand){ const ev=parseEvent(e.target.value); showBlock(ev&&ev.dated?"event":guessBlock(e.target.value)); } renderEvents(); });
+Object.entries(EV_FIELDS).forEach(([k,id])=>document.getElementById(id).addEventListener("input",e=>{ evHand[k]=e.target.value||""; renderEvents(); }));
+const capDone = () => { const inp=document.getElementById("cap"); inp.value=""; evHand={}; document.getElementById("ev-cal").value="Transport"; chipByHand=false; showBlock("praktisk"); render(); inp.focus(); };
+document.querySelector(".wrap").addEventListener("click",ev=>{   // + Prep: what he adds next is a to-do for that event, due the day before
+  if(ev.target.closest("#prep-done")){ prepFor=null; renderEvents(); return; }
+  const b=ev.target.closest("button[data-prep]"); if(!b) return; const e=events.items.find(x=>x.id===b.dataset.prep); if(!e) return;
+  prepFor={ id:e.id, title:e.title, date:e.date, until:new Date(now().getTime()+10*60000).toISOString() };
+  if(block==="event"||block==="idea"||block==="app"){ chipByHand=false; showBlock("praktisk"); }
+  window.scrollTo(0,0); renderEvents(); document.getElementById("cap").focus();
+});
 // Wishes of 26 and 28 Nov: on the iPhone the page jumped while he typed, first to the bottom, then (after a fix that scrolled
 // the box back into view on every keyboard resize and keystroke, and so fought iOS's own scrolling) up and down. The app
 // no longer scrolls by itself while he types; render() keeps the page from getting shorter and keeps the scroll position
@@ -1853,17 +2055,19 @@ document.getElementById("cap-form").addEventListener("submit",e=>{
   e.preventDefault(); const inp=document.getElementById("cap"); const text=inp.value.trim(); if(!text) return;
   const ts=new Date().toISOString();
   if(block==="event"){
-    const ev=parseEvent(text); if(!ev){ renderEvents(); return; }   // the hint says what is missing; the text stays
-    const cal=document.getElementById("ev-cal"), ts2=new Date().toISOString();
-    if(cal.value==="OOO"){ ooo.items.push({ id:uid(), date:ev.date, start:ev.start, end:ev.end, why:ev.title||null, created:ts2, updated:ts2 }); ooo.dirty=true; ls.set("overblik.ooo",ooo);
-      inp.value=""; cal.value="Transport"; chipByHand=false; showBlock("praktisk"); render(); inp.focus(); sync("ooo"); return; }
-    events.items.push({ id:uid(), title:ev.title, calendar:cal.value, date:ev.date, start:ev.start, end:ev.end, created:ts2, updated:ts2 }); events.dirty=true; ls.set("overblik.events",events); finishConvert();
-    inp.value=""; cal.value="Transport"; chipByHand=false; showBlock("praktisk"); render(); inp.focus(); sync("event"); return;
+    const v=evParts(), miss=evMissing(v);
+    if(miss){ renderEvents(); const f=EV_FIELDS[miss[0]]; if(f) document.getElementById(f).focus(); return; }   // the line says what is missing; the text stays
+    const cal=document.getElementById("ev-cal");
+    if(cal.value==="OOO"){ ooo.items.push({ id:uid(), date:v.date, start:v.start, end:v.end, why:v.title||null, created:ts, updated:ts }); ooo.dirty=true; ls.set("overblik.ooo",ooo);
+      capDone(); sync("ooo"); return; }
+    events.items.push({ id:uid(), title:v.title, calendar:cal.value, date:v.date, start:v.start, end:v.end, created:ts, updated:ts }); events.dirty=true; ls.set("overblik.events",events); finishConvert();
+    capDone(); sync("event"); return;
   }
   if(block==="idea"){ tbAddIdea(text, "Captured in Overblik"); inp.value=""; chipByHand=false; showBlock("praktisk"); render(); inp.focus(); tbSync(); return; }
-  const every=parseRepeat(text);
-  const by=BLOCKS.includes(block)&&!every?parseBy(text, ymd(now())):null;
-  items.push({ id:uid(), text, block, created:ymd(now()), updated:ts, done:null, ...(by?{by}:{}), ...(every?{ repeat:every.repeat, ...(every.on?{on:every.on}:{}), due:firstOn(ymd(now()),every.on) }:{}) }); meta.dirty=true; saveLocal(); inp.value=""; render();
+  const every=parseRepeat(text), pf=prepFor&&BLOCKS.includes(block)&&now()<=new Date(prepFor.until)?prepFor:null;
+  const by=BLOCKS.includes(block)&&!every?(parseBy(text, ymd(now()))||(pf?prepBy(pf.date):null)):null;
+  items.push({ id:uid(), text, block, created:ymd(now()), updated:ts, done:null, ...(by?{by}:{}), ...(pf?{ prep:{ id:pf.id, title:pf.title, date:pf.date } }:{}), ...(every?{ repeat:every.repeat, ...(every.on?{on:every.on}:{}), due:firstOn(ymd(now()),every.on) }:{}) }); meta.dirty=true; saveLocal(); inp.value=""; render();
+  if(pf) prepFor.until=new Date(now().getTime()+10*60000).toISOString();
   chipByHand=false; showBlock("praktisk"); inp.focus();
   sync("add");
 });
@@ -2122,15 +2326,9 @@ document.querySelector(".wrap").addEventListener("click",ev=>{
 window.addEventListener("online",()=>sync("online"));
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden) sync("resume"); });
 document.getElementById("tabs").addEventListener("scroll",e=>e.currentTarget.classList.toggle("at-end", e.currentTarget.scrollLeft+e.currentTarget.clientWidth>=e.currentTarget.scrollWidth-2),{passive:true});
-document.querySelector(".wrap").addEventListener("click",ev=>{ if(ev.target.closest("#hrs-t")){ hoursOpen=!hoursOpen; render(); } });
 document.querySelector(".wrap").addEventListener("submit",ev=>{ const f=ev.target.closest("#eod-f"); if(!f) return; ev.preventDefault();
   const inp=document.getElementById("eod"), text=inp.value.trim(); if(!text) return;
   tb.journal.push({ createdAt:isoNow(), text, where:"End of day" }); tbSave(); inp.value=""; inp.blur(); render(); tbSync(); });
-document.querySelector(".wrap").addEventListener("click",ev=>{ const b=ev.target.closest("button[data-unrec],button[data-unrecdec]"); if(!b) return;
-  const date=ymd(now()), d=logBook.days[date]=logBook.days[date]||{}, cur={...((d[UNREC]||{}).hours||{})};
-  if(b.dataset.unrecdec){ const g=b.dataset.unrecdec, v=(cur[g]||0)-0.5; if(v>0) cur[g]=v; else delete cur[g]; }
-  else if(!b.dataset.unrec) Object.keys(cur).forEach(k=>delete cur[k]); else cur[b.dataset.unrec]=(cur[b.dataset.unrec]||0)+0.5;
-  d[UNREC]={ name:"Not in the calendar", hours:cur, at:new Date().toISOString() }; logBook.dirty=true; ls.set(LS.log,logBook); render(); sync("log"); });
 document.querySelector(".wrap").addEventListener("click",ev=>{ if(ev.target.closest("#tg-open")){ targetsOpen=true; render(); } });
 document.querySelector(".wrap").addEventListener("change",ev=>{ const i=ev.target.closest("input[data-tg]"); if(!i) return;
   const v=parseFloat(i.value); if(isNaN(v)||v<=0) delete targets.targets[i.dataset.tg]; else targets.targets[i.dataset.tg]=Math.round(v*2)/2;

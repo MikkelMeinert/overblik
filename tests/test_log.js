@@ -69,7 +69,7 @@ const INBOX = { version: 1, items: [
   });
   await check('a skipped block asks why, in one tap', async () => {
     const why = await page.$$eval('#tl [data-why$="06:00|Wake"]', bs => bs.map(b => b.textContent));
-    assert.deepStrictEqual(why, ['Forgot', 'Tired', 'Other plans']);
+    assert.deepStrictEqual(why, ['Forgot', 'Tired', 'Ill', 'Other plans']);
   });
   await page.click('#tl [data-why$="06:00|Wake"][data-w="tired"]'); await settle();
   await check('the reason is saved and only it stays visible', async () => {
@@ -121,7 +121,7 @@ const INBOX = { version: 1, items: [
   });
   await page.click('#tl [data-log$="18:00|Praktisk"][data-st="skipped"]'); await settle();
   await check('a skipped agenda block asks why too', async () => {
-    assert.deepStrictEqual(await page.$$eval('#tl [data-why$="18:00|Praktisk"]', bs => bs.map(b => b.textContent)), ['Forgot', 'Tired', 'Other plans']);
+    assert.deepStrictEqual(await page.$$eval('#tl [data-why$="18:00|Praktisk"]', bs => bs.map(b => b.textContent)), ['Forgot', 'Tired', 'Ill', 'Other plans']);
     await page.click('#tl [data-why$="18:00|Praktisk"][data-w="plans"]'); await settle();
     assert.strictEqual(log()['18:00|Praktisk'].status, 'skipped'); assert.strictEqual(log()['18:00|Praktisk'].why, 'plans');
   });
