@@ -93,30 +93,31 @@ const STATE = { version: 1, appVersion: '1.1.1', stones: [], quarry: [], setting
   const shot = async name => { if (process.env.SHOT_DIR) await page.screenshot({ path: path.join(process.env.SHOT_DIR, name), fullPage: true }); };
 
   // ---------- Sunday evening: the sweep on the Week page (the review push opens #week)
-  await check('on Sunday evening the Week page starts with the sweep: the five oldest open to-dos, for next week', async () => {
+  await check('on Sunday evening the Week page starts with the sweep: the five oldest open to-dos, for next week (since R5 step 2 of Plan the week)', async () => {
     await page.click('#tabs [data-tab="week"]');
-    assert.ok(!(await page.$eval('#sw-sec', e => e.hidden)));
-    assert.deepStrictEqual(await page.$$eval('#sw .sw-t', els => els.map(e => e.firstChild.textContent)), ['Fix the bike light', 'Sort the receipts', 'Return the drill', 'Old maybe thing', 'Clean the oven']);
+    assert.ok(!(await page.$eval('#pw-sec', e => e.hidden)) && await page.$eval('#sw-sec', e => e.hidden), 'inside Plan the week, not on its own');
+    assert.deepStrictEqual(await page.$$eval('#pw-sw .sw-t', els => els.map(e => e.firstChild.textContent)), ['Fix the bike light', 'Sort the receipts', 'Return the drill', 'Old maybe thing', 'Clean the oven']);
     assert.strictEqual(await page.textContent('#sw-count'), '3 of 5 for next week');
-    assert.strictEqual(await page.textContent('#sw li:first-child [data-v="week"]'), 'Next week');
+    assert.strictEqual(await page.textContent('#pw-sw li:first-child [data-v="week"]'), 'Next week');
   });
   await check('Next week, In 4 weeks, Drop and Keep in one tap each; five open for a week at most; a second tap takes it back', async () => {
-    const tap = (id, v) => page.click(`#sw [data-sweep="${id}"][data-v="${v}"]`);
+    const tap = (id, v) => page.click(`#pw-sw [data-sweep="${id}"][data-v="${v}"]`);
     await tap('o1', 'week'); await idle(); await tap('o2', 'week'); await idle();
     assert.strictEqual(item('o1').week, '2026-W03'); assert.strictEqual(await page.textContent('#sw-count'), '5 of 5 for next week');
-    assert.ok(await page.$eval('#sw [data-sweep="o3"][data-v="week"]', b => b.disabled), 'the sixth is refused');
+    assert.ok(await page.$eval('#pw-sw [data-sweep="o3"][data-v="week"]', b => b.disabled), 'the sixth is refused');
     await tap('o3', 'later'); await idle(); await tap('o4', 'drop'); await idle(); await tap('o5', 'keep'); await idle();
     assert.deepStrictEqual([item('o3').due, item('o3').later, !!item('o4').done, item('o4').dropped, item('o5').swept], ['2026-02-08', true, true, true, '2026-01-11']);
     await tap('o2', 'week'); await idle();
     assert.strictEqual(item('o2').week, undefined, 'taken back');
-    assert.ok(!(await page.$eval('#sw [data-sweep="o3"][data-v="week"]', b => b.disabled)), 'room again');
+    assert.ok(!(await page.$eval('#pw-sw [data-sweep="o3"][data-v="week"]', b => b.disabled)), 'room again');
     await tap('o2', 'week'); await idle();
-    assert.deepStrictEqual(await page.$$eval('#sw [aria-pressed="true"]', els => els.map(e => e.dataset.sweep + ':' + e.dataset.v)), ['o1:week', 'o2:week', 'o3:later', 'o4:drop', 'o5:keep']);
+    assert.deepStrictEqual(await page.$$eval('#pw-sw [aria-pressed="true"]', els => els.map(e => e.dataset.sweep + ':' + e.dataset.v)), ['o1:week', 'o2:week', 'o3:later', 'o4:drop', 'o5:keep']);
   });
   await shot('dec10b-sweep.png');
-  await check('Done closes the sweep for that week', async () => {
-    await page.click('#sw-done'); await page.waitForTimeout(100);
-    assert.ok(await page.$eval('#sw-sec', e => e.hidden));
+  await check('Done closes the sweep for that week (the step\'s Done since R5)', async () => {
+    await page.click('[data-pw="sweep"][data-v="done"]'); await page.waitForTimeout(100);
+    assert.ok(await page.$eval('#sw-sec', e => e.hidden) && !(await page.$('#pw-sw')), 'folded');
+    assert.strictEqual(await page.evaluate(() => localStorage.getItem('overblik.swept')), '"2026-W03"');
   });
 
   // ---------- Monday morning

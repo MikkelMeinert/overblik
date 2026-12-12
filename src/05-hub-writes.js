@@ -21,7 +21,7 @@ function mergeLog(local, remote){   // per day and row, the newest `at` wins; a 
 const logKey = e => e.start+"|"+e.name;
 function setLog(date, e, patch){
   const d=logBook.days[date]=logBook.days[date]||{}, cur=d[logKey(e)]||{};
-  d[logKey(e)]={ ...cur, name:e.name, start:e.start, end:e.end, kind:e.kind, ...patch, at:new Date().toISOString() };
+  d[logKey(e)]={ ...cur, name:e.name, start:e.start, end:e.end, kind:e.kind, ...(e.theme?{ theme:e.theme }:{}), ...patch, at:new Date().toISOString() };   // theme: a booked session (R5)
   logBook.dirty=true; ls.set(LS.log,logBook);
 }
 const maxItems = () => (template && template.planning && template.planning.max_items) || Infinity;   // three things a block (30 Nov), the planner's rule too

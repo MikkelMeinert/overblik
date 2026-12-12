@@ -172,7 +172,7 @@ document.addEventListener("focusout",()=>setTimeout(()=>{ if(!typing()) document
 function renderNow(){
   const a=document.activeElement; if(a&&a.matches&&a.matches("input.ln, input.tg, input.pka, input.eod, input.wf, #s-from, #s-to, #e-text, #e-by, #tb-j-text, #tb-j-where, #tb-b-title, #tb-b-author")){ renderHeld=true; return; }
   if(logPractice() && !syncing) setTimeout(()=>sync("log"),0);
-  const n=now(); closeStaleSession(n); const day = withTraining(todayCard || templateDay(n) || { week:null, events:[], info:[] }, ymd(n));
+  const n=now(); closeStaleSession(n); const day = withBookings(withTraining(todayCard || templateDay(n) || { week:null, events:[], info:[] }, ymd(n)), ymd(n));   // R5: a session booked today is a row at once
   document.getElementById("h-date").textContent = n.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});
   const wk = day.week || weekLetter(n), wkNote = wk && template && template.week_notes && template.week_notes[wk];
   document.getElementById("h-sub").textContent = `Week ${isoWeek(n)}` + (wk ? ` · ${wk} week` : "") + (wkNote ? ` · ${wkNote}` : "");
@@ -267,7 +267,7 @@ function renderNow(){
   document.getElementById("a-count").textContent=`${items.filter(i=>i.block==="app"&&!i.done).length} open`;
 
   renderBeach(n);
-  renderEvents(); renderComingUp(); renderYday(n); renderThisWeek(n); renderAhead(n); renderSweep(n); renderNotes(); syncCap();
+  renderEvents(); renderComingUp(); renderYday(n); renderThisWeek(n); renderAhead(n); renderPlanWeek(n); renderSweep(n); renderNotes(); syncCap();
   renderDays(n); renderTb(n); renderWrite(n);
   renderWeek(); renderThemeWeek(); renderGroups(); renderUnrec(day, n);
   renderPacking();
@@ -369,7 +369,7 @@ function timeline(tl, day, date, nowMin){
       li.innerHTML=`<span class="t">${esc(gap.start)}<br>${esc(gap.end)}</span><span class="bar"></span><div class="body split"><div><div class="name">${esc(gap.text)}</div><div class="meta">free at home · a quick one, ${gap.minutes} m, if you feel like it</div></div><button class="pick" type="button" data-id="${esc(it.id)}" aria-pressed="${!!it.done}">${it.done?"Done":"Do it"}</button></div>`;
       tl.appendChild(li); return; }
     const li=document.createElement("li"); const s=toMin(e.start), en=toMin(e.end), key=date+"|"+e.name, picked=choices.options[key]==="yes";
-    const colour = e.kind==="block" ? (BLOCKS.includes(e.block)?e.block:"praktisk") : e.kind==="sport"||e.kind==="body" ? "body" : e.kind==="work" ? "work" : "quiet";
+    const colour = e.kind==="block" ? (BLOCKS.includes(e.block)?e.block:e.theme==="fremtid"?"fremtid":"praktisk") : e.kind==="sport"||e.kind==="body" ? "body" : e.kind==="work" ? "work" : "quiet";
     li.className=[e.kind==="work"?"work":"", opt&&!picked?"opt":"", nowMin==null?"":en<=nowMin?"past":(s<=nowMin&&nowMin<en?"now":"")].filter(Boolean).join(" ");
     li.style.setProperty("--c",`var(--${opt?"body":colour})`);
     if(e.kind!=="work" && !opt) planned+=en-s;
@@ -380,6 +380,7 @@ function timeline(tl, day, date, nowMin){
     let log = (nowMin!=null && !opt && s<=nowMin) ? logHTML(date,e) : "";
     if(nowMin!=null && !opt && /^tankebænken/i.test(e.name)) log = `<div class="lg">${["journal","read","ideas"].map(t=>`<button type="button" data-tbgo="${t}">${t==="journal"?"Journal":t==="read"?"Read":"Work an idea"}</button>`).join("")}</div>` + log;   // a block can be logged once it has started
     else if(nowMin!=null && !opt && /^læsning/i.test(e.name)) log = `<div class="lg"><button type="button" data-tbgo="read">Log reading</button></div>` + log;   // the evening reading of 29 Nov: one way in to the reading log
+    if(e.theme) log = bookedRowHTML(e, date, nowMin) + log;   // a booked session (R5): Start when its time comes
     if(!opt) log += moveHTML(day, date, e, nowMin);
     li.innerHTML=`<span class="t">${esc(e.start)}<br>${esc(e.end)}</span><span class="bar"></span><div class="body${btn?" split":""}"><div><div class="name">${esc(e.name)}${e.session?` <span class="mono" style="font-weight:400;color:var(--fg-2)">${esc(sessionRest(e))}</span>`:""}</div><div class="meta">${esc(meta)}</div>${log}</div>${btn}</div>`;
     tl.appendChild(li);
@@ -422,7 +423,8 @@ function renderTomorrow(n){
   timeline(document.getElementById("tm-tl"), c, c.date, null);
   const away=c.away||[];
   document.getElementById("tm-sum").textContent = away.length ? `leave ${away[0].from}` : "nowhere to be";
-  document.getElementById("tm-fyi").innerHTML = (c.info&&c.info.length)?`<b>FYI</b> ${c.info.map(esc).join(" · ")}`:"";
+  document.getElementById("tm-fyi").innerHTML = (c.info&&c.info.length?`<b>FYI</b> ${c.info.map(esc).join(" · ")}`:"")
+    + (c.week_line?`<div class="wkl"><b>The week</b> ${esc(c.week_line)}</div>`:"");   // Friday evening's plan (R5)
   const props=c.proposals||[], movedNames=props.filter(p=>p.action==="moved").map(p=>p.what);
   const notes=[];
   if(away.length) notes.push(`<li><b>Away</b> ${away.map(a=>`${esc(a.from)} to ${esc(a.to)} (${a.for.map(esc).join(", ")})`).join(", home, ")}</li>`);

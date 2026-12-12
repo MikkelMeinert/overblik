@@ -71,20 +71,22 @@ const weekItems = wk => items.filter(i=>i.week===wk&&BLOCKS.includes(i.block)&&!
 function sweepDue(n){ const d=n.getDay(), h=n.getHours(); return (d===0&&h>=12)||(d===1&&h<12); }
 let sweepShown=[];   // the five shown in this sweep, so a choice stays on screen
 function renderSweep(n){
-  const sec=document.getElementById("sw-sec"), el=document.getElementById("sw"), wk=sweepWeek(), done=ls.get("overblik.swept",null)===wk;
-  if(!(sweepOpen || (sweepDue(n)&&!done))){ sec.hidden=true; sweepShown=[]; return; }
+  // R5: from Sunday noon to Monday noon the sweep is step 2 of Plan the week (#pw-sw) and this section stays hidden
+  const flow=document.getElementById("pw-sw"), sec=document.getElementById("sw-sec"), el=flow||document.getElementById("sw"), wk=sweepWeek(), done=ls.get("overblik.swept",null)===wk;
+  if(pwDue(n)) sec.hidden=true;
+  if(!flow && (pwDue(n) || !(sweepOpen || (sweepDue(n)&&!done)))){ sec.hidden=true; if(!pwDue(n)) sweepShown=[]; return; }
   if(!sweepShown.length) sweepShown=sweepCandidates().slice(0,SWEEP_N).map(i=>i.id);
   const list=sweepShown.map(id=>items.find(i=>i.id===id)).filter(Boolean), picked=weekItems(wk).filter(i=>!i.done).length;
-  sec.hidden=false; document.getElementById("sw-count").textContent=`${picked} of ${WEEK_MAX} for ${wk===isoWeekKey(n)?"this week":"next week"}`;
+  if(!flow) sec.hidden=false; document.getElementById("sw-count").textContent=`${picked} of ${WEEK_MAX} for ${wk===isoWeekKey(n)?"this week":"next week"}`;
   const state=i=>i.dropped?"drop":i.later&&i.due>ymd(n)?"later":i.week===wk?"week":i.swept===ymd(n)?"keep":"";
   el.innerHTML = list.length ? `<ul>${list.map(i=>{ const st=state(i), full=picked>=WEEK_MAX&&st!=="week";
       const b=(v,l)=>`<button class="pick" type="button" data-sweep="${esc(i.id)}" data-v="${v}" aria-pressed="${st===v}"${v==="week"&&full?" disabled":""}>${l}</button>`;
       return `<li><div class="sw-t">${esc(i.text.replace(/\s*\(\d+\s*m\)/i,""))}<small>${esc(String(daysSince(i.created.slice(0,10))))} days · ${esc(i.block)}</small></div><div class="acts">${b("week",wk===isoWeekKey(n)?"This week":"Next week")}${b("later","In 4 weeks")}${b("drop","Drop")}${b("keep","Keep")}</div></li>`; }).join("")}</ul>`
-      + `<div class="meta">The oldest open to-dos. What you pick shows on Today and goes first in the blocks. <button type="button" class="link" id="sw-done">Done</button></div>`
-    : `<div class="done">Nothing old to sweep. <button type="button" class="link" id="sw-done">Close</button></div>`;
+      + `<div class="meta">The oldest open to-dos. What you pick shows on Today and goes first in the blocks.${flow?"":` <button type="button" class="link" id="sw-done">Done</button>`}</div>`
+    : `<div class="done">Nothing old to sweep.${flow?"":` <button type="button" class="link" id="sw-done">Close</button>`}</div>`;
 }
 document.querySelector(".wrap").addEventListener("click",ev=>{
-  if(ev.target.closest("#i-sweep")){ sweepOpen=true; sweepShown=[]; showPage("week"); return; }
+  if(ev.target.closest("#i-sweep")){ sweepOpen=true; sweepShown=[]; showPage("week"); if(pwDue(now())){ pwOpenStep="sweep"; render(); } if(pwDue(now())) setTimeout(()=>{ const s=document.getElementById("pw-sw"); if(s) s.scrollIntoView({block:"center"}); },0); return; }
   if(ev.target.closest("#sw-done")){ sweepOpen=false; ls.set("overblik.swept",sweepWeek()); sweepShown=[]; render(); return; }
   const b=ev.target.closest("button[data-sweep]"); if(!b) return; const it=items.find(i=>i.id===b.dataset.sweep); if(!it) return;
   const v=b.dataset.v, ts=new Date().toISOString(), today=ymd(now()), wk=sweepWeek();
@@ -120,13 +122,14 @@ function renderAhead(n){
   const label=d=>d===today?"Today":d===addDays(today,1)?"Tomorrow":evLabel({date:d});
   el.innerHTML=days.map(d=>{
     const rows=(d.events||[]).filter(e=>!isRoutine(e));
-    const known=new Set(rows.map(e=>e.name)), pend=(events.items||[]).filter(e=>!e.cancelled&&e.date===d.date&&!known.has(e.title)).map(e=>({ start:e.start, end:e.end, name:e.title, kind:"quiet" }));
-    const all=rows.concat(pend).sort((x,y)=>x.start.localeCompare(y.start));
+    const known=new Set(rows.map(e=>e.name)), pend=(events.items||[]).filter(e=>!e.theme&&!e.cancelled&&e.date===d.date&&!known.has(e.title)).map(e=>({ start:e.start, end:e.end, name:e.title, kind:"quiet" }));
+    const all=rows.filter(e=>!e.theme).concat(pend).sort((x,y)=>x.start.localeCompare(y.start));
     const due=items.filter(i=>!i.done&&BLOCKS.includes(i.block)&&byOf(i)===d.date), free=(d.windows||[])[0];
     const line=(lab,txt)=>txt?`<div class="wa-l"><b>${lab}</b> ${txt}</div>`:"";
     return `<li class="${d.heavy?"heavy":""}"><div class="wa-h"><b>${esc(label(d.date))}</b>${d.heavy?'<span class="mono">heavy day</span>':""}</div>`
       + `<div class="wa-ev">${all.length?all.map(e=>`<span class="mono t">${esc(e.start)}</span> ${esc(e.name)}${e.kind==="work"&&e.end?` <span class="mono">to ${esc(e.end)}</span>`:""}`).join(" · "):"Nothing in the calendar"}</div>`
       + line("Free at home", (d.windows||[]).map(w=>`${esc(w.start)} to ${esc(w.end)}`).join(", "))
+      + bookedHTML(d.date) + ((d.windows||[]).filter(w=>HHMM.test(w.start||"")&&HHMM.test(w.end||"")).map(w=>bookHTML(d.date,w)).join("").replace(/^(.+)$/s,'<div class="bk-acts">$1</div>'))   // R5
       + line("Option", (d.options||[]).map(o=>`${esc(o.name)} ${esc(o.start)}`).join(", "))
       + line("Due", due.map(i=>esc(i.text.replace(/\s*\(\d+\s*m\)/i,""))).join("; "))
       + line("Conflict", (d.conflicts||[]).length?shortConflicts(d.conflicts).map(esc).join("; "):"")
@@ -155,7 +158,7 @@ function countUse(kind, name){ const d=ymd(now()), u=usage.days[d]=usage.days[d]
 const TAPS=[["#t-yday [data-log], #t-yday [data-curead]","catchup"],["[data-log]","log"],["[data-why]","why"],["[data-mv], [data-mvto]","move"],["[data-mvdrop]","drop"],["[data-sstart]","session"],
   ["[data-opt]","option"],["[data-acc], #acc-all","accept"],["[data-tri]","triage"],["[data-prep]","prep"],["#what-open","what"],["#off-skip","offskip"],["[data-tbgo]","tankebaenken"],
   ["[data-id]","tick"],["[data-pack]","pack"],["[data-sweep]","sweep"],["[data-ooo]","ooo"],["[data-evcancel]","evcancel"],["[data-tbtoapp]","toapp"],["#tb-r-log","reading"],
-  ["[data-whyday]","notes"],["[data-pkdaily]","packdaily"],["[data-edit]","edit"],[".capture .chip","chip"],["#cap-kind","kind"],["[data-note]","note"],["[data-unfile]","unfile"],["#tabs [data-tab]",null]];
+  ["[data-whyday]","notes"],["[data-book]","book"],["[data-unbook]","unbook"],["[data-pw], [data-pwno], [data-pwopen]","planweek"],["[data-pkdaily]","packdaily"],["[data-edit]","edit"],[".capture .chip","chip"],["#cap-kind","kind"],["[data-note]","note"],["[data-unfile]","unfile"],["#tabs [data-tab]",null]];
 document.addEventListener("click",ev=>{ for(const [sel,name] of TAPS){ if(ev.target.closest(sel)){ if(name) countUse("tap",name); return; } } },true);
 document.addEventListener("submit",ev=>{ if(ev.target.closest("#cap-form")) countUse("tap","capture"); else if(ev.target.closest("#eod-f")) countUse("tap","eod"); },true);
 async function syncUsage(){

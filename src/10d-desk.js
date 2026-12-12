@@ -159,7 +159,7 @@ function searchDocs(){
   tbReadings().forEach(r=>{ const b=books.find(x=>x.id===r.bookId)||{}; const t=b.kind==="news"?"The paper":(b.title||"a book");
     out.push({ kind:"reading", id:r.id, text:t+(r.note?" · "+r.note:""), extra:b.author||"", date:r.date, meta:shortDate(r.date)+" · "+minLabel(+r.minutes||0) }); });
   books.filter(b=>b.kind!=="news").forEach(b=>out.push({ kind:"book", id:b.id, text:b.title, extra:b.author||"", date:"", meta:[b.author, {shelf:"on the shelf",reading:"reading now",done:"read"}[b.status]].filter(Boolean).join(" · ") }));
-  (events.items||[]).filter(e=>!e.cancelled&&e.date).forEach(e=>out.push({ kind:"event", id:e.id, text:e.title, date:e.date, meta:shortDate(e.date)+" "+(e.start||"") }));
+  (events.items||[]).filter(e=>!e.cancelled&&!e.theme&&e.date).forEach(e=>out.push({ kind:"event", id:e.id, text:e.title, date:e.date, meta:shortDate(e.date)+" "+(e.start||"") }));
   // day records: what the record says beyond the to-dos and events above (rows, notes, why, training, sport, sessions)
   const dates=new Set(); Object.values(daysFiles).forEach(f=>Object.keys((f&&f.days)||{}).forEach(d=>dates.add(d)));
   for(let k=0;k<=3;k++) dates.add(addDays(today,-k));

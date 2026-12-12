@@ -152,7 +152,7 @@ async function sync(reason){
     try{ await readArchive(); }catch(e){ console.warn(e); }
     await syncFile(HUB_FILES.inbox, reason);   // the inbox first: if it cannot be read or written, the sync failed
     try{ await archiveOld(); }catch(e){ console.warn(e); }   // an archive that could not be written leaves the inbox as it was
-    for(const k of ["choices","accepts","ooo","events","packing","packTicks","targets","log","sessions"]){
+    for(const k of ["choices","accepts","ooo","events","packing","packTicks","targets","log","sessions","weekPlan"]){
       try{ await syncFile(HUB_FILES[k]); }catch(e){ console.warn(e); }   // a change that could not be written stays queued; the inbox sync still counts
     }
     try{ await syncUsage(); }catch(e){ console.warn(e); }

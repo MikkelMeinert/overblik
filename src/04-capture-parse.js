@@ -117,14 +117,15 @@ function renderEvents(){
   if(prepFor && now()>new Date(prepFor.until)) prepFor=null;
   bar.hidden=!prepFor;
   if(prepFor) bar.innerHTML=`<span><b>Prep for ${esc(prepFor.title)}</b> · ${esc(evLabel(prepFor))}: what you add now is due ${esc(evLabel({date:prepBy(prepFor.date)}))}</span><button type="button" id="prep-done">Done</button>`;
-  const sent=(events.items||[]).filter(e=>justSent(e,writerAt)).map(e=>({ key:e.date+e.start, html:`<li><span>Sent: ${esc(evLabel(e))} ${esc(e.start)} to ${esc(e.end)} ${esc(e.title)} · ${esc(e.calendar)}, in your calendar by ${esc(clock(writerAt(e.created).toISOString()))}</span><span class="acts"><button type="button" class="link" data-prep="${esc(e.id)}">+ Prep</button><button type="button" class="link" data-evcancel="${esc(e.id)}">Cancel</button></span></li>` }))
+  const sent=(events.items||[]).filter(e=>!e.theme&&justSent(e,writerAt)).map(e=>({ key:e.date+e.start, html:`<li><span>Sent: ${esc(evLabel(e))} ${esc(e.start)} to ${esc(e.end)} ${esc(e.title)} · ${esc(e.calendar)}, in your calendar by ${esc(clock(writerAt(e.created).toISOString()))}</span><span class="acts"><button type="button" class="link" data-prep="${esc(e.id)}">+ Prep</button><button type="button" class="link" data-evcancel="${esc(e.id)}">Cancel</button></span></li>` }))
     .concat((ooo.items||[]).filter(o=>justSent(o,workTaskAt)).map(o=>({ key:o.date+o.start, html:`<li><span>Sent: ${esc(evLabel(o))} ${esc(o.start)} to ${esc(o.end)} out of office · work calendar</span><span class="acts"><button type="button" class="link" data-ooocancel="${esc(o.id)}">Cancel</button></span></li>` })));
   document.getElementById("ev-list").innerHTML=sent.sort((x,y)=>x.key.localeCompare(y.key)).map(x=>x.html).join("");
 }
 // Coming up (To-dos page): the events he captured, from today on, with the to-dos he added to prepare for them.
 function comingUp(){
   const today=ymd(now());
-  const ev=(events.items||[]).filter(e=>!e.cancelled&&e.date>=today).map(e=>({ ...e, kind:"event" }))
+  const ev=(events.items||[]).filter(e=>!e.theme&&!e.cancelled&&e.date>=today)   // a booked session (R5) is not an event he captured
+.map(e=>({ ...e, kind:"event" }))
     .concat((ooo.items||[]).filter(o=>!o.cancelled&&o.date>=today).map(o=>({ ...o, title:"Out of office"+(o.why?` (${o.why})`:""), kind:"ooo" })));
   return ev.sort((x,y)=>(x.date+x.start).localeCompare(y.date+y.start));
 }
