@@ -88,7 +88,7 @@ document.getElementById("tb-b-add").addEventListener("click",()=>{
 document.querySelector(".wrap").addEventListener("change",ev=>{
   const sel=ev.target.closest("select[data-tbstatus]"); if(!sel) return;
   const b=tbList("books").find(x=>x.id===sel.dataset.tbstatus); if(!b) return;
-  tbPut("books",{ ...b, status:sel.value, updatedAt:isoNow() }); render(); tbSync();
+  tbPut("books",{ ...b, ...bookDates(b, sel.value), status:sel.value, updatedAt:isoNow() }); render(); tbSync();   // R6: started and finished
 });
 document.getElementById("tb-lib-q").addEventListener("input",()=>renderTb(now()));
 document.getElementById("tb-imp-go").addEventListener("click",async()=>{
@@ -100,7 +100,7 @@ document.getElementById("tb-imp-go").addEventListener("click",async()=>{
 });
 document.querySelector(".wrap").addEventListener("click",ev=>{
   const bk=ev.target.closest("button[data-tbbook]"); if(bk){ const b=tbList("books").find(x=>x.id===bk.dataset.tbbook); if(b){
-    const ch = bk.dataset.f==="kind" ? { kind: b.kind==="easy"?"thinking":"easy" } : { status: tbNext[b.status]||"shelf" };
+    const ch = bk.dataset.f==="kind" ? { kind: b.kind==="easy"?"thinking":"easy" } : { ...bookDates(b, tbNext[b.status]||"shelf"), status: tbNext[b.status]||"shelf" };
     tbPut("books",{ ...b, ...ch, updatedAt:isoNow() }); render(); tbSync(); } return; }
   const pr=ev.target.closest("button[data-tbpromote]"); if(pr){ const e=(tb.entries||[]).find(x=>x.id===pr.dataset.tbpromote); if(e){ tbAddIdea(e.text, "Journal · "+e.date, e.id); render(); tbSync(); } return; }
   const id=ev.target.closest("button[data-tbidea]"); if(id){ tbIdeaStatus(id.dataset.tbidea, id.dataset.st); render(); tbSync(); return; }

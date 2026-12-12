@@ -159,7 +159,7 @@ function renderWeek(){
     +(base.length?`Average of ${base.length} week${base.length===1?"":"s"}. `:"No ordinary week yet, so no average. ")+"From the calendar; overlaps are not netted out. Written each Sunday evening"+(weeklyFrom.startsWith("shadow/")?" (shadow run)":"")+".";
 }
 let renderHeld=false;   // a note being typed is not wiped by a re-render; the render waits until he leaves the field
-document.addEventListener("focusout",ev=>{ if(ev.target.matches&&ev.target.matches("input.ln, input.tg, input.pka, input.eod, input.wf, #s-from, #s-to, #e-text, #e-by, #tb-j-text, #tb-j-where, #tb-b-title, #tb-b-author")&&renderHeld){ renderHeld=false; setTimeout(render,0); } });
+document.addEventListener("focusout",ev=>{ if(ev.target.matches&&ev.target.matches("input.ln, input.tg, input.pka, input.eod, input.wf, #s-from, #s-to, #e-text, #e-by, #tb-j-text, #tb-j-where, #tb-b-title, #tb-b-author, input.one, #tb-out-text")&&renderHeld){ renderHeld=false; setTimeout(render,0); } });
 function typing(){ const a=document.activeElement; return !!(a&&a.matches&&a.matches('input:not([type]), input[type="text"], input[type="search"], textarea')); }
 function render(){
   // While he types (any text field has focus), a redraw from a sync or the minute timer must not move the page: the page
@@ -170,7 +170,7 @@ function render(){
 }
 document.addEventListener("focusout",()=>setTimeout(()=>{ if(!typing()) document.body.style.minHeight=""; },0));
 function renderNow(){
-  const a=document.activeElement; if(a&&a.matches&&a.matches("input.ln, input.tg, input.pka, input.eod, input.wf, #s-from, #s-to, #e-text, #e-by, #tb-j-text, #tb-j-where, #tb-b-title, #tb-b-author")){ renderHeld=true; return; }
+  const a=document.activeElement; if(a&&a.matches&&a.matches("input.ln, input.tg, input.pka, input.eod, input.wf, #s-from, #s-to, #e-text, #e-by, #tb-j-text, #tb-j-where, #tb-b-title, #tb-b-author, input.one, #tb-out-text")){ renderHeld=true; return; }
   if(logPractice() && !syncing) setTimeout(()=>sync("log"),0);
   const n=now(); closeStaleSession(n); const day = withBookings(withTraining(todayCard || templateDay(n) || { week:null, events:[], info:[] }, ymd(n)), ymd(n));   // R5: a session booked today is a row at once
   document.getElementById("h-date").textContent = n.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});
@@ -378,8 +378,8 @@ function timeline(tl, day, date, nowMin){
       : (e.pm && (nowMin==null || s>nowMin-30)) ? `<button class="pick" type="button" data-pm="${esc(date+"|"+e.start+"|"+e.name)}" aria-pressed="${pmOn}">${pmOn?"Moving to "+esc(e.pm.to.start):"Afternoon "+esc(e.pm.to.start)}</button>` : "";
     const meta = opt ? (picked ? "picked: the plan follows at the next planner run" : "option · blocks nothing until you pick it") : (e.source||"");
     let log = (nowMin!=null && !opt && s<=nowMin) ? logHTML(date,e) : "";
-    if(nowMin!=null && !opt && /^tankebænken/i.test(e.name)) log = `<div class="lg">${["journal","read","ideas"].map(t=>`<button type="button" data-tbgo="${t}">${t==="journal"?"Journal":t==="read"?"Read":"Work an idea"}</button>`).join("")}</div>` + log;   // a block can be logged once it has started
-    else if(nowMin!=null && !opt && /^læsning/i.test(e.name)) log = `<div class="lg"><button type="button" data-tbgo="read">Log reading</button></div>` + log;   // the evening reading of 29 Nov: one way in to the reading log
+    if(nowMin!=null && !opt && /^tankebænken/i.test(e.name)) log = mentorRowHTML() + `<div class="lg">${["journal","read","ideas"].map(t=>`<button type="button" data-tbgo="${t}">${t==="journal"?"Journal":t==="read"?"Read":"Work an idea"}</button>`).join("")}</div>` + log;   // a block can be logged once it has started
+    else if(nowMin!=null && !opt && /^læsning/i.test(e.name)) log = readRowHTML(date, e, s<=nowMin) + log;   // the evening reading of 29 Nov: one way in to the reading log
     if(e.theme) log = bookedRowHTML(e, date, nowMin) + log;   // a booked session (R5): Start when its time comes
     if(!opt) log += moveHTML(day, date, e, nowMin);
     li.innerHTML=`<span class="t">${esc(e.start)}<br>${esc(e.end)}</span><span class="bar"></span><div class="body${btn?" split":""}"><div><div class="name">${esc(e.name)}${e.session?` <span class="mono" style="font-weight:400;color:var(--fg-2)">${esc(sessionRest(e))}</span>`:""}</div><div class="meta">${esc(meta)}</div>${log}</div>${btn}</div>`;

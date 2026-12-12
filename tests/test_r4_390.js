@@ -1,5 +1,5 @@
 // R4 of the roadmap (12 Dec 2026), at 390 px: nothing changes under 900 px. The same made-up data is opened in the fixture
-// build (tests/fixtures/v36_index.html since R5, which changes the Week page on purpose; v35 before) and in this one; on every page the position, size and text of
+// build (tests/fixtures/v37_index.html since R6, which changes the Journal page and the Læsning and Tankebænken rows on purpose; v36 since R5, v35 before) and in this one; on every page the position, size and text of
 // every element with an id that is on screen must be the same. Then the parts R4 adds are checked to stay out of sight.
 // A later session that changes the phone layout on purpose replaces the fixture with the build it starts from and says so.
 // Run: node tests/test_r4_390.js   (exit code 0 = all passed)
@@ -8,7 +8,7 @@ const assert = require('assert');
 const path = require('path');
 const { mockRepos, CFG } = require('./_r4_data');
 const NEW = 'file://' + path.resolve(__dirname, '..', 'index.html');
-const OLD = 'file://' + path.resolve(__dirname, 'fixtures', 'v36_index.html');
+const OLD = 'file://' + path.resolve(__dirname, 'fixtures', 'v37_index.html');
 const PAGES = ['today', 'todos', 'tb', 'week'];
 
 async function open(browser, app, time){

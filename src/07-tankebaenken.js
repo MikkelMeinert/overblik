@@ -279,17 +279,18 @@ function renderTb(n){
   const last=tbLast&&logs.find(r=>r.id===tbId(tbLast)), done=document.getElementById("tb-r-done"), again=tbAgainKey&&logs.find(r=>r.id===tbAgainKey.id);
   done.className="tb-done"+(again?" warn":"");
   done.innerHTML = again ? `<b>Already logged</b><span>${esc(minLabel(+again.minutes))} of ${esc(title(again.bookId))} at ${esc(clock(again.updatedAt))}. Tap again to log another session.</span>`
-    : last ? `<b>Logged</b><span>${esc(minLabel(+last.minutes))} of ${esc(title(last.bookId))} ${last.at?esc(when(last).replace(/^Today /,"today from ").replace(/^Yesterday /,"yesterday from ")):"at "+esc(clock(last.updatedAt))} · ${waiting(last)?"waiting to sync":"saved"}</span><button type="button" data-tbrdel="${esc(last.id)}">Undo</button>` : "";
+    : last ? `<b>Logged</b><span>${esc(minLabel(+last.minutes))} of ${esc(title(last.bookId))} ${last.at?esc(when(last).replace(/^Today /,"today from ").replace(/^Yesterday /,"yesterday from ")):"at "+esc(clock(last.updatedAt))} · ${waiting(last)?"waiting to sync":"saved"}</span><button type="button" data-tbrdel="${esc(last.id)}">Undo</button>`
+      + oneThingHTML(last) : "";   // R6: one optional line from the reading, kept on the session
   document.getElementById("tb-r-log").textContent = (again?"Log again: ":"Log ")+minLabel(tbMinutes);
   document.getElementById("tb-r-list").innerHTML = logs.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(readAt(b)||"").localeCompare(String(readAt(a)||""))).slice(0,5).map(r=>
-    `<li><small>${esc(when(r))}${waiting(r)?" · waiting to sync":""}</small><span>${esc(title(r.bookId))}: ${esc(minLabel(+r.minutes))}</span><span class="acts"><button type="button" data-tbrdel="${esc(r.id)}" aria-label="Remove this session">Remove</button></span></li>`).join("");
+    `<li><small>${esc(when(r))}${waiting(r)?" · waiting to sync":""}</small><span><span data-tbpage="${esc(tbId(r.bookId))}">${esc(title(r.bookId))}</span>: ${esc(minLabel(+r.minutes))}${r.note?` · <i>${esc(r.note)}</i>`:""}</span><span class="acts"><button type="button" data-tbrdel="${esc(r.id)}" aria-label="Remove this session">Remove</button></span></li>`).join("");
   const nextSt={ shelf:"reading", reading:"done", done:"shelf" }, stName={ shelf:"on the shelf", reading:"reading", done:"read" };
   const bookActs=b=>`<span class="acts"><select data-tbstatus="${esc(b.id)}" aria-label="Status of ${esc(b.title)}">${["shelf","reading","done"].map(st=>`<option value="${st}"${b.status===st?" selected":""}>${stName[st]}</option>`).join("")}</select><button type="button" data-tbbook="${esc(b.id)}" data-f="kind">${b.kind==="easy"?"fiction":"thinking"}</button>${b.owned?"<small>owned</small>":""}</span>`;
-  const group=(h,list,open)=>list.length?`<details${open?" open":""}><summary class="tb-lib-h">${h} (${list.length})</summary><ul class="tb-list">${list.sort((a,b)=>a.title.localeCompare(b.title)).map(b=>`<li><span>${esc(b.title)}${b.author?` <small>${esc(b.author)}</small>`:""}</span>`
+  const group=(h,list,open)=>list.length?`<details${open?" open":""}><summary class="tb-lib-h">${h} (${list.length})</summary><ul class="tb-list">${list.sort((a,b)=>a.title.localeCompare(b.title)).map(b=>`<li><span><span data-tbpage="${esc(b.id)}">${esc(b.title)}</span>${b.author?` <small>${esc(b.author)}</small>`:""}</span>`
     + bookActs(b) + `</li>`).join("")}</ul></details>`:"";
   const q=normKey(document.getElementById("tb-lib-q").value);
   if(q){ const hits=books.filter(b=>normKey(b.title+" "+b.author).includes(q)).sort((a,b)=>a.title.localeCompare(b.title));
-    document.getElementById("tb-lib").innerHTML = hits.length ? `<ul class="tb-list">${hits.slice(0,40).map(b=>`<li><span>${esc(b.title)}${b.author?` <small>${esc(b.author)}</small>`:""}</span>${bookActs(b)}</li>`).join("")}</ul>` + (hits.length>40?`<div class="tb-note">${hits.length-40} more; type more of the title</div>`:"")
+    document.getElementById("tb-lib").innerHTML = hits.length ? `<ul class="tb-list">${hits.slice(0,40).map(b=>`<li><span><span data-tbpage="${esc(b.id)}">${esc(b.title)}</span>${b.author?` <small>${esc(b.author)}</small>`:""}</span>${bookActs(b)}</li>`).join("")}</ul>` + (hits.length>40?`<div class="tb-note">${hits.length-40} more; type more of the title</div>`:"")
       : `<div class="tb-note">Not in the library. Add it above.</div>`; }
   else document.getElementById("tb-lib").innerHTML = group("Reading now", books.filter(b=>b.status==="reading"), true) + group("On the shelf", books.filter(b=>b.status==="shelf")) + group("Read", books.filter(b=>b.status==="done"));
   tbNext = nextSt;
@@ -297,11 +298,14 @@ function renderTb(n){
   const order={ open:0, kept:1, worked:2 };
   document.getElementById("tb-i-list").innerHTML = ideas.filter(q=>q.status!=="benched"&&q.status!=="moved").sort((a,b)=>(order[a.status]??3)-(order[b.status]??3)||String(b.createdAt).localeCompare(String(a.createdAt))).slice(0,ideasAll?1e4:12).map(q=>
     `<li><span>${esc(q.text)}</span><small>${esc(String(q.createdAt||"").slice(0,10))}${q.source?" · "+esc(q.source):""}${q.status&&q.status!=="open"?" · "+esc(q.status):""}</small>`
-    + `<span class="acts">${desk&&q.status!=="worked"?`<button type="button" data-tbwork="${esc(q.id)}">Work on it</button>`:""}<a href="${esc(claudeLink(q))}" target="_blank" rel="noopener">Discuss with Claude</a>`
+    + (q.outcome&&outcomeFor!==q.id?`<div class="tb-out">${esc(q.outcome)}</div>`:"") + (outcomeFor===q.id?outcomeFormHTML(q):"")
+    + `<span class="acts">${desk&&q.status!=="worked"?`<button type="button" data-tbwork="${esc(q.id)}">Work on it</button>`:""}<a href="${esc(claudeLink(q))}" target="_blank" rel="noopener" data-tbdisc="${esc(q.id)}">Discuss with Claude</a>`
+    + (outcomeFor!==q.id&&(q.discussed||q.outcome)?`<button type="button" data-tbout="${esc(q.id)}">${q.outcome?"Edit outcome":"Paste outcome"}</button>`:"")
     + (q.status!=="kept"?`<button type="button" data-tbidea="${esc(q.id)}" data-st="kept">Keep for later</button>`:"")
     + (q.status!=="worked"?`<button type="button" data-tbidea="${esc(q.id)}" data-st="worked">Worked</button>`:`<button type="button" data-tbidea="${esc(q.id)}" data-st="open">Reopen</button>`)
     + (q.status==="open"&&looksLikeApp(q.text)?`<button type="button" data-tbtoapp="${esc(q.id)}">Move to App ideas</button>`:"")
     + `</span></li>`).join("") || '<li><small>No ideas yet. Type one above and pick Idea, or file a note as one.</small></li>';
+  renderR6(n);   // R6: the mentor card at the top of Ideas, the book page in Read
   document.getElementById("tb-src").textContent = (tb.dirty||tb.journal.some(e=>!e.id)) ? "changes waiting to sync to tankebaenken-data" : tb.synced ? `synced ${clock(tb.synced)} with ${tbRepo()}` : "";
 }
 let tbNext={};
@@ -349,6 +353,8 @@ function tbImport(files){
   return { added, updated, same };
 }
 function claudeLink(q){   // one tap from an idea to a mentoring conversation, the prompt already written
-  const prompt = `Be my mentor on an idea I noted down. Do not do the thinking for me: ask, push back, point me to good reading, and steer me away from weak sources. At the end, tell me in one line whether this is worth keeping for later investigation, and what the next question would be.\n\nThe idea (${String(q.createdAt||"").slice(0,10)}${q.source?", "+q.source:""}):\n${q.text}`;
+  // R6: the conversation ends in an outcome of three lines he pastes back on the idea; an earlier outcome is where it starts
+  const prompt = `Be my mentor on an idea I noted down. Do not do the thinking for me: ask, push back, point me to good reading, and steer me away from weak sources. When I say we are done, write an outcome I can paste back into my notes: three short lines, no heading, no bullets. Line 1: what the idea is now, in my terms. Line 2: whether it is worth keeping for later investigation, and why. Line 3: the next question.\n\nThe idea (${String(q.createdAt||"").slice(0,10)}${q.source?", "+q.source:""}):\n${q.text}`
+    + (q.outcome ? `\n\nWhere we got to last time (${String(q.outcomeAt||"").slice(0,10)}):\n${q.outcome}` : "");
   return "https://claude.ai/new?q=" + encodeURIComponent(prompt);
 }

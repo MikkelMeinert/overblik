@@ -458,3 +458,28 @@ kbd { font: 500 11px/1 var(--font-mono); padding: 2px 5px; border: 1px solid var
   .wr-rec { border-right: 0; padding-right: 0; border-bottom: 1px solid var(--line); padding-bottom: 10px; position: static; }
 }
 .pw-list .mono { font-size: 11.5px; color: var(--fg-3); }
+
+/* R6 (12 Dec): the mentor card, an idea's outcome, one thing from a reading, the book page */
+.mentor { border: 1px solid var(--line); border-left: 3px solid var(--fremtid); border-radius: 8px; padding: 8px 10px; margin: 6px 0 10px; display: grid; gap: 8px; font-size: 13.5px; }
+.mentor .mt-h { display: flex; justify-content: space-between; gap: 8px; color: var(--fg-2); font-size: 12.5px; }
+.mentor .mt-h b { color: var(--fg); font-weight: 500; }
+.mentor .mt-i { display: grid; gap: 4px; }
+.mentor .mt-i > span b { font-weight: 500; }
+.mentor .mt-q { margin: 0; padding: 2px 0 2px 8px; border-left: 2px solid var(--line); color: var(--fg-2); font-size: 12.5px; }
+.mentor .mt-q small { color: var(--fg-3); }
+.mentor .acts { display: flex; gap: 6px; flex-wrap: wrap; }
+.mentor .acts button, .mentor .acts a { font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--fg-2); text-decoration: none; background: transparent; }
+.lg .mentor { margin: 4px 0 0; width: 100%; }
+.tb-out { font-size: 12.5px; color: var(--fg-2); white-space: pre-line; border-left: 2px solid var(--ok); padding-left: 8px; }
+.tb-out-f { display: grid; gap: 6px; }
+.tb-out-f textarea { font: inherit; font-size: 16px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--fg); min-height: 4.5em; }
+.tb-one { display: flex; gap: 6px; flex: 1 1 100%; }
+.tb-one input { flex: 1; min-width: 0; font-size: 16px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--fg); }
+.tb-done i { color: var(--fg); font-style: normal; }
+[data-tbpage] { cursor: pointer; text-decoration: underline dotted var(--fg-3); text-underline-offset: 3px; }
+.tb-book { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; display: grid; gap: 6px; font-size: 13.5px; }
+.tb-book .bk-h { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.tb-book .bk-h b { font-weight: 500; font-size: 15px; }
+.tb-book .bk-m { color: var(--fg-2); font-size: 12.5px; }
+.tb-book .acts { display: flex; gap: 6px; flex-wrap: wrap; }
+.tb-book .acts button { font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--fg-2); }

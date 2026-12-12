@@ -150,7 +150,7 @@ function searchDocs(){
       : kind==="note" ? (i.done?(i.filed?"note, filed as "+(FILED_AS[i.filed.kind]||i.filed.kind).toLowerCase():"note, done")+", ":"note, ")+shortDate(i.created)
       : (done?"built "+shortDate(done):i.dropped?"let go":"open since "+shortDate(i.created));
     out.push({ kind, id:i.id, text:String(i.text).replace(/\s*\(\d+\s*m\)/i,""), date:done||i.created, meta, open:!i.done&&!i.dropped, item:i }); });
-  tbList("quarry").filter(q=>q&&q.status!=="moved"&&q.status!=="benched").forEach(q=>out.push({ kind:"idea", id:q.id, text:q.text, extra:q.source||"", date:String(q.createdAt||"").slice(0,10),
+  tbList("quarry").filter(q=>q&&q.status!=="moved"&&q.status!=="benched").forEach(q=>out.push({ kind:"idea", id:q.id, text:q.text, extra:[q.source, q.outcome].filter(Boolean).join(" "), date:String(q.createdAt||"").slice(0,10),
     meta:[shortDate(String(q.createdAt||"").slice(0,10)||today), q.source, q.status&&q.status!=="open"?q.status:""].filter(Boolean).join(" · ") }));
   const months=new Set([monthOf(now())].concat(Object.keys(jMonths)));
   months.forEach(m=>{ const list=m===monthOf(now()) ? (tb.entries||[]).concat((tb.journal||[]).filter(e=>!e.id).map(e=>({ date:ymd(new Date(e.createdAt)), time:clock(e.createdAt), text:e.text, waiting:true }))) : (jMonths[m]||[]);
@@ -269,8 +269,7 @@ function openHit(h){
     showPage("tb"); afterRender(()=>{ const b=byData("data-note", h.id); flash(b&&b.closest("li")); }); return; }
   if(h.kind==="idea"){ tbTab="ideas"; ideasAll=true; showPage("tb");
     afterRender(()=>{ const b=byData("data-tbidea", h.id)||byData("data-tbwork", h.id); flash(b&&b.closest("li")); }); return; }
-  if(h.kind==="book"){ tbTab="read"; showPage("tb"); document.getElementById("tb-lib-q").value=h.text; renderTb(now());
-    afterRender(()=>flash(document.querySelector("#tb-lib li"))); return; }
+  if(h.kind==="book"){ openBook(h.id); return; }   // R6: the book's own page
   if(h.kind==="event" && h.date>=today){ showPage("todos");
     afterRender(()=>flash([...document.querySelectorAll("#cu li")].find(li=>li.textContent.includes(h.text)))); return; }
   openDay(h.date);   // journal, day, reading, a past event

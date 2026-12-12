@@ -76,7 +76,7 @@ function journalOn(date){
   return list.filter(e=>e.date===date).sort((a,b)=>String(a.time).localeCompare(String(b.time)));
 }
 function readingOn(date){
-  const books=tbList("books"); return tbReadings().filter(r=>r.date===date).map(r=>{ const b=books.find(x=>x.id===r.bookId)||{}; return { title:b.kind==="news"?"the paper":(b.title||"a book"), minutes:+r.minutes||0 }; });
+  const books=tbList("books"); return tbReadings().filter(r=>r.date===date).map(r=>{ const b=books.find(x=>x.id===r.bookId)||{}; return { title:b.kind==="news"?"the paper":(b.title||"a book"), minutes:+r.minutes||0, note:r.note||"" }; });
 }
 const WHY_WORD = { forgot:"forgot", tired:"tired", ill:"sick", plans:"other plans" };
 function daySummary(e){
@@ -102,7 +102,7 @@ function dayHTML(e, isToday){
   (e.events||[]).forEach(v=>more.push(`<div class="d-l">Captured event: ${esc(v.title)}, ${esc(shortDate(v.date))} ${esc(v.start)}</div>`));
   const head=`<div class="dh"><b>${isToday?"Today":esc(shortDate(e.date))}</b><span class="ds">${esc(daySummary(e))}</span></div>`;
   const journal=j.map(x=>`<p class="dj">${x.time?`<small>${esc(x.time)}</small> `:""}${esc(x.text)}${x.waiting?' <small>· waiting to sync</small>':""}</p>`).join("");
-  const reading=rd.length?`<div class="d-l">Read ${rd.map(r=>`${esc(minLabel(r.minutes))} of ${esc(r.title)}`).join(", ")}</div>`:"";
+  const reading=rd.length?`<div class="d-l">Read ${rd.map(r=>`${esc(minLabel(r.minutes))} of ${esc(r.title)}${r.note?`: <i>${esc(r.note)}</i>`:""}`).join(", ")}</div>`:"";
   return head + journal + reading + (more.length?`<details class="d-more"><summary>Rows and to-dos</summary>${more.join("")}</details>`:"") + (isToday?agoHTML(e.date):"");
 }
 // "A month ago" and "A year ago" at the foot of today's entry, once the record reaches back that far

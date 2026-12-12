@@ -474,6 +474,31 @@ kbd { font: 500 11px/1 var(--font-mono); padding: 2px 5px; border: 1px solid var
   .wr-rec { border-right: 0; padding-right: 0; border-bottom: 1px solid var(--line); padding-bottom: 10px; position: static; }
 }
 .pw-list .mono { font-size: 11.5px; color: var(--fg-3); }
+
+/* R6 (12 Dec): the mentor card, an idea's outcome, one thing from a reading, the book page */
+.mentor { border: 1px solid var(--line); border-left: 3px solid var(--fremtid); border-radius: 8px; padding: 8px 10px; margin: 6px 0 10px; display: grid; gap: 8px; font-size: 13.5px; }
+.mentor .mt-h { display: flex; justify-content: space-between; gap: 8px; color: var(--fg-2); font-size: 12.5px; }
+.mentor .mt-h b { color: var(--fg); font-weight: 500; }
+.mentor .mt-i { display: grid; gap: 4px; }
+.mentor .mt-i > span b { font-weight: 500; }
+.mentor .mt-q { margin: 0; padding: 2px 0 2px 8px; border-left: 2px solid var(--line); color: var(--fg-2); font-size: 12.5px; }
+.mentor .mt-q small { color: var(--fg-3); }
+.mentor .acts { display: flex; gap: 6px; flex-wrap: wrap; }
+.mentor .acts button, .mentor .acts a { font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--fg-2); text-decoration: none; background: transparent; }
+.lg .mentor { margin: 4px 0 0; width: 100%; }
+.tb-out { font-size: 12.5px; color: var(--fg-2); white-space: pre-line; border-left: 2px solid var(--ok); padding-left: 8px; }
+.tb-out-f { display: grid; gap: 6px; }
+.tb-out-f textarea { font: inherit; font-size: 16px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--fg); min-height: 4.5em; }
+.tb-one { display: flex; gap: 6px; flex: 1 1 100%; }
+.tb-one input { flex: 1; min-width: 0; font-size: 16px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--fg); }
+.tb-done i { color: var(--fg); font-style: normal; }
+[data-tbpage] { cursor: pointer; text-decoration: underline dotted var(--fg-3); text-underline-offset: 3px; }
+.tb-book { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; display: grid; gap: 6px; font-size: 13.5px; }
+.tb-book .bk-h { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.tb-book .bk-h b { font-weight: 500; font-size: 15px; }
+.tb-book .bk-m { color: var(--fg-2); font-size: 12.5px; }
+.tb-book .acts { display: flex; gap: 6px; flex-wrap: wrap; }
+.tb-book .acts button { font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--fg-2); }
 </style>
 </head>
 <body>
@@ -671,6 +696,7 @@ kbd { font: 500 11px/1 var(--font-mono); padding: 2px 5px; border: 1px solid var
       <ul class="tb-list" id="tb-j-list"></ul>
     </div>
     <div id="tb-read" class="tb-pane" hidden>
+      <div id="tb-book" class="tb-book" hidden></div>
       <div class="tb-row"><select id="tb-r-book"></select></div>
       <div class="tb-dial">
         <button class="pick" type="button" id="tb-r-dn" aria-label="5 minutes less">&minus;5</button>
@@ -698,6 +724,7 @@ kbd { font: 500 11px/1 var(--font-mono); padding: 2px 5px; border: 1px solid var
       <div id="tb-lib"></div>
     </div>
     <div id="tb-ideas" class="tb-pane" hidden>
+      <div id="tb-mentor" class="mentor" hidden></div>
       <ul class="tb-list" id="tb-i-list"></ul>
     </div>
     <div class="src" id="tb-src"></div>
@@ -1652,17 +1679,18 @@ function renderTb(n){
   const last=tbLast&&logs.find(r=>r.id===tbId(tbLast)), done=document.getElementById("tb-r-done"), again=tbAgainKey&&logs.find(r=>r.id===tbAgainKey.id);
   done.className="tb-done"+(again?" warn":"");
   done.innerHTML = again ? `<b>Already logged</b><span>${esc(minLabel(+again.minutes))} of ${esc(title(again.bookId))} at ${esc(clock(again.updatedAt))}. Tap again to log another session.</span>`
-    : last ? `<b>Logged</b><span>${esc(minLabel(+last.minutes))} of ${esc(title(last.bookId))} ${last.at?esc(when(last).replace(/^Today /,"today from ").replace(/^Yesterday /,"yesterday from ")):"at "+esc(clock(last.updatedAt))} · ${waiting(last)?"waiting to sync":"saved"}</span><button type="button" data-tbrdel="${esc(last.id)}">Undo</button>` : "";
+    : last ? `<b>Logged</b><span>${esc(minLabel(+last.minutes))} of ${esc(title(last.bookId))} ${last.at?esc(when(last).replace(/^Today /,"today from ").replace(/^Yesterday /,"yesterday from ")):"at "+esc(clock(last.updatedAt))} · ${waiting(last)?"waiting to sync":"saved"}</span><button type="button" data-tbrdel="${esc(last.id)}">Undo</button>`
+      + oneThingHTML(last) : "";   // R6: one optional line from the reading, kept on the session
   document.getElementById("tb-r-log").textContent = (again?"Log again: ":"Log ")+minLabel(tbMinutes);
   document.getElementById("tb-r-list").innerHTML = logs.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(readAt(b)||"").localeCompare(String(readAt(a)||""))).slice(0,5).map(r=>
-    `<li><small>${esc(when(r))}${waiting(r)?" · waiting to sync":""}</small><span>${esc(title(r.bookId))}: ${esc(minLabel(+r.minutes))}</span><span class="acts"><button type="button" data-tbrdel="${esc(r.id)}" aria-label="Remove this session">Remove</button></span></li>`).join("");
+    `<li><small>${esc(when(r))}${waiting(r)?" · waiting to sync":""}</small><span><span data-tbpage="${esc(tbId(r.bookId))}">${esc(title(r.bookId))}</span>: ${esc(minLabel(+r.minutes))}${r.note?` · <i>${esc(r.note)}</i>`:""}</span><span class="acts"><button type="button" data-tbrdel="${esc(r.id)}" aria-label="Remove this session">Remove</button></span></li>`).join("");
   const nextSt={ shelf:"reading", reading:"done", done:"shelf" }, stName={ shelf:"on the shelf", reading:"reading", done:"read" };
   const bookActs=b=>`<span class="acts"><select data-tbstatus="${esc(b.id)}" aria-label="Status of ${esc(b.title)}">${["shelf","reading","done"].map(st=>`<option value="${st}"${b.status===st?" selected":""}>${stName[st]}</option>`).join("")}</select><button type="button" data-tbbook="${esc(b.id)}" data-f="kind">${b.kind==="easy"?"fiction":"thinking"}</button>${b.owned?"<small>owned</small>":""}</span>`;
-  const group=(h,list,open)=>list.length?`<details${open?" open":""}><summary class="tb-lib-h">${h} (${list.length})</summary><ul class="tb-list">${list.sort((a,b)=>a.title.localeCompare(b.title)).map(b=>`<li><span>${esc(b.title)}${b.author?` <small>${esc(b.author)}</small>`:""}</span>`
+  const group=(h,list,open)=>list.length?`<details${open?" open":""}><summary class="tb-lib-h">${h} (${list.length})</summary><ul class="tb-list">${list.sort((a,b)=>a.title.localeCompare(b.title)).map(b=>`<li><span><span data-tbpage="${esc(b.id)}">${esc(b.title)}</span>${b.author?` <small>${esc(b.author)}</small>`:""}</span>`
     + bookActs(b) + `</li>`).join("")}</ul></details>`:"";
   const q=normKey(document.getElementById("tb-lib-q").value);
   if(q){ const hits=books.filter(b=>normKey(b.title+" "+b.author).includes(q)).sort((a,b)=>a.title.localeCompare(b.title));
-    document.getElementById("tb-lib").innerHTML = hits.length ? `<ul class="tb-list">${hits.slice(0,40).map(b=>`<li><span>${esc(b.title)}${b.author?` <small>${esc(b.author)}</small>`:""}</span>${bookActs(b)}</li>`).join("")}</ul>` + (hits.length>40?`<div class="tb-note">${hits.length-40} more; type more of the title</div>`:"")
+    document.getElementById("tb-lib").innerHTML = hits.length ? `<ul class="tb-list">${hits.slice(0,40).map(b=>`<li><span><span data-tbpage="${esc(b.id)}">${esc(b.title)}</span>${b.author?` <small>${esc(b.author)}</small>`:""}</span>${bookActs(b)}</li>`).join("")}</ul>` + (hits.length>40?`<div class="tb-note">${hits.length-40} more; type more of the title</div>`:"")
       : `<div class="tb-note">Not in the library. Add it above.</div>`; }
   else document.getElementById("tb-lib").innerHTML = group("Reading now", books.filter(b=>b.status==="reading"), true) + group("On the shelf", books.filter(b=>b.status==="shelf")) + group("Read", books.filter(b=>b.status==="done"));
   tbNext = nextSt;
@@ -1670,11 +1698,14 @@ function renderTb(n){
   const order={ open:0, kept:1, worked:2 };
   document.getElementById("tb-i-list").innerHTML = ideas.filter(q=>q.status!=="benched"&&q.status!=="moved").sort((a,b)=>(order[a.status]??3)-(order[b.status]??3)||String(b.createdAt).localeCompare(String(a.createdAt))).slice(0,ideasAll?1e4:12).map(q=>
     `<li><span>${esc(q.text)}</span><small>${esc(String(q.createdAt||"").slice(0,10))}${q.source?" · "+esc(q.source):""}${q.status&&q.status!=="open"?" · "+esc(q.status):""}</small>`
-    + `<span class="acts">${desk&&q.status!=="worked"?`<button type="button" data-tbwork="${esc(q.id)}">Work on it</button>`:""}<a href="${esc(claudeLink(q))}" target="_blank" rel="noopener">Discuss with Claude</a>`
+    + (q.outcome&&outcomeFor!==q.id?`<div class="tb-out">${esc(q.outcome)}</div>`:"") + (outcomeFor===q.id?outcomeFormHTML(q):"")
+    + `<span class="acts">${desk&&q.status!=="worked"?`<button type="button" data-tbwork="${esc(q.id)}">Work on it</button>`:""}<a href="${esc(claudeLink(q))}" target="_blank" rel="noopener" data-tbdisc="${esc(q.id)}">Discuss with Claude</a>`
+    + (outcomeFor!==q.id&&(q.discussed||q.outcome)?`<button type="button" data-tbout="${esc(q.id)}">${q.outcome?"Edit outcome":"Paste outcome"}</button>`:"")
     + (q.status!=="kept"?`<button type="button" data-tbidea="${esc(q.id)}" data-st="kept">Keep for later</button>`:"")
     + (q.status!=="worked"?`<button type="button" data-tbidea="${esc(q.id)}" data-st="worked">Worked</button>`:`<button type="button" data-tbidea="${esc(q.id)}" data-st="open">Reopen</button>`)
     + (q.status==="open"&&looksLikeApp(q.text)?`<button type="button" data-tbtoapp="${esc(q.id)}">Move to App ideas</button>`:"")
     + `</span></li>`).join("") || '<li><small>No ideas yet. Type one above and pick Idea, or file a note as one.</small></li>';
+  renderR6(n);   // R6: the mentor card at the top of Ideas, the book page in Read
   document.getElementById("tb-src").textContent = (tb.dirty||tb.journal.some(e=>!e.id)) ? "changes waiting to sync to tankebaenken-data" : tb.synced ? `synced ${clock(tb.synced)} with ${tbRepo()}` : "";
 }
 let tbNext={};
@@ -1722,9 +1753,13 @@ function tbImport(files){
   return { added, updated, same };
 }
 function claudeLink(q){   // one tap from an idea to a mentoring conversation, the prompt already written
-  const prompt = `Be my mentor on an idea I noted down. Do not do the thinking for me: ask, push back, point me to good reading, and steer me away from weak sources. At the end, tell me in one line whether this is worth keeping for later investigation, and what the next question would be.\n\nThe idea (${String(q.createdAt||"").slice(0,10)}${q.source?", "+q.source:""}):\n${q.text}`;
+  // R6: the conversation ends in an outcome of three lines he pastes back on the idea; an earlier outcome is where it starts
+  const prompt = `Be my mentor on an idea I noted down. Do not do the thinking for me: ask, push back, point me to good reading, and steer me away from weak sources. When I say we are done, write an outcome I can paste back into my notes: three short lines, no heading, no bullets. Line 1: what the idea is now, in my terms. Line 2: whether it is worth keeping for later investigation, and why. Line 3: the next question.\n\nThe idea (${String(q.createdAt||"").slice(0,10)}${q.source?", "+q.source:""}):\n${q.text}`
+    + (q.outcome ? `\n\nWhere we got to last time (${String(q.outcomeAt||"").slice(0,10)}):\n${q.outcome}` : "");
   return "https://claude.ai/new?q=" + encodeURIComponent(prompt);
 }
+// mentor.json (R6, 12 Dec): the weekly mentor card, written by the task "Mentorkort (hub)" on Friday evening, read only here
+let mentorCard=ls.get("overblik.mentor",null);
 async function loadCards(){
   await Promise.all([
     // today.json: written by the planner each morning. Used only if it is for today.
@@ -1749,6 +1784,7 @@ async function loadCards(){
       training={ date, day:trainingDay(st, plan, date), off:offOn(st, date), prev:{ date:yd, day:trainingDay(st, plan, yd) } }; }catch(e){ /* no access or offline: keep what we had */ } })(),
     // beach.json: written by the cphbeach Action. Optional; the Beach card shows only when it exists and reads.
     (async()=>{ try{ const r=await ghGet("triage.json"); if(!r.missing){ triage=JSON.parse(r.text); ls.set("overblik.triage",triage); } }catch(e){} })(),
+    (async()=>{ try{ const r=await ghGet("mentor.json"); mentorCard=r.missing?null:JSON.parse(r.text); ls.set("overblik.mentor",mentorCard); }catch(e){ /* offline or unreadable: keep the last card */ } })(),
     (async()=>{ try{ const r=await ghGet("beach.json"); beachCard = r.missing? null : JSON.parse(r.text); }catch(e){ beachCard=null; } })(),
     // weekly_log.jsonl: one line per ISO week from the Action (Sunday evening), with hours per area. In shadow mode it is under shadow/.
     (async()=>{ for(const f of ["weekly_log.jsonl","shadow/weekly_log.jsonl"]){ try{ const r=await ghGet(f); if(r.missing) continue;
@@ -1923,7 +1959,7 @@ function renderWeek(){
     +(base.length?`Average of ${base.length} week${base.length===1?"":"s"}. `:"No ordinary week yet, so no average. ")+"From the calendar; overlaps are not netted out. Written each Sunday evening"+(weeklyFrom.startsWith("shadow/")?" (shadow run)":"")+".";
 }
 let renderHeld=false;   // a note being typed is not wiped by a re-render; the render waits until he leaves the field
-document.addEventListener("focusout",ev=>{ if(ev.target.matches&&ev.target.matches("input.ln, input.tg, input.pka, input.eod, input.wf, #s-from, #s-to, #e-text, #e-by, #tb-j-text, #tb-j-where, #tb-b-title, #tb-b-author")&&renderHeld){ renderHeld=false; setTimeout(render,0); } });
+document.addEventListener("focusout",ev=>{ if(ev.target.matches&&ev.target.matches("input.ln, input.tg, input.pka, input.eod, input.wf, #s-from, #s-to, #e-text, #e-by, #tb-j-text, #tb-j-where, #tb-b-title, #tb-b-author, input.one, #tb-out-text")&&renderHeld){ renderHeld=false; setTimeout(render,0); } });
 function typing(){ const a=document.activeElement; return !!(a&&a.matches&&a.matches('input:not([type]), input[type="text"], input[type="search"], textarea')); }
 function render(){
   // While he types (any text field has focus), a redraw from a sync or the minute timer must not move the page: the page
@@ -1934,7 +1970,7 @@ function render(){
 }
 document.addEventListener("focusout",()=>setTimeout(()=>{ if(!typing()) document.body.style.minHeight=""; },0));
 function renderNow(){
-  const a=document.activeElement; if(a&&a.matches&&a.matches("input.ln, input.tg, input.pka, input.eod, input.wf, #s-from, #s-to, #e-text, #e-by, #tb-j-text, #tb-j-where, #tb-b-title, #tb-b-author")){ renderHeld=true; return; }
+  const a=document.activeElement; if(a&&a.matches&&a.matches("input.ln, input.tg, input.pka, input.eod, input.wf, #s-from, #s-to, #e-text, #e-by, #tb-j-text, #tb-j-where, #tb-b-title, #tb-b-author, input.one, #tb-out-text")){ renderHeld=true; return; }
   if(logPractice() && !syncing) setTimeout(()=>sync("log"),0);
   const n=now(); closeStaleSession(n); const day = withBookings(withTraining(todayCard || templateDay(n) || { week:null, events:[], info:[] }, ymd(n)), ymd(n));   // R5: a session booked today is a row at once
   document.getElementById("h-date").textContent = n.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});
@@ -2142,8 +2178,8 @@ function timeline(tl, day, date, nowMin){
       : (e.pm && (nowMin==null || s>nowMin-30)) ? `<button class="pick" type="button" data-pm="${esc(date+"|"+e.start+"|"+e.name)}" aria-pressed="${pmOn}">${pmOn?"Moving to "+esc(e.pm.to.start):"Afternoon "+esc(e.pm.to.start)}</button>` : "";
     const meta = opt ? (picked ? "picked: the plan follows at the next planner run" : "option · blocks nothing until you pick it") : (e.source||"");
     let log = (nowMin!=null && !opt && s<=nowMin) ? logHTML(date,e) : "";
-    if(nowMin!=null && !opt && /^tankebænken/i.test(e.name)) log = `<div class="lg">${["journal","read","ideas"].map(t=>`<button type="button" data-tbgo="${t}">${t==="journal"?"Journal":t==="read"?"Read":"Work an idea"}</button>`).join("")}</div>` + log;   // a block can be logged once it has started
-    else if(nowMin!=null && !opt && /^læsning/i.test(e.name)) log = `<div class="lg"><button type="button" data-tbgo="read">Log reading</button></div>` + log;   // the evening reading of 29 Nov: one way in to the reading log
+    if(nowMin!=null && !opt && /^tankebænken/i.test(e.name)) log = mentorRowHTML() + `<div class="lg">${["journal","read","ideas"].map(t=>`<button type="button" data-tbgo="${t}">${t==="journal"?"Journal":t==="read"?"Read":"Work an idea"}</button>`).join("")}</div>` + log;   // a block can be logged once it has started
+    else if(nowMin!=null && !opt && /^læsning/i.test(e.name)) log = readRowHTML(date, e, s<=nowMin) + log;   // the evening reading of 29 Nov: one way in to the reading log
     if(e.theme) log = bookedRowHTML(e, date, nowMin) + log;   // a booked session (R5): Start when its time comes
     if(!opt) log += moveHTML(day, date, e, nowMin);
     li.innerHTML=`<span class="t">${esc(e.start)}<br>${esc(e.end)}</span><span class="bar"></span><div class="body${btn?" split":""}"><div><div class="name">${esc(e.name)}${e.session?` <span class="mono" style="font-weight:400;color:var(--fg-2)">${esc(sessionRest(e))}</span>`:""}</div><div class="meta">${esc(meta)}</div>${log}</div>${btn}</div>`;
@@ -2610,7 +2646,7 @@ function journalOn(date){
   return list.filter(e=>e.date===date).sort((a,b)=>String(a.time).localeCompare(String(b.time)));
 }
 function readingOn(date){
-  const books=tbList("books"); return tbReadings().filter(r=>r.date===date).map(r=>{ const b=books.find(x=>x.id===r.bookId)||{}; return { title:b.kind==="news"?"the paper":(b.title||"a book"), minutes:+r.minutes||0 }; });
+  const books=tbList("books"); return tbReadings().filter(r=>r.date===date).map(r=>{ const b=books.find(x=>x.id===r.bookId)||{}; return { title:b.kind==="news"?"the paper":(b.title||"a book"), minutes:+r.minutes||0, note:r.note||"" }; });
 }
 const WHY_WORD = { forgot:"forgot", tired:"tired", ill:"sick", plans:"other plans" };
 function daySummary(e){
@@ -2636,7 +2672,7 @@ function dayHTML(e, isToday){
   (e.events||[]).forEach(v=>more.push(`<div class="d-l">Captured event: ${esc(v.title)}, ${esc(shortDate(v.date))} ${esc(v.start)}</div>`));
   const head=`<div class="dh"><b>${isToday?"Today":esc(shortDate(e.date))}</b><span class="ds">${esc(daySummary(e))}</span></div>`;
   const journal=j.map(x=>`<p class="dj">${x.time?`<small>${esc(x.time)}</small> `:""}${esc(x.text)}${x.waiting?' <small>· waiting to sync</small>':""}</p>`).join("");
-  const reading=rd.length?`<div class="d-l">Read ${rd.map(r=>`${esc(minLabel(r.minutes))} of ${esc(r.title)}`).join(", ")}</div>`:"";
+  const reading=rd.length?`<div class="d-l">Read ${rd.map(r=>`${esc(minLabel(r.minutes))} of ${esc(r.title)}${r.note?`: <i>${esc(r.note)}</i>`:""}`).join(", ")}</div>`:"";
   return head + journal + reading + (more.length?`<details class="d-more"><summary>Rows and to-dos</summary>${more.join("")}</details>`:"") + (isToday?agoHTML(e.date):"");
 }
 // "A month ago" and "A year ago" at the foot of today's entry, once the record reaches back that far
@@ -2857,7 +2893,7 @@ function searchDocs(){
       : kind==="note" ? (i.done?(i.filed?"note, filed as "+(FILED_AS[i.filed.kind]||i.filed.kind).toLowerCase():"note, done")+", ":"note, ")+shortDate(i.created)
       : (done?"built "+shortDate(done):i.dropped?"let go":"open since "+shortDate(i.created));
     out.push({ kind, id:i.id, text:String(i.text).replace(/\s*\(\d+\s*m\)/i,""), date:done||i.created, meta, open:!i.done&&!i.dropped, item:i }); });
-  tbList("quarry").filter(q=>q&&q.status!=="moved"&&q.status!=="benched").forEach(q=>out.push({ kind:"idea", id:q.id, text:q.text, extra:q.source||"", date:String(q.createdAt||"").slice(0,10),
+  tbList("quarry").filter(q=>q&&q.status!=="moved"&&q.status!=="benched").forEach(q=>out.push({ kind:"idea", id:q.id, text:q.text, extra:[q.source, q.outcome].filter(Boolean).join(" "), date:String(q.createdAt||"").slice(0,10),
     meta:[shortDate(String(q.createdAt||"").slice(0,10)||today), q.source, q.status&&q.status!=="open"?q.status:""].filter(Boolean).join(" · ") }));
   const months=new Set([monthOf(now())].concat(Object.keys(jMonths)));
   months.forEach(m=>{ const list=m===monthOf(now()) ? (tb.entries||[]).concat((tb.journal||[]).filter(e=>!e.id).map(e=>({ date:ymd(new Date(e.createdAt)), time:clock(e.createdAt), text:e.text, waiting:true }))) : (jMonths[m]||[]);
@@ -2976,8 +3012,7 @@ function openHit(h){
     showPage("tb"); afterRender(()=>{ const b=byData("data-note", h.id); flash(b&&b.closest("li")); }); return; }
   if(h.kind==="idea"){ tbTab="ideas"; ideasAll=true; showPage("tb");
     afterRender(()=>{ const b=byData("data-tbidea", h.id)||byData("data-tbwork", h.id); flash(b&&b.closest("li")); }); return; }
-  if(h.kind==="book"){ tbTab="read"; showPage("tb"); document.getElementById("tb-lib-q").value=h.text; renderTb(now());
-    afterRender(()=>flash(document.querySelector("#tb-lib li"))); return; }
+  if(h.kind==="book"){ openBook(h.id); return; }   // R6: the book's own page
   if(h.kind==="event" && h.date>=today){ showPage("todos");
     afterRender(()=>flash([...document.querySelectorAll("#cu li")].find(li=>li.textContent.includes(h.text)))); return; }
   openDay(h.date);   // journal, day, reading, a past event
@@ -3142,6 +3177,161 @@ HUB_FILES.weekPlan = { path:"week_plan.json", field:"weeks", map:true, merge:"da
   keep:w=>Object.fromEntries(Object.entries(w||{}).filter(([k])=>k>=isoWeekKey(new Date(now().getTime()-28*864e5)))),
   store:"overblik.weekplan", get:()=>weekPlan, set:v=>{ weekPlan=v; },
   shape:(weeks,ts)=>({ version:1, updated:ts, weeks }), message:()=>"overblik: plan the week" };
+// =====================================================================
+// R6 (12 Dec 2026): the idea and reading loop. Ideas and reading leave a trace and come back at the one time set aside for
+// them, the Saturday Tankebænken. Four parts, none of which asks for anything:
+//  - the mentor card: mentor.json in the hub, written on Friday evening by the task "Mentorkort (hub)" (its only writer):
+//    two questions, one link between two of his own ideas or notes, one book from his library, each naming the ids it
+//    refers to. The app quotes his material itself from those ids, so what is quoted is his and correct; a reference it
+//    cannot find is left out, and a link with a missing half is not shown. On the Saturday Tankebænken row and at the top of
+//    Ideas, for eight days after it was written. An empty card shows nothing.
+//  - an idea's outcome: "Discuss with Claude" leaves `discussed` on the idea, which then offers "Paste outcome"; the
+//    conversation ends in three lines (the prompt asks for them), pasted into `outcome`, and an idea with an outcome is worked.
+//  - one thing from a reading: after Log, one optional line, kept on the session as `note`; a note can become an idea.
+//  - the book page: its sessions and notes, started and finished; currently reading on the evening Læsning row.
+// Every new field sits on an item in tankebaenken-data (quarry, books, readingLog), never at the top of state.json: the old
+// Tankebænken app keeps whole items per id and drops top-level keys it does not know (checked 12 Dec).
+// =====================================================================
+let outcomeFor=null, bookOpen=null;
+const MENTOR_DAYS=8;   // a card is shown for eight days after it was written: Friday evening to the next Friday's card
+const QUOTE_MAX=200;
+
+// ---- the mentor card
+function mentorRef(ref){
+  if(!ref || !ref.id) return null; const id=String(ref.id), d=s=>shortDate(String(s||"").slice(0,10));
+  if(ref.kind==="idea"){ const q=tbList("quarry").find(x=>x.id===tbId(id)&&x.status!=="moved"); return q ? { kind:"idea", id:q.id, label:"Idea, "+d(q.createdAt), text:q.text } : null; }
+  if(ref.kind==="note"){ const i=allItems().find(x=>x.id===id); return i ? { kind:"note", id, label:"Note, "+d(i.created), text:i.text } : null; }
+  if(ref.kind==="journal"){ const all=(tb.entries||[]).concat(...Object.values(jMonths||{})); const e=all.find(x=>x.id===id);
+    return e ? { kind:"journal", id, label:"Journal, "+d(e.date), text:e.text } : null; }
+  if(ref.kind==="reading"){ const r=tbReadings().find(x=>x.id===tbId(id)); if(!r) return null; const b=tbList("books").find(x=>x.id===tbId(r.bookId))||{};
+    return { kind:"reading", id:r.id, label:(b.title||"a book")+", "+d(r.date), text:r.note||`${minLabel(+r.minutes||0)} of ${b.title||"a book"}` }; }
+  if(ref.kind==="book"){ const b=tbList("books").find(x=>x.id===tbId(id)&&x.kind!=="news"); return b ? { kind:"book", id:b.id, label:"Book", text:b.title+(b.author?", "+b.author:"") } : null; }
+  return null;
+}
+function mentorLive(){
+  const c=mentorCard; if(!c || !c.generated || c.empty) return null;
+  const age=now()-new Date(c.generated); if(!(age>-36e5 && age<MENTOR_DAYS*864e5)) return null;
+  const qs=(c.questions||[]).filter(q=>q&&q.text).slice(0,2).map(q=>({ text:String(q.text), refs:(q.refs||[]).map(mentorRef).filter(Boolean) }));
+  const lr=c.link&&c.link.text ? (c.link.refs||[]).map(mentorRef).filter(Boolean) : [];
+  const link=lr.length===2 ? { text:String(c.link.text), refs:lr } : null;
+  const bk=c.book&&c.book.id ? tbList("books").find(b=>b.id===tbId(c.book.id)&&b.kind!=="news") : null;
+  const book=bk ? { b:bk, why:String(c.book.why||""), refs:(c.book.refs||[]).map(mentorRef).filter(Boolean) } : null;
+  if(!qs.length && !link && !book) return null;
+  return { c, qs, link, book };
+}
+const quote = t => { t=String(t||"").trim(); return t.length>QUOTE_MAX ? t.slice(0,QUOTE_MAX).replace(/\s+\S*$/,"")+"…" : t; };
+const refQuote = r => `<p class="mt-q"><small>${esc(r.label)}</small> ${esc(quote(r.text))}</p>`;
+function mentorInner(full){
+  const m=mentorLive(); if(!m) return "";
+  const when=new Date(m.c.generated).toLocaleDateString("en-GB",{ weekday:"short", day:"numeric", month:"short" });
+  const parts=[`<div class="mt-h"><b>Mentor</b><small>${esc(when)}</small></div>`];
+  m.qs.forEach((q,i)=>parts.push(`<div class="mt-i"><span>${esc(q.text)}</span>${full?q.refs.map(refQuote).join(""):""}<span class="acts"><button type="button" data-mtwrite="${i}">Write</button></span></div>`));
+  if(m.link) parts.push(`<div class="mt-i"><span><b>A link</b> · ${esc(m.link.text)}</span>${full?m.link.refs.map(refQuote).join(""):""}<span class="acts"><a href="${esc(linkPrompt(m.link))}" target="_blank" rel="noopener" data-mtdisc="1">Discuss with Claude</a></span></div>`);
+  if(m.book) parts.push(`<div class="mt-i"><span><b>Pick up</b> · <span data-tbpage="${esc(m.book.b.id)}">${esc(m.book.b.title)}</span>${m.book.b.author?` <small>${esc(m.book.b.author)}</small>`:""}${m.book.why?`: ${esc(m.book.why)}`:""}</span>${full?m.book.refs.map(refQuote).join(""):""}</div>`);
+  return parts.join("");
+}
+// On the Saturday (or Sunday) Tankebænken row of Today: the card without the quotes; the quotes are in Ideas
+function mentorRowHTML(){ const h=mentorInner(false); return h ? `<div class="lg"><div class="mentor">${h}</div></div>` : ""; }
+function linkPrompt(link){
+  const [a,b]=link.refs;
+  return "https://claude.ai/new?q=" + encodeURIComponent(`Be my mentor on two things I noted down that may be connected. Do not do the thinking for me: ask, push back, and point me to good reading. When I say we are done, write an outcome I can paste back into my notes: three short lines, no heading, no bullets.\n\nWhy they might connect: ${link.text}\n\n1. ${a.label}:\n${a.text}\n\n2. ${b.label}:\n${b.text}`);
+}
+
+// ---- an idea's outcome
+function outcomeFormHTML(q){
+  return `<div class="tb-out-f"><textarea id="tb-out-text" rows="3" placeholder="Paste the three lines the conversation ended with">${esc(q.outcome||"")}</textarea>`
+    + `<span class="acts"><button type="button" data-tboutsave="${esc(q.id)}">${q.outcome?"Save":"Save, worked"}</button><button type="button" data-tboutno="1">Cancel</button></span></div>`;
+}
+
+// ---- one thing from a reading (after Log; on the Læsning row after its one tap)
+function oneThingHTML(r){
+  if(!r) return "";
+  if(r.note) return `<span>· <i>${esc(r.note)}</i></span>`;
+  return `<form class="tb-one" data-one="${esc(r.id)}"><input class="one" type="text" maxlength="280" placeholder="One thing from this (optional)" aria-label="One thing from this reading" enterkeyhint="done"><button type="submit">Keep</button></form>`;
+}
+
+// ---- the book page
+const ST_NAME = { shelf:"on the shelf", reading:"reading now", done:"read" };
+function bookDates(b, st){   // started when it becomes reading, finished when it becomes read; set once
+  return { ...(st==="reading"&&!b.started?{ started:ymd(now()) }:{}), ...(st==="done"&&!b.finished?{ finished:ymd(now()) }:{}) };
+}
+function bookPageHTML(b){
+  const ses=tbReadings().filter(r=>tbId(r.bookId)===b.id).sort((x,y)=>String(readAt(y)||y.date).localeCompare(String(readAt(x)||x.date)));
+  const dates=ses.map(r=>r.date).sort(), total=ses.reduce((a,r)=>a+(+r.minutes||0),0);
+  const started=b.started||dates[0]||null, finished=b.finished||(b.status==="done"&&dates.length?dates[dates.length-1]:null);
+  const ideaOf=new Map(tbList("quarry").filter(q=>q.fromReading&&q.status!=="moved").map(q=>[q.fromReading,q]));
+  const meta=[b.author, ST_NAME[b.status]||b.status, started?"started "+shortDate(started):"", finished?"finished "+shortDate(finished):"",
+    ses.length?`${ses.length} session${ses.length===1?"":"s"}, ${minLabel(total)}`:"no sessions yet"].filter(Boolean).join(" · ");
+  return `<div class="bk-h"><b>${esc(b.title)}</b><button type="button" class="link" data-bkclose="1">Close</button></div><div class="bk-m">${esc(meta)}</div>`
+    + `<div class="acts"><select data-tbstatus="${esc(b.id)}" aria-label="Status of ${esc(b.title)}">${["shelf","reading","done"].map(s=>`<option value="${s}"${b.status===s?" selected":""}>${ST_NAME[s]}</option>`).join("")}</select><button type="button" data-bklog="${esc(b.id)}">Log reading</button></div>`
+    + (ses.length ? `<ul class="tb-list">${ses.map(r=>`<li><small>${esc(shortDate(r.date))} · ${esc(minLabel(+r.minutes||0))}</small>`
+        + (r.note ? `<span>${esc(r.note)}</span><span class="acts">${ideaOf.has(r.id)||ideaOf.has(tbId(r.id))?"<small>made an idea</small>":`<button type="button" data-rdidea="${esc(r.id)}">Make it an idea</button>`}</span>` : "") + `</li>`).join("")}</ul>` : "");
+}
+function renderR6(){
+  const mt=document.getElementById("tb-mentor"), h=mentorInner(true);
+  mt.hidden=!h; mt.innerHTML=h;
+  const bk=document.getElementById("tb-book"), b=bookOpen&&tbList("books").find(x=>x.id===tbId(bookOpen));
+  bk.hidden=!b; bk.innerHTML=b?bookPageHTML(b):"";
+}
+function openBook(id){ bookOpen=tbId(id); tbTab="read"; showPage("tb"); afterRender(()=>flash(document.getElementById("tb-book"))); }
+
+// ---- currently reading, on the evening Læsning row: once the row has started and is not logged, one tap logs the
+// book being read for its usual minutes (as yesterday's catch-up does), Other opens Read. Before it starts, Log reading.
+function readingNow(){
+  const books=tbList("books").filter(b=>b.kind!=="news"), last=id=>tbReadings().filter(r=>tbId(r.bookId)===id&&+r.minutes>0).map(r=>String(readAt(r)||r.date)).sort().pop()||"";
+  const reading=books.filter(b=>b.status==="reading").sort((a,b)=>last(b.id).localeCompare(last(a.id))||String(b.updatedAt||"").localeCompare(String(a.updatedAt||"")));
+  const b=reading[0] || (()=>{ const lb=lastBook(); return lb&&lb.book.status!=="done" ? lb.book : null; })();
+  return b ? { book:b, minutes:tbDefaultMinutes(b.id) } : null;
+}
+function readRowHTML(date, e, started){
+  const r=(logBook.days[date]||{})[logKey(e)]||{}, rn=readingNow();
+  if(started && r.status==="done" && r.from==="reading"){   // logged with the one tap: the line from the reading can follow
+    const ses=tbLast&&tbReadings().find(x=>x.id===tbId(tbLast)&&x.date===date);
+    return ses ? `<div class="lg">${oneThingHTML(ses)}</div>` : "";
+  }
+  if(!started || !rn || r.status) return `<div class="lg"><button type="button" data-tbgo="read">Log reading</button></div>`;
+  return `<div class="lg"><button type="button" data-lsread="${esc(date+"/"+logKey(e))}">Read ${rn.minutes} min of ${esc(rn.book.title)}</button><button type="button" data-tbgo="read">Other</button></div>`;
+}
+
+// ---- taps
+TAPS.unshift(["[data-lsread]","lsread"],["[data-mtwrite], [data-mtdisc]","mentor"],["[data-tbout], [data-tboutsave], [data-tbdisc]","outcome"],[".tb-one button","onething"],["[data-tbpage], [data-bklog], [data-rdidea]","bookpage"]);
+document.addEventListener("mousedown",ev=>{ if(ev.target.closest(".tb-one button, .tb-out-f button")) ev.preventDefault(); });   // the field keeps focus, so the redraw on leaving it cannot swallow the tap
+function leaveField(){ const a=document.activeElement; if(a&&a.blur) a.blur(); }
+document.querySelector(".wrap").addEventListener("submit",ev=>{
+  const f=ev.target.closest("form.tb-one"); if(!f) return; ev.preventDefault();
+  const v=f.querySelector("input.one").value.trim().slice(0,280), id=f.dataset.one; leaveField(); if(!v){ render(); return; }
+  const r=tbList("readingLog").find(x=>x.id===id||x.id===tbId(id)); if(r) tbPut("readingLog", { ...r, note:v, updatedAt:isoNow() });
+  render(); tbSync();
+});
+document.querySelector(".wrap").addEventListener("click",ev=>{
+  const t=ev.target;
+  const disc=t.closest("a[data-tbdisc]"); if(disc){ const q=tbList("quarry").find(x=>x.id===disc.dataset.tbdisc);
+    if(q && !q.discussed){ tbPut("quarry", { ...q, discussed:isoNow(), updatedAt:isoNow() }); setTimeout(()=>{ render(); tbSync(); }, 0); } return; }
+  const out=t.closest("button[data-tbout]"); if(out){ outcomeFor=out.dataset.tbout; render(); afterRender(()=>{ const x=document.getElementById("tb-out-text"); if(x) x.focus(); }); return; }
+  if(t.closest("button[data-tboutno]")){ outcomeFor=null; leaveField(); render(); return; }
+  const sv=t.closest("button[data-tboutsave]"); if(sv){ const q=tbList("quarry").find(x=>x.id===sv.dataset.tboutsave), v=(document.getElementById("tb-out-text")||{}).value||"";
+    outcomeFor=null; leaveField();
+    if(q){ const text=v.replace(/\r/g,"").split("\n").map(l=>l.trim()).filter(Boolean).join("\n").slice(0,800);
+      if(text) tbPut("quarry", { ...q, outcome:text, outcomeAt:isoNow(), status:"worked", updatedAt:isoNow() });
+      else if(q.outcome){ const { outcome, outcomeAt, ...rest }=q; tbPut("quarry", { ...rest, updatedAt:isoNow() }); } }
+    render(); tbSync(); return; }
+  const ls_=t.closest("button[data-lsread]"); if(ls_){ const { date, e }=rowOf(ls_.dataset.lsread), rn=readingNow(); if(!e||!rn) return;
+    const st=new Date(date+"T"+e.start+":00"), r=tbLogReading(rn.book.id, rn.minutes, st<now()?st.toISOString():null);
+    tbLast=r.id; setLog(date, e, { status:"done", from:"reading", note:`${rn.minutes} min read` }); render(); sync("log"); tbSync(); return; }
+  const mw=t.closest("button[data-mtwrite]"); if(mw){ const m=mentorLive(), q=m&&m.qs[+mw.dataset.mtwrite]; if(!q) return;
+    const w=document.getElementById("tb-j-where"); w.value=`Mentor · ${q.text}`.slice(0,300); w.dispatchEvent(new Event("input",{ bubbles:true }));
+    if(deskOn()){ if(!DESK_FULL.includes(page)) render(); else showPage(lastDeskPage||"today"); afterRender(writeFocus); }
+    else { tbTab="journal"; showPage("tb"); afterRender(()=>{ const x=document.getElementById("tb-j-text"); x.focus(); flash(x); }); }
+    return; }
+  const pg=t.closest("[data-tbpage]"); if(pg){ openBook(pg.dataset.tbpage); return; }
+  if(t.closest("button[data-bkclose]")){ bookOpen=null; render(); return; }
+  const bl=t.closest("button[data-bklog]"); if(bl){ const sel=document.getElementById("tb-r-book"); sel.value=bl.dataset.bklog; tbMinutes=tbDefaultMinutes(sel.value); tbAgainKey=null; tbLast=null; bookOpen=null; render();
+    afterRender(()=>flash(document.getElementById("tb-r-log"))); return; }
+  const ri=t.closest("button[data-rdidea]"); if(ri){ const r=tbReadings().find(x=>x.id===tbId(ri.dataset.rdidea)); if(!r||!r.note) return;
+    const b=tbList("books").find(x=>x.id===tbId(r.bookId))||{};
+    tbPut("quarry", { id:tmpId("q"), createdAt:isoNow(), updatedAt:isoNow(), text:r.note, source:`Reading · ${b.title||"a book"}`, parentStoneId:null, status:"open", benchedAsStoneId:null, fromReading:r.id });
+    render(); tbSync(); return; }
+});
 // =====================================================================
 // 5. Interactions
 // =====================================================================
@@ -3480,7 +3670,7 @@ document.getElementById("tb-b-add").addEventListener("click",()=>{
 document.querySelector(".wrap").addEventListener("change",ev=>{
   const sel=ev.target.closest("select[data-tbstatus]"); if(!sel) return;
   const b=tbList("books").find(x=>x.id===sel.dataset.tbstatus); if(!b) return;
-  tbPut("books",{ ...b, status:sel.value, updatedAt:isoNow() }); render(); tbSync();
+  tbPut("books",{ ...b, ...bookDates(b, sel.value), status:sel.value, updatedAt:isoNow() }); render(); tbSync();   // R6: started and finished
 });
 document.getElementById("tb-lib-q").addEventListener("input",()=>renderTb(now()));
 document.getElementById("tb-imp-go").addEventListener("click",async()=>{
@@ -3492,7 +3682,7 @@ document.getElementById("tb-imp-go").addEventListener("click",async()=>{
 });
 document.querySelector(".wrap").addEventListener("click",ev=>{
   const bk=ev.target.closest("button[data-tbbook]"); if(bk){ const b=tbList("books").find(x=>x.id===bk.dataset.tbbook); if(b){
-    const ch = bk.dataset.f==="kind" ? { kind: b.kind==="easy"?"thinking":"easy" } : { status: tbNext[b.status]||"shelf" };
+    const ch = bk.dataset.f==="kind" ? { kind: b.kind==="easy"?"thinking":"easy" } : { ...bookDates(b, tbNext[b.status]||"shelf"), status: tbNext[b.status]||"shelf" };
     tbPut("books",{ ...b, ...ch, updatedAt:isoNow() }); render(); tbSync(); } return; }
   const pr=ev.target.closest("button[data-tbpromote]"); if(pr){ const e=(tb.entries||[]).find(x=>x.id===pr.dataset.tbpromote); if(e){ tbAddIdea(e.text, "Journal · "+e.date, e.id); render(); tbSync(); } return; }
   const id=ev.target.closest("button[data-tbidea]"); if(id){ tbIdeaStatus(id.dataset.tbidea, id.dataset.st); render(); tbSync(); return; }

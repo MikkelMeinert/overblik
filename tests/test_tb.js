@@ -106,7 +106,7 @@ const JOURNAL = '# January 2026\n\n## 2026-01-04 21:10 · j-0007\n\nWritten on t
   });
   await logRead(45); await idle();
   await check('a log says what was logged, when, and that it is saved, with an undo', async () => {
-    assert.match(await page.textContent('#tb-r-done'), /^Logged45 min of Kongens fald at 20:4\d · savedUndo$/);
+    assert.match(await page.textContent('#tb-r-done'), /^Logged45 min of Kongens fald at 20:4\d · savedUndoKeep$/);   // R6: the line ends in "One thing from this" (its Keep button)
     assert.match(await page.textContent('#tb-r-list li:first-child'), /^Today 20:4\dKongens fald: 45 minRemove$/, 'the newest session first, with its time');
   });
   if (process.env.SHOT_LOG) await (await page.$('#tb-read')).screenshot({ path: process.env.SHOT_LOG });   // the line after a log
