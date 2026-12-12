@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Overblik</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Overblik">
+<meta name="theme-color" content="#F3F4F1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#15181A" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+@@CSS@@
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1 id="h-date">Overblik</h1>
+      <div class="sub" id="h-sub"></div>
+    </div>
+    <button class="status" id="status" type="button" aria-label="Sync status, opens setup">not set up</button>
+  </header>
+
+  <section class="setup" id="setup" hidden aria-label="Setup">
+    <h2>Setup</h2>
+    <label>GitHub user <input id="s-owner" autocapitalize="off" autocorrect="off" placeholder="your-github-user"></label>
+    <label>Data repo (private) <input id="s-repo" autocapitalize="off" autocorrect="off" value="overblik-data"></label>
+    <label>Branch <input id="s-branch" autocapitalize="off" autocorrect="off" value="main"></label>
+    <label>Tankebænken repo (private) <input id="s-tbrepo" autocapitalize="off" autocorrect="off" value="tankebaenken-data"></label>
+    <label>Fine-grained token (Contents: read and write on those two repos only) <input id="s-token" type="password" autocapitalize="off" autocorrect="off" placeholder="github_pat_…"></label>
+    <div class="row">
+      <button class="btn primary" type="button" id="s-save">Save and sync</button>
+      <button class="btn" type="button" id="s-close">Close</button>
+      <span class="msg" id="s-msg"></span>
+    </div>
+    <h2>Evening push</h2>
+    <div class="row">
+      <button class="btn" type="button" id="p-toggle">Turn on evening push</button>
+      <span class="msg" id="p-msg"></span>
+    </div>
+    <p>One push at about 18:17: one line when there is nothing to decide, the plan when there is a decision or something to pack, and again later only if something new comes up. Per device; on the iPhone it works in the Home Screen app only.</p>
+    <p>The token stays in this browser only. Items are written to <span class="mono">inbox.json</span> in the data repo on every change; the planner reads that file each morning and evening. The week under Today comes from <span class="mono">template.json</span> in the same repo.</p>
+  </section>
+
+  <section class="capture" aria-label="Capture">
+    <form id="cap-form">
+      <input id="cap" type="text" autocomplete="off" enterkeyhint="done" placeholder="Capture… (the block is guessed as you type)" aria-label="New item">
+      <button class="go" type="submit" id="cap-go">Add</button>
+    </form>
+    <div class="chips" role="group" aria-label="Block">
+      <span class="hint">to</span>
+      <button class="chip praktisk" type="button" data-block="praktisk" aria-pressed="true">Praktisk</button>
+      <button class="chip hus" type="button" data-block="hus" aria-pressed="false">Hus</button>
+      <button class="chip fremtid" type="button" data-block="fremtid" aria-pressed="false">Fremtid</button>
+      <button class="chip idea" type="button" data-block="idea" aria-pressed="false">Idé</button>
+      <button class="chip app" type="button" data-block="app" aria-pressed="false">App idea</button>
+      <button class="chip event" type="button" data-block="event" aria-pressed="false">Event</button>
+    </div>
+    <div class="evform" id="ev-form" hidden>
+      <label>Day <input id="ev-date" type="date" aria-label="Day"></label>
+      <label>From <input id="ev-start" type="time" step="300" aria-label="From"></label>
+      <label>To <input id="ev-end" type="time" step="300" aria-label="To"></label>
+      <select id="ev-cal" aria-label="Calendar" hidden><option>Transport</option><option>Hjem</option><option>S&amp;M</option><option value="OOO">Work: out of office</option></select>
+    </div>
+    <div class="evrow"><span id="ev-prev"></span></div>
+    <div class="prepbar" id="prep-bar" hidden></div>
+    <ul id="ev-list" aria-label="Just sent to the calendar"></ul>
+  </section>
+
+  <nav class="tabs" id="tabs" aria-label="Pages">
+    <button type="button" data-tab="today">Today</button>
+    <button type="button" data-tab="tomorrow">Tomorrow<span class="badge" id="tab-tm-n"></span></button>
+    <button type="button" data-tab="todos">To-dos<span class="badge" id="tab-td-n"></span></button>
+    <button type="button" data-tab="tb">Tankebænken</button>
+    <button type="button" data-tab="week">Week</button>
+    <button type="button" data-tab="beach">Beach</button>
+  </nav>
+
+  <div class="page" data-page="today">
+  <section class="sec" aria-label="Today">
+    <div class="head"><h2>Today</h2><span class="count mono" id="t-sum"></span></div>
+    <div class="yday" id="t-yday" hidden></div>
+    <div class="off" id="t-off" hidden></div>
+    <div class="themes" id="t-themes"></div>
+    <ul class="tl" id="tl"></ul>
+    <div class="fyi" id="fyi"></div>
+    <ul class="notes" id="t-notes"></ul>
+    <div class="whyday" id="t-why"></div>
+    <div class="tw" id="t-week" hidden></div>
+    <div class="whatw" id="t-what"></div>
+    <div class="pack" id="t-pack"></div>
+    <div class="unrec" id="t-unrec" hidden></div>
+    <div class="src" id="t-src"></div>
+  </section>
+
+  </div>
+
+  <div class="page" data-page="tomorrow" hidden>
+  <section class="sec" id="tm-sec" hidden aria-label="Tomorrow">
+    <div class="head"><h2>Tomorrow</h2><span class="count mono" id="tm-sum"></span></div>
+    <div class="props" id="tm-props"></div>
+    <ul class="tl" id="tm-tl"></ul>
+    <div class="fyi" id="tm-fyi"></div>
+    <ul class="notes" id="tm-notes"></ul>
+    <div class="whyday" id="tm-why"></div>
+    <div class="pack" id="tm-pack"></div>
+    <div class="src"><a href="#todos" id="pk-go">Packing rules</a>: things to add on certain days.</div>
+    <div class="src" id="tm-src"></div>
+  </section>
+
+  </div>
+
+  <div class="page" data-page="beach" hidden>
+  <section class="sec" id="bc-sec" hidden aria-label="Beach">
+    <div class="head"><h2>Beach</h2><span class="count mono" id="bc-count"></span></div>
+    <div id="bc"></div>
+    <div class="src" id="bc-src"></div>
+  </section>
+
+  </div>
+
+  <div class="page" data-page="todos" hidden>
+  <section class="sec" id="cu-sec" aria-label="Coming up" hidden>
+    <div class="head"><h2>Coming up</h2><span class="count mono" id="cu-count"></span></div>
+    <ul class="cu" id="cu"></ul>
+  </section>
+
+  <section class="sec" aria-label="Next up">
+    <div class="head"><h2>Next up</h2><span class="count mono" id="i-count"></span></div>
+    <div class="honest mono" id="i-honest"></div>
+    <div class="themes" id="td-themes"></div>
+    <div id="groups"></div>
+  </section>
+
+  <section class="sec backlog" aria-label="Backlog">
+    <div class="head"><h2><button class="fold" id="b-toggle" aria-expanded="false" aria-controls="backlog">Backlog</button></h2><span class="count mono" id="b-count"></span></div>
+    <div id="backlog"></div>
+  </section>
+
+  <section class="sec backlog" aria-label="App ideas">
+    <div class="head"><h2><button class="fold" id="a-toggle" aria-expanded="false" aria-controls="apps">App ideas</button></h2><span class="count mono" id="a-count"></span></div>
+    <div id="apps" hidden></div>
+  </section>
+
+  <section class="sec backlog" id="pk-sec" aria-label="Packing rules">
+    <div class="head"><h2><button class="fold" id="pk-toggle" aria-expanded="false" aria-controls="pk">Packing rules</button></h2><span class="count mono" id="pk-count"></span></div>
+    <div id="pk" hidden>
+      <ul class="pk-list" id="pk-list"></ul>
+      <form id="pk-form" class="pk-form">
+        <input id="pk-item" placeholder="What to bring, like sand socks" aria-label="Item" autocomplete="off">
+        <select id="pk-for" aria-label="For"></select>
+        <select id="pk-when" aria-label="When"><option value="">every time</option><option value="7">every week on</option><option value="14">every other week on</option></select>
+        <select id="pk-on" aria-label="Weekday" hidden></select>
+        <select id="pk-start" aria-label="Starting" hidden></select>
+        <button class="btn primary" type="submit" id="pk-save">Add rule</button>
+        <button class="link" type="button" id="pk-cancel" hidden>Cancel edit</button>
+      </form>
+      <div class="src">Added to the packing lists from the next evening plan. Rules for work or every day out go on the daily list.</div>
+    </div>
+  </section>
+
+  </div>
+
+  <div class="page" data-page="tb" hidden>
+  <section class="sec" id="tb-sec" aria-label="Tankebænken">
+    <div class="head"><h2>Tankebænken</h2><span class="count mono" id="tb-count"></span></div>
+    <div class="chips tb-tabs" role="group" aria-label="Tankebænken">
+      <button class="chip" type="button" data-tb="journal" aria-pressed="true">Journal</button>
+      <button class="chip" type="button" data-tb="read" aria-pressed="false">Read</button>
+      <button class="chip" type="button" data-tb="ideas" aria-pressed="false">Ideas</button>
+    </div>
+    <div id="tb-journal" class="tb-pane">
+      <textarea id="tb-j-text" rows="4" placeholder="Write. No template, no obligation."></textarea>
+      <div class="tb-row"><input id="tb-j-where" type="text" placeholder="where (optional)"><button class="btn primary" type="button" id="tb-j-save">Save</button></div>
+      <ul class="tb-list" id="tb-j-list"></ul>
+    </div>
+    <div id="tb-read" class="tb-pane" hidden>
+      <div class="tb-row"><select id="tb-r-book"></select></div>
+      <div class="tb-dial">
+        <button class="pick" type="button" id="tb-r-dn" aria-label="5 minutes less">&minus;5</button>
+        <output class="mono" id="tb-r-val" for="tb-r-min">30 min</output>
+        <button class="pick" type="button" id="tb-r-up" aria-label="5 minutes more">+5</button>
+        <input id="tb-r-min" type="range" min="5" max="180" step="5" value="30" aria-label="Minutes read">
+      </div>
+      <div class="tb-row"><select id="tb-r-when" aria-label="When you read"><option value="now">Just now</option><option value="today">Earlier today, from</option><option value="yesterday">Yesterday, from</option></select><input id="tb-r-at" type="time" step="300" aria-label="When you started reading" hidden></div>
+      <div class="tb-row"><button class="btn primary" type="button" id="tb-r-log">Log 30 min</button></div>
+      <div class="tb-done" id="tb-r-done" aria-live="polite"></div>
+      <ul class="tb-list" id="tb-r-list"></ul>
+      <details class="tb-add"><summary>Add a book to the library</summary>
+        <div class="tb-row"><input id="tb-b-title" type="text" placeholder="title"><input id="tb-b-author" type="text" placeholder="author"></div>
+        <div class="tb-row"><select id="tb-b-kind"><option value="thinking">thinking</option><option value="easy">fiction / easy</option></select>
+          <select id="tb-b-status"><option value="shelf">on the shelf</option><option value="reading">reading now</option><option value="done">read</option></select>
+          <label class="tb-own"><input id="tb-b-owned" type="checkbox" checked> I own it</label>
+          <button class="btn" type="button" id="tb-b-add">Add</button></div>
+      </details>
+      <details class="tb-add"><summary>Import from Goodreads</summary>
+        <p class="tb-note">Pick the Goodreads export, and any extra list in the same format (Title, Author, Bookshelves). Books on the shelf "kat" are added as owned; a book already in the library is not added twice. Status comes from Goodreads (read, reading, to-read).</p>
+        <div class="tb-row"><input id="tb-imp" type="file" accept=".csv,text/csv" multiple><button class="btn" type="button" id="tb-imp-go">Import</button></div>
+        <div class="tb-note" id="tb-imp-msg"></div>
+      </details>
+      <div class="tb-row"><input id="tb-lib-q" type="search" placeholder="search the library (title or author)" autocomplete="off"></div>
+      <div id="tb-lib"></div>
+    </div>
+    <div id="tb-ideas" class="tb-pane" hidden>
+      <ul class="tb-list" id="tb-i-list"></ul>
+    </div>
+    <div class="src" id="tb-src"></div>
+  </section>
+  </div>
+
+  <div class="page" data-page="week" hidden>
+  <section class="sec" id="sw-sec" aria-label="Sweep" hidden>
+    <div class="head"><h2>Sweep</h2><span class="count mono" id="sw-count"></span></div>
+    <div id="sw"></div>
+  </section>
+  <section class="sec" id="wa-sec" aria-label="Week ahead">
+    <div class="head"><h2>Week ahead</h2><span class="count mono" id="wa-count"></span></div>
+    <ul class="wa" id="wa"></ul>
+    <div class="src" id="wa-src"></div>
+  </section>
+  <section class="sec" id="wk-sec" aria-label="Last weeks">
+    <div class="head"><h2>Last weeks</h2><span class="count mono" id="wk-count"></span></div>
+    <div id="wk-th"></div>
+    <div id="wk-g"></div>
+    <details class="built" id="wk-areas"><summary>By area</summary><div id="wk"></div></details>
+    <div class="src" id="wk-src"></div>
+  </section>
+  </div>
+
+
+  <footer>
+    <span id="f-note"></span>
+    <button type="button" id="f-setup">setup</button>
+  </footer>
+</div>
+
+<script>
+@@JS@@
+</script>
+</body>
+</html>
