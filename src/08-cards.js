@@ -24,6 +24,7 @@ async function loadCards(){
       training={ date, day:trainingDay(st, plan, date), off:offOn(st, date), prev:{ date:yd, day:trainingDay(st, plan, yd) } }; }catch(e){ /* no access or offline: keep what we had */ } })(),
     // beach.json: written by the cphbeach Action. Optional; the Beach card shows only when it exists and reads.
     (async()=>{ try{ const r=await ghGet("triage.json"); if(!r.missing){ triage=JSON.parse(r.text); ls.set("overblik.triage",triage); } }catch(e){} })(),
+    loadPeopleSeen(),   // R8: people_seen.json from the morning run
     (async()=>{ try{ const r=await ghGet("mentor.json"); mentorCard=r.missing?null:JSON.parse(r.text); ls.set("overblik.mentor",mentorCard); }catch(e){ /* offline or unreadable: keep the last card */ } })(),
     (async()=>{ try{ const r=await ghGet("beach.json"); beachCard = r.missing? null : JSON.parse(r.text); }catch(e){ beachCard=null; } })(),
     // weekly_log.jsonl: one line per ISO week from the Action (Sunday evening), with hours per area. In shadow mode it is under shadow/.

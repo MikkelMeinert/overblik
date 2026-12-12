@@ -499,6 +499,32 @@ kbd { font: 500 11px/1 var(--font-mono); padding: 2px 5px; border: 1px solid var
 .tb-book .bk-m { color: var(--fg-2); font-size: 12.5px; }
 .tb-book .acts { display: flex; gap: 6px; flex-wrap: wrap; }
 .tb-book .acts button { font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--fg-2); }
+/* R7: Focus, projects at the top of the To-dos page */
+.fc { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.fc > li.fc-p { border-left: 3px solid var(--fg-2); padding: 2px 0 2px 10px; }
+.fc > li.fc-p.none { border-left-color: var(--warn); }
+.fc > li.fc-ev { border-left-color: var(--body); }
+.fc .fc-h { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; column-gap: 8px; font-size: 14px; }
+.fc .fc-h b, .fc .fc-name { font: inherit; font-weight: 500; background: none; border: 0; padding: 0; color: var(--fg); text-align: left; cursor: pointer; }
+.fc .fc-h .mono { font-size: 11.5px; color: var(--fg-3); white-space: nowrap; }
+.fc .fc-h .mono.late { color: var(--bad); }
+.fc .fc-o { font-size: 12.5px; color: var(--fg-2); margin-top: 1px; }
+.fc .fc-n { grid-template-columns: 22px 1fr; border-bottom: 0; padding: 6px 0 2px; }
+.fc .fc-none { font-size: 12.5px; color: var(--warn); margin-top: 4px; }
+.fc .fc-a { font-size: 12.5px; margin-top: 2px; }
+.fc li.empty { font-size: 13px; color: var(--fg-3); }
+.fc .fc-ask, .fc .fc-f { display: grid; gap: 8px; font-size: 13px; }
+.fc .fc-ask .acts, .fc .fc-f .acts, .fc-some .fc-f .acts, .fc-q .acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.fc-f input, .fc-q textarea { font: inherit; font-size: 16px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--fg); min-width: 0; width: 100%; box-sizing: border-box; }
+.fc-f .e-by input { width: auto; }
+.fc-some { margin-top: 10px; font-size: 13px; }
+.fc-some summary { cursor: pointer; color: var(--fg-2); }
+.fc-some ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
+.fc-some .fc-name { font: inherit; background: none; border: 0; padding: 0; color: var(--fg); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.fc-some small { color: var(--fg-3); }
+.fc-foot { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; font-size: 13px; }
+.fc-foot .link, .fc .fc-a .link { font: inherit; background: none; border: 0; color: var(--fg); text-decoration: underline; text-underline-offset: 2px; padding: 0; cursor: pointer; }
+.fc-q { flex-basis: 100%; display: grid; gap: 8px; }
 </style>
 </head>
 <body>
@@ -630,6 +656,12 @@ kbd { font: 500 11px/1 var(--font-mono); padding: 2px 5px; border: 1px solid var
   </div>
 
   <div class="page" data-page="todos" hidden>
+  <section class="sec" id="fc-sec" aria-label="Focus">
+    <div class="head"><h2>Focus</h2><span class="count mono" id="fc-count"></span></div>
+    <ul class="fc" id="fc"></ul>
+    <div id="fc-more"></div>
+    <div class="fc-foot" id="fc-foot"></div>
+  </section>
   <section class="sec" id="cu-sec" aria-label="Coming up" hidden>
     <div class="head"><h2>Coming up</h2><span class="count mono" id="cu-count"></span></div>
     <ul class="cu" id="cu"></ul>
@@ -887,7 +919,7 @@ const URGENT_DAYS = 7;
 const byOf = i => i.by || (!i.noby && (tri(i)||{}).deadline) || null;
 const urgent = i => { const b=byOf(i); return !!b && !i.done && b<=addDays(ymd(now()),URGENT_DAYS); };
 const thisWeek = i => !!i.week && i.week===isoWeekKey(now());   // picked for this week in the Sunday sweep (10 Dec)
-const byImportance = (x,y) => (urgent(y)-urgent(x)) || (urgent(x)&&urgent(y)&&byOf(x).localeCompare(byOf(y))) || (thisWeek(y)-thisWeek(x)) || imp(y)-imp(x) || x.created.localeCompare(y.created) || x.id.localeCompare(y.id);
+const byImportance = (x,y) => (urgent(y)-urgent(x)) || (urgent(x)&&urgent(y)&&byOf(x).localeCompare(byOf(y))) || (thisWeek(y)-thisWeek(x)) || imp(y)-imp(x) || (isNextStep(y)-isNextStep(x)) || x.created.localeCompare(y.created) || x.id.localeCompare(y.id);   // R7: a project's next step first within its importance
 function parseBy(text, from){
   // "til fredag", "inden lørdag", "by Friday", "d. 4. december", "4. dec", "4/12", "inden jul": the date it must be done by.
   // A weekday needs a word before it (til, inden, før, senest, by, before, until, on, på), so "fredagsbar" or a day in a
@@ -1063,10 +1095,11 @@ async function sync(reason){
     try{ await readArchive(); }catch(e){ console.warn(e); }
     await syncFile(HUB_FILES.inbox, reason);   // the inbox first: if it cannot be read or written, the sync failed
     try{ await archiveOld(); }catch(e){ console.warn(e); }   // an archive that could not be written leaves the inbox as it was
-    for(const k of ["choices","accepts","ooo","events","packing","packTicks","targets","log","sessions","weekPlan"]){
+    for(const k of ["choices","accepts","ooo","events","packing","packTicks","targets","log","sessions","weekPlan","projects"]){
       try{ await syncFile(HUB_FILES[k]); }catch(e){ console.warn(e); }   // a change that could not be written stays queued; the inbox sync still counts
     }
     try{ await syncUsage(); }catch(e){ console.warn(e); }
+    try{ await flushQuarter(); }catch(e){ console.warn(e); }   // R7: a quarter review outcome waiting on the device
     tbSync();
     await loadCards();
     loadDays();   // R3: the day record, read in the background (it never holds up a sync)
@@ -1197,7 +1230,9 @@ function renderEvents(){
   } else prev.textContent="";
   const bar=document.getElementById("prep-bar");
   if(prepFor && now()>new Date(prepFor.until)) prepFor=null;
-  bar.hidden=!prepFor;
+  if(stepFor && now()>new Date(stepFor.until)) stepFor=null;   // R7: + Step on a project
+  bar.hidden=!prepFor&&!stepFor;
+  if(stepFor&&!prepFor) bar.innerHTML=`<span><b>Step for ${esc(stepFor.name)}</b>: what you add now is a to-do of this project</span><button type="button" id="step-done">Done</button>`;
   if(prepFor) bar.innerHTML=`<span><b>Prep for ${esc(prepFor.title)}</b> · ${esc(evLabel(prepFor))}: what you add now is due ${esc(evLabel({date:prepBy(prepFor.date)}))}</span><button type="button" id="prep-done">Done</button>`;
   const sent=(events.items||[]).filter(e=>!e.theme&&justSent(e,writerAt)).map(e=>({ key:e.date+e.start, html:`<li><span>Sent: ${esc(evLabel(e))} ${esc(e.start)} to ${esc(e.end)} ${esc(e.title)} · ${esc(e.calendar)}, in your calendar by ${esc(clock(writerAt(e.created).toISOString()))}</span><span class="acts"><button type="button" class="link" data-prep="${esc(e.id)}">+ Prep</button><button type="button" class="link" data-evcancel="${esc(e.id)}">Cancel</button></span></li>` }))
     .concat((ooo.items||[]).filter(o=>justSent(o,workTaskAt)).map(o=>({ key:o.date+o.start, html:`<li><span>Sent: ${esc(evLabel(o))} ${esc(o.start)} to ${esc(o.end)} out of office · work calendar</span><span class="acts"><button type="button" class="link" data-ooocancel="${esc(o.id)}">Cancel</button></span></li>` })));
@@ -1970,7 +2005,7 @@ function render(){
 }
 document.addEventListener("focusout",()=>setTimeout(()=>{ if(!typing()) document.body.style.minHeight=""; },0));
 function renderNow(){
-  const a=document.activeElement; if(a&&a.matches&&a.matches("input.ln, input.tg, input.pka, input.eod, input.wf, #s-from, #s-to, #e-text, #e-by, #tb-j-text, #tb-j-where, #tb-b-title, #tb-b-author, input.one, #tb-out-text")){ renderHeld=true; return; }
+  const a=document.activeElement; if(a&&a.matches&&a.matches("input.ln, input.tg, input.pka, input.eod, input.wf, #s-from, #s-to, #e-text, #e-by, #tb-j-text, #tb-j-where, #tb-b-title, #tb-b-author, input.one, #tb-out-text, #pj-name, #pj-out, #pj-by, #pq-text")){ renderHeld=true; return; }
   if(logPractice() && !syncing) setTimeout(()=>sync("log"),0);
   const n=now(); closeStaleSession(n); const day = withBookings(withTraining(todayCard || templateDay(n) || { week:null, events:[], info:[] }, ymd(n)), ymd(n));   // R5: a session booked today is a row at once
   document.getElementById("h-date").textContent = n.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});
@@ -2017,14 +2052,14 @@ function renderNow(){
     ? `<li class="edit tri"><span>Claude filed this from a note</span><span class="acts"><button class="pick" type="button" data-unfile="${esc(it.id)}">Undo</button></span></li>` : "";
   const row=(it,m)=>`<li class="item${it.done?" done":""}${pending(it)?" pending":""}${imp(it)===3?" imp":""}">
       <button class="box" aria-label="Mark done" data-id="${esc(it.id)}"><svg viewBox="0 0 12 12" fill="none" stroke-width="2"><path d="M2 6.5l2.5 2.5L10 3.5"/></svg></button>
-      <button class="txt" data-edit="${esc(it.id)}" aria-label="Edit">${esc(it.text.replace(/\s*\(\d+\s*m\)/i,""))}<small>${it.created===today?"today":new Date(it.created).toLocaleDateString("en-GB",{day:"numeric",month:"short"})}${it.prep&&!it.done?` · for ${esc(it.prep.title)}`:""}</small></button>
+      <button class="txt" data-edit="${esc(it.id)}" aria-label="Edit">${esc(it.text.replace(/\s*\(\d+\s*m\)/i,""))}<small>${it.created===today?"today":new Date(it.created).toLocaleDateString("en-GB",{day:"numeric",month:"short"})}${it.prep&&!it.done?` · for ${esc(it.prep.title)}`:""}${projTag(it)}</small></button>
       <span class="min">${byOf(it)&&!it.done?`<span class="rep by${byOf(it)<today?" late":urgent(it)?" soon":""}">${byOf(it)<today?"was due":"by"} ${esc(evLabel({date:byOf(it)}))}</span> `:""}${it.repeat?`<span class="rep">${esc(repeatLabel(it))}${it.due&&it.due>ymd(now())?` · ${esc(evLabel({date:it.due}))}`:""}</span> `:it.due&&it.due>ymd(now())?`<span class="rep">from ${esc(evLabel({date:it.due}))}</span> `:""}${m} m</span></li>${it.repeat&&it.due&&!it.done&&daysSince(it.due)>=Math.max(7,2*it.repeat)?`<li class="edit rc"><span>Not done for ${daysSince(it.due)<14?daysSince(it.due)+" days":Math.round(daysSince(it.due)/7)+" weeks"}. Still worth it?</span>
-      <span class="acts">${[["keep","Keep"],["less","Less often"],["drop","Drop"]].map(([v,l])=>`<button class="pick" data-rc="${esc(it.id)}" data-v="${v}">${l}</button>`).join("")}</span></li>`:""}${suggest(it)}${filedUndo(it)}${editing===it.id?`<li class="edit"><input id="e-text" value="${esc(it.text)}" aria-label="Text">
+      <span class="acts">${[["keep","Keep"],["less","Less often"],["drop","Drop"]].map(([v,l])=>`<button class="pick" data-rc="${esc(it.id)}" data-v="${v}">${l}</button>`).join("")}</span></li>`:""}${suggest(it)}${projSuggest(it)}${filedUndo(it)}${editing===it.id?`<li class="edit"><input id="e-text" value="${esc(it.text)}" aria-label="Text">
       <select id="e-block" aria-label="Block">${BLOCKS.concat("app","note").map(b=>`<option value="${b}"${it.block===b?" selected":""}>${b==="app"?"App idea":label(b)}</option>`).join("")}</select>
       <select id="e-repeat" aria-label="Repeat">${(()=>{ const cur=!it.repeat?"":it.repeat===1?(it.on&&it.on.length===5?"wd":"1"):String(it.repeat);
         return [["","No repeat"],["1","Every day"],["wd","Every workday"],["7","Every week"],["14","Every other week"],["30","Every month"]].map(([v,l])=>`<option value="${v}"${cur===v?" selected":""}>${l}</option>`).join(""); })()}</select>
       <select id="e-on" aria-label="On">${[["","any day"],["mon","Monday"],["tue","Tuesday"],["wed","Wednesday"],["thu","Thursday"],["fri","Friday"],["sat","weekend"],["sun","Sunday"]].map(([v,l])=>`<option value="${v}"${(it.on&&it.on.length===1?it.on[0]:"")===v?" selected":""}>${l}</option>`).join("")}</select>
-      <label class="e-by">by <input id="e-by" type="date" value="${esc(it.by||((!it.noby&&(tri(it)||{}).deadline)||""))}" aria-label="Done by"></label>
+      ${projSelect(it)}<label class="e-by">by <input id="e-by" type="date" value="${esc(it.by||((!it.noby&&(tri(it)||{}).deadline)||""))}" aria-label="Done by"></label>
       <span class="acts"><button class="pick" id="e-save">Save</button><button class="pick" id="e-cancel">Cancel</button></span></li>`:""}`;
   BLOCKS.forEach(b=>{
     const open=items.filter(i=>i.block===b&&isDue(i)).sort(byImportance);
@@ -2067,7 +2102,7 @@ function renderNow(){
   document.getElementById("a-count").textContent=`${items.filter(i=>i.block==="app"&&!i.done).length} open`;
 
   renderBeach(n);
-  renderEvents(); renderComingUp(); renderYday(n); renderThisWeek(n); renderAhead(n); renderPlanWeek(n); renderSweep(n); renderNotes(); syncCap();
+  renderEvents(); renderFocus(); renderComingUp(); renderYday(n); renderThisWeek(n); renderAhead(n); renderPlanWeek(n); renderSweep(n); renderNotes(); syncCap();
   renderDays(n); renderTb(n); renderWrite(n);
   renderWeek(); renderThemeWeek(); renderGroups(); renderUnrec(day, n);
   renderPacking();
@@ -2402,7 +2437,7 @@ function renderAhead(n){
 // page the box with six chips took a quarter of the first screen.
 let capHold=0;
 function syncCap(){ const inp=document.getElementById("cap"), c=document.querySelector(".capture");
-  c.classList.toggle("active", document.activeElement===inp || !!inp.value.trim() || chipByHand || capMenu || block==="event" || !!prepFor || Date.now()<capHold); }
+  c.classList.toggle("active", document.activeElement===inp || !!inp.value.trim() || chipByHand || capMenu || block==="event" || !!prepFor || !!stepFor || Date.now()<capHold); }
 document.getElementById("cap").addEventListener("focus",syncCap);
 document.getElementById("cap").addEventListener("blur",()=>setTimeout(syncCap,Math.max(350,capHold-Date.now()+50)));
 document.querySelector(".capture").addEventListener("pointerdown",ev=>{ if(ev.target.closest(".chips, .evform, .evrow")) capHold=Date.now()+1500; });
@@ -2491,10 +2526,10 @@ function hasAction(text, except){
 // The guess while he types: "app", "event", "note" or a block. A + Prep under way is always a to-do for that event.
 function capGuess(text, except){
   const t=String(text||"").trim();
-  if(!t) return prepFor ? "praktisk" : (NOTE_DEFAULT ? "note" : "praktisk");
+  if(!t) return prepFor||stepFor ? "praktisk" : (NOTE_DEFAULT ? "note" : "praktisk");
   const ev=parseEvent(t); if(ev&&ev.dated) return "event";   // a day and a time first, as before R2
   if(looksLikeApp(t)) return "app";
-  if(prepFor || hasAction(t, except) || !NOTE_DEFAULT) return guessBlock(t);
+  if(prepFor || stepFor || hasAction(t, except) || !NOTE_DEFAULT) return guessBlock(t);
   return "note";
 }
 const KIND_LABEL = { praktisk:"To-do · Praktisk", hus:"To-do · Hus", fremtid:"To-do · Fremtid", note:"Note", idea:"Idea", app:"App idea", event:"Event" };
@@ -2880,7 +2915,7 @@ document.addEventListener("keydown", ev=>{
 
 // ---- search, on the device: to-dos (done and archived too), notes, ideas, journal, reading, books, events, day records
 const sNorm = s => String(s||"").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g,"").replace(/ø/g,"o").replace(/æ/g,"ae").replace(/ß/g,"ss");
-const Q_GROUPS = [["todo","To-dos"],["note","Notes"],["idea","Ideas"],["journal","Journal"],["day","Days"],["app","App ideas"],["reading","Reading"],["book","Books"],["event","Events"]];
+const Q_GROUPS = [["todo","To-dos"],["note","Notes"],["idea","Ideas"],["journal","Journal"],["day","Days"],["app","App ideas"],["reading","Reading"],["book","Books"],["event","Events"],["project","Projects"]];
 const Q_SHOW = 6;
 let qBack = 1, qEmpty = 0, qSel = 0, qHits = [], qMore = {};
 const searchIsOpen = () => !document.getElementById("search").hidden;
@@ -2892,7 +2927,9 @@ function searchDocs(){
     const meta = kind==="todo" ? cap(i.block)+" · "+(i.dropped?"dropped":done?"done "+shortDate(done):i.filed&&i.filed.from==="note"?"filed from a note, "+shortDate(i.created):"open since "+shortDate(i.created))
       : kind==="note" ? (i.done?(i.filed?"note, filed as "+(FILED_AS[i.filed.kind]||i.filed.kind).toLowerCase():"note, done")+", ":"note, ")+shortDate(i.created)
       : (done?"built "+shortDate(done):i.dropped?"let go":"open since "+shortDate(i.created));
-    out.push({ kind, id:i.id, text:String(i.text).replace(/\s*\(\d+\s*m\)/i,""), date:done||i.created, meta, open:!i.done&&!i.dropped, item:i }); });
+    const pj=i.project&&projById(i.project);   // R7: a to-do is found by its project's name too
+    out.push({ kind, id:i.id, text:String(i.text).replace(/\s*\(\d+\s*m\)/i,""), ...(pj?{ extra:pj.name }:{}), date:done||i.created, meta:meta+(pj?" · "+pj.name:""), open:!i.done&&!i.dropped, item:i }); });
+  projAll().forEach(p=>out.push({ kind:"project", id:p.id, text:p.name, extra:p.outcome||"", date:p.created||"", meta:{active:"active",someday:"someday",done:"done"}[p.status]+(p.by?" · by "+shortDate(p.by):"") }));
   tbList("quarry").filter(q=>q&&q.status!=="moved"&&q.status!=="benched").forEach(q=>out.push({ kind:"idea", id:q.id, text:q.text, extra:[q.source, q.outcome].filter(Boolean).join(" "), date:String(q.createdAt||"").slice(0,10),
     meta:[shortDate(String(q.createdAt||"").slice(0,10)||today), q.source, q.status&&q.status!=="open"?q.status:""].filter(Boolean).join(" · ") }));
   const months=new Set([monthOf(now())].concat(Object.keys(jMonths)));
@@ -3013,6 +3050,8 @@ function openHit(h){
   if(h.kind==="idea"){ tbTab="ideas"; ideasAll=true; showPage("tb");
     afterRender(()=>{ const b=byData("data-tbidea", h.id)||byData("data-tbwork", h.id); flash(b&&b.closest("li")); }); return; }
   if(h.kind==="book"){ openBook(h.id); return; }   // R6: the book's own page
+  if(h.kind==="project"){ showPage("todos"); const p=projById(h.id); if(p&&p.status!=="active"){ projEditing=p.id; render(); }   // R7: a project in Focus, Someday or Done
+    afterRender(()=>flash(byData("data-pedit", h.id)&&byData("data-pedit", h.id).closest("li"))); return; }
   if(h.kind==="event" && h.date>=today){ showPage("todos");
     afterRender(()=>flash([...document.querySelectorAll("#cu li")].find(li=>li.textContent.includes(h.text)))); return; }
   openDay(h.date);   // journal, day, reading, a past event
@@ -3333,6 +3372,205 @@ document.querySelector(".wrap").addEventListener("click",ev=>{
     render(); tbSync(); return; }
 });
 // =====================================================================
+// R7 (12 Dec 2026): horizons. Projects and focus, a level above the week.
+//  - projects.json (this app writes, through the sync layer): id, name, outcome in one line, optional `by`, status active,
+//    someday or done; `dropped` takes one away. At most MAX_ACTIVE active; a sixth asks which one goes to Someday.
+//  - An inbox item may carry `project`. A project's next step is its first open to-do in the usual order (due within a week,
+//    this week, importance, oldest); it goes before the other items of the same importance everywhere (byImportance), as
+//    the planner does with the same rule (planner.py apply_projects).
+//  - Focus at the top of the To-dos page: each active project with its next step, its count and its date, or "No next step"
+//    (a plain rule, his answer 3); an event he captured with prep is shown as a project of its own kind, read from events.json
+//    and the prep items, never copied; Someday and Done folded under it.
+//  - + Step on a project: what he types next is a to-do of that project (like + Prep). A new to-do with no project is offered
+//    one at once when its words match a project (PROJECT_GUESS, his answer 4), and in the evening from Claude's triage.
+//  - Quarter review: packs the quarter's numbers into a prompt and opens Claude; the outcome he pastes back is written to
+//    tuning/YYYY-QN-review.md (this app is its only writer).
+// =====================================================================
+// `var`, not `let`: byImportance (02) reads it, and a sort may run before this part of the script has been reached
+var projects = ls.get("overblik.projects", { items:[], dirty:false });
+const MAX_ACTIVE = 5;
+const PROJECT_GUESS = true;   // his answer 4 (12 Dec): offer a project at once from the words, before the evening triage
+let projEditing=null, projAsk=null, stepFor=null, quarterOpen=false, quarterNote=ls.get("overblik.quarter", null);
+const projAll = () => ((projects&&projects.items)||[]).filter(p=>!p.dropped);
+const projById = id => projAll().find(p=>p.id===id) || null;
+const projOrder = (x,y) => (x.by||"9999").localeCompare(y.by||"9999") || (x.created||"").localeCompare(y.created||"") || x.id.localeCompare(y.id);
+const projActive = () => projAll().filter(p=>p.status==="active").sort(projOrder);
+const projOpen = p => items.filter(i=>i.project===p.id && BLOCKS.includes(i.block) && !i.done);
+function projSave(p, why){ p.updated=new Date().toISOString(); projects.dirty=true; ls.set("overblik.projects",projects); render(); sync(why||"project"); }
+function projStatus(p, st){   // keeps the moves, so the quarter review can say what moved
+  if(p.status===st) return; const at=new Date().toISOString();
+  p.moves=(p.moves||[]).concat({ to:st, at }); p.status=st; if(st==="done") p.doneAt=at; else delete p.doneAt;
+}
+
+// ---- the next step (shared with byImportance in 02)
+const byBase = (x,y) => (urgent(y)-urgent(x)) || (urgent(x)&&urgent(y)&&byOf(x).localeCompare(byOf(y))) || (thisWeek(y)-thisWeek(x)) || imp(y)-imp(x) || x.created.localeCompare(y.created) || x.id.localeCompare(y.id);
+let nextMemo={ key:null, ids:new Set(), of:{} };
+function nextSteps(){
+  const act=new Set(((projects&&projects.items)||[]).filter(p=>p.status==="active"&&!p.dropped).map(p=>p.id));
+  if(!act.size) return nextMemo={ key:"", ids:new Set(), of:{} };
+  const key=[ymd(now()), [...act].join(), items.length, items.reduce((m,i)=>(i.updated||"")>m?i.updated:m,""), (triage&&triage.generated)||""].join("|");
+  if(nextMemo.key===key) return nextMemo;
+  const of={}; items.filter(i=>i.project&&act.has(i.project)&&BLOCKS.includes(i.block)&&isDue(i)).sort(byBase).forEach(i=>{ if(!of[i.project]) of[i.project]=i; });
+  return nextMemo={ key, ids:new Set(Object.values(of).map(i=>i.id)), of };
+}
+function isNextStep(i){ return !!(i && i.project && nextSteps().ids.has(i.id)); }
+
+// ---- on a to-do row: its project, and a project offered (Claude's triage, or his words matching a project)
+function projTag(it){ const p=it.project&&projById(it.project); return p?` · ${esc(p.name)}${isNextStep(it)?" (next)":""}`:""; }
+function projGuess(it){
+  // a word of the project's name (its own word or the start of a compound: "jul" in "julepapir") counts 2, a word of its
+  // outcome 1, a word of a to-do already in it 1 (5 letters or more, also inside a compound); 2 or more and no tie offers it
+  if(!PROJECT_GUESS) return null; const w=capWords(it.text); if(!w.length) return null;
+  let best=null, top=0, tie=false;
+  projAll().filter(p=>p.status!=="done").forEach(p=>{
+    const name=capWords(p.name), out=capWords(p.outcome||"").filter(x=>x.length>=5);
+    const theirs=allItems().filter(i=>i.project===p.id&&i.id!==it.id).flatMap(i=>capWords(i.text)).filter(x=>x.length>=5);
+    let s=0; w.forEach(x=>{ if(name.some(k=>x===k||x.startsWith(k))) s+=2; else if(out.some(k=>inWord(x,k))||theirs.some(k=>inWord(x,k))) s+=1; });
+    if(s>top){ top=s; best=p; tie=false; } else if(s&&s===top) tie=true; });
+  return top>=2 && !tie ? best : null;
+}
+function projSuggest(it){
+  if(it.done||it.project||it.noproject||!BLOCKS.includes(it.block)) return "";
+  const t=tri(it), tp=t&&t.project&&projById(t.project), p=tp&&tp.status!=="done" ? tp : projGuess(it); if(!p) return "";
+  return `<li class="edit tri"><span>${tp?"Claude: part of":"Part of"} ${esc(p.name)}?</span><span class="acts"><button class="pick" type="button" data-projsug="${esc(it.id)}" data-v="${esc(p.id)}">Add</button><button class="pick" type="button" data-projsug="${esc(it.id)}" data-v="no">Not part of it</button></span></li>`;
+}
+function projSelect(it){
+  const list=projAll().filter(p=>p.status!=="done"||p.id===it.project).sort(projOrder);
+  if(!list.length && !it.project) return "";
+  return `<select id="e-project" aria-label="Project"><option value="">No project</option>${list.map(p=>`<option value="${esc(p.id)}"${it.project===p.id?" selected":""}>${esc(p.name)}${p.status==="someday"?" (someday)":""}</option>`).join("")}</select>`;
+}
+
+// ---- Focus
+const tickBox = id => `<button class="box" aria-label="Mark done" data-id="${esc(id)}"><svg viewBox="0 0 12 12" fill="none" stroke-width="2"><path d="M2 6.5l2.5 2.5L10 3.5"/></svg></button>`;
+const plain = t => t.replace(/\s*\(\d+\s*m\)/i,"");
+function projFormHTML(p){
+  const v=p||{};
+  return `<li class="fc-f"><input id="pj-name" value="${esc(v.name||"")}" placeholder="Project, like Jul 2026" aria-label="Project" autocomplete="off">`
+    + `<input id="pj-out" value="${esc(v.outcome||"")}" placeholder="Done when … (one line)" aria-label="Outcome" autocomplete="off">`
+    + `<label class="e-by">by <input id="pj-by" type="date" value="${esc(v.by||"")}" aria-label="By"></label>`
+    + `<span class="acts"><button class="pick" type="button" id="pj-save">Save</button><button class="pick" type="button" id="pj-cancel">Cancel</button>`
+    + (p ? (p.status==="active"?`<button class="pick" type="button" data-pst="someday">Someday</button>`:`<button class="pick" type="button" data-pst="active">Make active</button>`)
+      + (p.status!=="done"?`<button class="pick" type="button" data-pst="done">Done</button>`:"") + `<button class="pick" type="button" data-pst="drop">Drop</button>` : "")
+    + `</span></li>`;
+}
+function projLI(p){
+  if(projEditing===p.id) return projFormHTML(p);
+  const open=projOpen(p), nx=nextSteps().of[p.id], later=!nx&&open.filter(i=>i.due&&i.due>ymd(now())).sort((x,y)=>x.due.localeCompare(y.due))[0];
+  const meta=[p.by?`by ${evLabel({date:p.by})}`:"", `${open.length} open`].filter(Boolean).join(" · ");
+  return `<li class="fc-p${nx?"":" none"}"><div class="fc-h"><button type="button" class="fc-name" data-pedit="${esc(p.id)}">${esc(p.name)}</button><span class="mono${p.by&&p.by<ymd(now())?" late":""}">${esc(meta)}</span></div>`
+    + (p.outcome?`<div class="fc-o">${esc(p.outcome)}</div>`:"")
+    + (nx ? `<div class="item fc-n">${tickBox(nx.id)}<span class="txt">${esc(plain(nx.text))}<small>Next step · ${esc(nx.block[0].toUpperCase()+nx.block.slice(1))}${byOf(nx)?` · by ${esc(evLabel({date:byOf(nx)}))}`:""}</small></span></div>`
+      : later ? `<div class="fc-none">Next step from ${esc(evLabel({date:later.due}))}: ${esc(plain(later.text))}</div>` : `<div class="fc-none">No next step</div>`)
+    + `<div class="fc-a"><button type="button" class="link" data-pstep="${esc(p.id)}">+ Step</button></div></li>`;
+}
+function eventProjects(){   // an event with prep is a project of its own kind: read from events.json and the prep items, never copied
+  return comingUp().filter(e=>e.kind==="event").map(e=>({ e, prep:items.filter(i=>i.prep&&i.prep.id===e.id) })).filter(x=>x.prep.length);
+}
+function renderFocus(){
+  const el=document.getElementById("fc"); if(!el) return;
+  const act=projActive(), some=projAll().filter(p=>p.status==="someday").sort(projOrder), done=projAll().filter(p=>p.status==="done").sort((x,y)=>(y.doneAt||"").localeCompare(x.doneAt||"")), evs=eventProjects();
+  document.getElementById("fc-count").textContent=`${act.length}/${MAX_ACTIVE} active`;
+  const ask=projAsk&&projById(projAsk);
+  el.innerHTML=(projEditing==="new"?projFormHTML(null):"")
+    + (ask?`<li class="fc-ask"><span>Five is the most. Which goes to Someday for “${esc(ask.name)}”?</span><span class="acts">${act.map(p=>`<button class="pick" type="button" data-pswap="${esc(p.id)}">${esc(p.name)}</button>`).join("")}<button class="pick" type="button" data-pswap="">Keep ${esc(ask.name)} in Someday</button></span></li>`:"")
+    + act.map(projLI).join("")
+    + evs.map(({e,prep})=>{ const open=prep.filter(i=>!i.done).sort(byBase), nx=open[0];
+        return `<li class="fc-p fc-ev"><div class="fc-h"><b>${esc(e.title)}</b><span class="mono">${esc(evLabel(e))} ${esc(e.start)} · event · ${open.length} open</span></div>`
+          + (nx?`<div class="item fc-n">${tickBox(nx.id)}<span class="txt">${esc(plain(nx.text))}<small>Next prep · by ${esc(evLabel({date:byOf(nx)||prepBy(e.date)}))}</small></span></div>`:`<div class="fc-o">All prep done</div>`)
+          + `<div class="fc-a"><button type="button" class="link" data-prep="${esc(e.id)}">+ Prep</button></div></li>`; }).join("")
+    + (!act.length&&projEditing!=="new"?`<li class="empty">No projects yet: the few things you are working towards over weeks, each with its next step.</li>`:"");
+  const fold=(cls,title,list,btn)=>list.length?`<details class="fc-some ${cls}"${list.some(p=>p.id===projEditing)?" open":""}><summary>${title} (${list.length})</summary><ul>${list.map(p=>projEditing===p.id?projFormHTML(p):`<li><button type="button" class="fc-name" data-pedit="${esc(p.id)}">${esc(p.name)}</button>${p.outcome?` <small>${esc(p.outcome)}</small>`:""}${btn(p)}</li>`).join("")}</ul></details>`:"";
+  document.getElementById("fc-more").innerHTML=fold("some","Someday",some,p=>` <button class="pick" type="button" data-pact="${esc(p.id)}">Make active</button>`)
+    + fold("done","Done",done,p=>` <small class="mono">${esc((p.doneAt||"").slice(0,10))}</small>`);
+  const q=quarterOf(now());
+  document.getElementById("fc-foot").innerHTML=`<button type="button" class="link" id="pj-new">+ Project</button><button type="button" class="link" id="pj-quarter">Quarter review</button>`
+    + (quarterOpen?`<div class="fc-q"><div class="src">Opened Claude with ${esc(q.key)} so far. When you are done, paste the outcome here; it is kept in the hub under tuning/${esc(q.key)}-review.md.</div><textarea id="pq-text" rows="5" placeholder="Paste the outcome of the review"></textarea><span class="acts"><button class="pick" type="button" id="pq-save">Save</button><button class="pick" type="button" id="pq-cancel">Cancel</button></span></div>`
+      : quarterNote ? `<div class="src">${esc(quarterNote.key)} review ${quarterNote.pending?"waiting to sync":"saved"} ${esc((quarterNote.at||"").slice(0,10))}</div>` : "");
+}
+
+// ---- the quarter review
+function quarterOf(d){   // the first three weeks of a quarter review the one before it
+  const x=new Date(d); x.setDate(x.getDate()-21); const y=x.getFullYear(), q=Math.floor(x.getMonth()/3);
+  const from=`${y}-${String(q*3+1).padStart(2,"0")}-01`, end=new Date(y, q*3+3, 0);
+  return { key:`${y}-Q${q+1}`, from, to:ymd(end) };
+}
+function quarterPrompt(d){
+  const q=quarterOf(d), inQ=s=>!!s&&s.slice(0,10)>=q.from&&s.slice(0,10)<=q.to, lines=[];
+  const weeks=(weekly||[]).filter(w=>w.from>=q.from&&w.from<=q.to);
+  lines.push(`Weeks logged: ${weeks.length}${weeks.some(w=>w.week==="2026-W47")?" (week 47, the first, is listed but left out of the averages)":""}.`);
+  weeks.forEach(w=>{ const g=groupsOf(w), th=w.themes||{}, ib=w.inbox||{};
+    lines.push(`${w.week}: `+Object.entries(g).map(([k,v])=>`${k} ${v.done}${targets.targets&&targets.targets[k]!=null?`/${targets.targets[k]}`:""} h`).join(", ")
+      + (Object.keys(th).length?`; themes `+Object.entries(th).map(([k,v])=>`${k} ${v.hours} of ${v.budget} h`).join(", "):"")
+      + (ib.captured!=null?`; to-dos in ${ib.captured}, done ${ib.done}`:"")
+      + (w.logged?`; rows logged ${w.logged.rows} (done ${w.logged.done}, partly ${w.logged.partly}, skipped ${w.logged.skipped})`:"")); });
+  const avg=weeks.filter(w=>w.week!=="2026-W47");
+  if(avg.length){ const sum={}; avg.forEach(w=>Object.entries(groupsOf(w)).forEach(([k,v])=>{ sum[k]=(sum[k]||0)+(v.done||0); }));
+    lines.push(`Average per week (${avg.length} weeks): `+Object.entries(sum).map(([k,v])=>`${k} ${Math.round(v/avg.length*10)/10} h`).join(", ")+"."); }
+  const all=allItems().filter(i=>BLOCKS.includes(i.block));
+  const dropped=all.filter(i=>i.dropped&&inQ(i.done));
+  lines.push(`To-dos: ${all.filter(i=>inQ(i.created)).length} in, ${all.filter(i=>i.done&&!i.dropped&&!i.moved&&inQ(i.done)).length} done, ${dropped.length} dropped, ${all.filter(i=>!i.done).length} open now.`);
+  if(dropped.length) lines.push(`Dropped: ${dropped.map(i=>plain(i.text)).join("; ")}.`);
+  const P=projAll(), moved=p=>(p.moves||[]).filter(m=>inQ(m.at));
+  lines.push(`Projects active now: ${projActive().map(p=>`${p.name} (${p.outcome||"no outcome"}${p.by?`, by ${p.by}`:""}; ${projOpen(p).length} open, next: ${nextSteps().of[p.id]?plain(nextSteps().of[p.id].text):"none"})`).join("; ")||"none"}.`);
+  const started=P.filter(p=>inQ(p.created)), fin=P.filter(p=>p.status==="done"&&inQ(p.doneAt)), parked=P.filter(p=>moved(p).some(m=>m.to==="someday"));
+  lines.push(`Projects started: ${started.map(p=>p.name).join(", ")||"none"}. Finished: ${fin.map(p=>p.name).join(", ")||"none"}. Moved to someday: ${parked.map(p=>p.name).join(", ")||"none"}. Someday now: ${P.filter(p=>p.status==="someday").map(p=>p.name).join(", ")||"none"}.`);
+  return "https://claude.ai/new?q=" + encodeURIComponent(`Be my reviewer for the quarter ${q.key} (${q.from} to ${q.to}). Below are the numbers from my planner. Ask me what the numbers do not show before you conclude anything, push back where my weeks and my projects do not match, and keep it short. When I say we are done, write an outcome I can paste back into my notes: at most six short lines, no heading, no bullets: what went well, what did not, which projects to keep, park, finish or start, and one change to my week.\n\n${lines.join("\n")}`);
+}
+async function flushQuarter(){   // the pasted outcome goes to tuning/YYYY-QN-review.md, appended under the date; offline it waits
+  if(!quarterNote||!quarterNote.pending||!configured()) return;
+  const path=`tuning/${quarterNote.key}-review.md`;
+  for(let attempt=0; attempt<3; attempt++){
+    const r=await ghGet(path);
+    const head=r.missing?`# Quarter review ${quarterNote.key}\n\nWritten by the Overblik app: the outcome of the quarter review he pasted back, under the day he saved it.\n`:r.text.replace(/\n*$/,"\n");
+    const put=await ghPut(path, `${head}\n## ${quarterNote.at.slice(0,10)}\n\n${quarterNote.text.trim()}\n`, r.missing?null:r.sha, `overblik: quarter review ${quarterNote.key}`);
+    if(!put.conflict){ quarterNote={ ...quarterNote, pending:false }; ls.set("overblik.quarter",quarterNote); return; }
+  }
+  throw new Error(`${path}: could not write`);
+}
+
+// ---- taps
+TAPS.unshift(["[data-pstep], [data-pedit], #pj-new, #pj-save, [data-pact], [data-pst], [data-pswap]","project"],["[data-projsug]","projsug"],["#pj-quarter, #pq-save","quarter"]);
+function projAddActive(p){   // a sixth active one asks which goes to Someday; until he picks, the new one waits there
+  if(projActive().filter(x=>x.id!==p.id).length>=MAX_ACTIVE){ projStatus(p,"someday"); projAsk=p.id; } else { projStatus(p,"active"); projAsk=null; }
+}
+document.querySelector(".wrap").addEventListener("click",ev=>{
+  const t=ev.target;
+  if(t.closest("#pj-new")){ projEditing="new"; projAsk=null; render(); afterRender(()=>{ const x=document.getElementById("pj-name"); if(x) x.focus(); }); return; }
+  const ed=t.closest("button[data-pedit]"); if(ed){ projEditing=projEditing===ed.dataset.pedit?null:ed.dataset.pedit; render(); return; }
+  if(t.closest("#pj-cancel")){ projEditing=null; leaveField(); render(); return; }
+  if(t.closest("#pj-save")){
+    const name=(document.getElementById("pj-name").value||"").trim(), outcome=(document.getElementById("pj-out").value||"").trim(), by=document.getElementById("pj-by").value||"";
+    leaveField(); if(!name){ projEditing=null; render(); return; }
+    if(projEditing==="new"){ const p={ id:"p-"+uid(), name, outcome, created:ymd(now()), status:null, ...(by?{by}:{}) }; projects.items.push(p); projAddActive(p); projEditing=null; projSave(p,"project"); return; }
+    const p=projById(projEditing); projEditing=null; if(!p){ render(); return; }
+    p.name=name; p.outcome=outcome; if(by) p.by=by; else delete p.by; projSave(p,"project"); return;
+  }
+  const st=t.closest("button[data-pst]"); if(st){ const p=projById(projEditing); projEditing=null; leaveField(); if(!p){ render(); return; }
+    if(st.dataset.pst==="drop"){ p.dropped=true; if(projAsk===p.id) projAsk=null; } else if(st.dataset.pst==="active") projAddActive(p); else { projStatus(p, st.dataset.pst); if(projAsk===p.id) projAsk=null; }
+    projSave(p,"project"); return; }
+  const ac=t.closest("button[data-pact]"); if(ac){ const p=projById(ac.dataset.pact); if(p){ projAddActive(p); projSave(p,"project"); } return; }
+  const sw=t.closest("button[data-pswap]"); if(sw){ const p=projById(projAsk); projAsk=null; if(!p){ render(); return; }
+    if(sw.dataset.pswap){ const o=projById(sw.dataset.pswap); if(o){ projStatus(o,"someday"); o.updated=new Date().toISOString(); } projStatus(p,"active"); }
+    projSave(p,"project"); return; }
+  const sp=t.closest("button[data-pstep]"); if(sp){ const p=projById(sp.dataset.pstep); if(!p) return;
+    stepFor={ id:p.id, name:p.name, until:new Date(now().getTime()+10*60000).toISOString() }; prepFor=null;
+    if(!BLOCKS.includes(block)){ chipByHand=false; capMenu=false; showBlock(capGuess(document.getElementById("cap").value)); }
+    window.scrollTo(0,0); renderEvents(); syncCap(); document.getElementById("cap").focus(); return; }
+  if(t.closest("#step-done")){ stepFor=null; renderEvents(); syncCap(); return; }
+  const sg=t.closest("button[data-projsug]"); if(sg){ const it=items.find(i=>i.id===sg.dataset.projsug); if(!it) return;
+    if(sg.dataset.v==="no") it.noproject=true; else { it.project=sg.dataset.v; delete it.noproject; }
+    it.updated=new Date().toISOString(); meta.dirty=true; saveLocal(); render(); sync("project"); return; }
+  if(t.closest("#pj-quarter")){ quarterOpen=true; render(); window.open(quarterPrompt(now()), "_blank", "noopener"); afterRender(()=>{ const x=document.getElementById("pq-text"); if(x) x.focus(); }); return; }
+  if(t.closest("#pq-cancel")){ quarterOpen=false; leaveField(); render(); return; }
+  if(t.closest("#pq-save")){ const v=(document.getElementById("pq-text").value||"").trim(); quarterOpen=false; leaveField();
+    if(v){ quarterNote={ key:quarterOf(now()).key, text:v, at:new Date().toISOString(), pending:true }; ls.set("overblik.quarter",quarterNote); sync("quarter"); }
+    render(); return; }
+});
+// HUB_FILES row: projects.json (this app writes; merged by id, the newest `updated` wins; `dropped` travels as a flag)
+HUB_FILES.projects = { path:"projects.json", field:"items", store:"overblik.projects", get:()=>projects, set:v=>{ projects=v; },
+  keep:l=>[...l].sort((x,y)=>(x.created||"").localeCompare(y.created||"")||x.id.localeCompare(y.id)),
+  shape:(items,ts)=>({ version:1, updated:ts, items }), message:()=>"overblik: project" };
+// =====================================================================
 // 5. Interactions
 // =====================================================================
 // Capture that sorts itself: the block is guessed while he types, from the words of what he filed before (his own items,
@@ -3387,10 +3625,12 @@ document.querySelector(".wrap").addEventListener("click",e=>{
   if(e.target.closest("#e-save")){
     const it=items.find(i=>i.id===editing), text=document.getElementById("e-text").value.trim(), b=document.getElementById("e-block").value, rv=document.getElementById("e-repeat").value, ov=document.getElementById("e-on").value;
     const r=rv==="wd"?1:(+rv||null), on=rv==="wd"?WORKDAYS:((r===7||r===14)&&ov?[ov]:null), same=(x,y)=>JSON.stringify(x||null)===JSON.stringify(y||null);
+    const pjEl=document.getElementById("e-project"), pv=pjEl?pjEl.value:((it&&it.project)||""), pjWas=(it&&it.project)||"";   // R7
     const bv=(document.getElementById("e-by")||{}).value||"", byWas=it?(it.by||((!it.noby&&(tri(it)||{}).deadline)||"")):"";
     editing=null;
-    if(it && text && (text!==it.text || b!==it.block || r!==(it.repeat||null) || !same(on,it.on) || bv!==byWas)){
+    if(it && text && (text!==it.text || b!==it.block || r!==(it.repeat||null) || !same(on,it.on) || bv!==byWas || pv!==pjWas)){
       it.text=text; it.block=b; if(b==="note"){ delete it.repeat; delete it.due; delete it.on; delete it.by; }
+      if(pv!==pjWas){ if(pv){ it.project=pv; delete it.noproject; } else { delete it.project; it.noproject=true; } }
       if(bv!==byWas){ if(bv){ it.by=bv; delete it.noby; } else { delete it.by; it.noby=true; } }
       if(r!==(it.repeat||null) || !same(on,it.on)){ if(r){ it.repeat=r; if(on) it.on=on; else delete it.on; it.due=firstOn(it.due&&it.due>ymd(now())?it.due:ymd(now()),on); delete it.norepeat; } else { delete it.repeat; delete it.due; delete it.on; it.norepeat=true; } }
       it.updated=new Date().toISOString(); meta.dirty=true; saveLocal(); render(); sync("edit"); }
@@ -3406,7 +3646,7 @@ const capDone = () => { const inp=document.getElementById("cap"); inp.value=""; 
 document.querySelector(".wrap").addEventListener("click",ev=>{   // + Prep: what he adds next is a to-do for that event, due the day before
   if(ev.target.closest("#prep-done")){ prepFor=null; renderEvents(); return; }
   const b=ev.target.closest("button[data-prep]"); if(!b) return; const e=events.items.find(x=>x.id===b.dataset.prep); if(!e) return;
-  prepFor={ id:e.id, title:e.title, date:e.date, until:new Date(now().getTime()+10*60000).toISOString() };
+  stepFor=null; prepFor={ id:e.id, title:e.title, date:e.date, until:new Date(now().getTime()+10*60000).toISOString() };
   if(!BLOCKS.includes(block)){ chipByHand=false; capMenu=false; showBlock(capGuess(document.getElementById("cap").value)); }
   window.scrollTo(0,0); renderEvents(); document.getElementById("cap").focus();
 });
@@ -3435,9 +3675,11 @@ document.getElementById("cap-form").addEventListener("submit",e=>{
     items.push({ id:uid(), text, block:"note", created:ymd(now()), updated:ts, done:null }); meta.dirty=true; saveLocal(); inp.value="";
     chipByHand=false; capMenu=false; showBlock(capGuess("")); render(); inp.focus(); sync("note"); return; }
   const every=parseRepeat(text), pf=prepFor&&BLOCKS.includes(block)&&now()<=new Date(prepFor.until)?prepFor:null;
+  const sf=stepFor&&BLOCKS.includes(block)&&now()<=new Date(stepFor.until)&&projById(stepFor.id)?stepFor:null;   // R7: + Step
   const by=BLOCKS.includes(block)&&!every?(parseBy(text, ymd(now()))||(pf?prepBy(pf.date):null)):null;
-  items.push({ id:uid(), text, block, created:ymd(now()), updated:ts, done:null, ...(by?{by}:{}), ...(pf?{ prep:{ id:pf.id, title:pf.title, date:pf.date } }:{}), ...(every?{ repeat:every.repeat, ...(every.on?{on:every.on}:{}), due:firstOn(ymd(now()),every.on) }:{}) }); meta.dirty=true; saveLocal(); inp.value=""; render();
+  items.push({ id:uid(), text, block, created:ymd(now()), updated:ts, done:null, ...(by?{by}:{}), ...(pf?{ prep:{ id:pf.id, title:pf.title, date:pf.date } }:{}), ...(sf?{ project:sf.id }:{}), ...(every?{ repeat:every.repeat, ...(every.on?{on:every.on}:{}), due:firstOn(ymd(now()),every.on) }:{}) }); meta.dirty=true; saveLocal(); inp.value=""; render();
   if(pf) prepFor.until=new Date(now().getTime()+10*60000).toISOString();
+  if(sf) stepFor.until=new Date(now().getTime()+10*60000).toISOString();
   chipByHand=false; capMenu=false; showBlock(capGuess("")); inp.focus();
   sync("add");
 });

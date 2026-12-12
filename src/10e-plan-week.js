@@ -111,7 +111,8 @@ function renderPlanWeek(n){
       const btn=(v,l)=>`<button class="pick" type="button" data-pw="${s}" data-v="${v}" aria-pressed="${st===v}">${l}</button>`;
       return `<div class="pw-step${st?" "+st:""}"><div class="pw-sh"><span class="pw-n mono">${i+1}</span><b>${label}</b>`
         + (st?`<button type="button" class="link" data-pwopen="${s}">${st==="done"?"done":"skipped"}${open?"":" · open"}</button>`:"") + `</div>`
-        + (open?`<div class="pw-b">${pwBody(s,wk,n)}</div><div class="pw-acts">${btn("done","Done")}${btn("skipped","Skip")}</div>`:"") + `</div>`; }).join("");
+        + (open?`<div class="pw-b">${pwBody(s,wk,n)}</div><div class="pw-acts">${btn("done","Done")}${btn("skipped","Skip")}</div>`:"") + `</div>`; }).join("")
+    + peopleLineHTML(n);   // R8: one folded line, who he has not seen in four weeks or more
 }
 document.querySelector(".wrap").addEventListener("click",ev=>{
   const wk=sweepWeek();

@@ -24,6 +24,7 @@ const SCRIPTS = [
   "10e-plan-week.js",     // R5: Plan the week (Sunday to Monday noon), bookable theme sessions, the booked row on Today
   "10f-ideas-reading.js", // R6: the mentor card, an idea's outcome, one thing from a reading, the book page
   "10g-projects.js",      // R7: projects and Focus, + Step, a project offered, the next step first, the quarter review
+  "10h-trends-people.js", // R8: trends on the Week page (small multiples, skips by weekday), People and when he last saw them
   "11-interactions.js",   // taps, capture, edit
   "12-push-init.js",      // offline shell, push, start-up
 ];
