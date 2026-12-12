@@ -5,6 +5,7 @@
 // Made-up data. Run: node tests/test_dec10.js        (exit code 0 = all checks passed). SHOT_DIR=/path saves screenshots.
 const { chromium } = require('playwright');
 const assert = require('assert');
+const pick = require('./_pick');   // R2: the chips sit behind the label
 const path = require('path');
 const fs = require('fs');
 const http = require('http');
@@ -165,7 +166,7 @@ const TRAIN = { sessions: {}, logs: {}, acts: [], off: [ { from: '2026-01-05', t
     assert.ok(await page.$('#ev-list [data-prep]') && await page.$('#ev-list [data-evcancel]'));
   });
   await check('a missing time is said in amber, Add puts the cursor there and keeps the text', async () => {
-    await page.focus('#cap'); await page.click('.capture .chip.event'); await page.fill('#cap', 'lørdag julefrokost'); await page.dispatchEvent('#cap', 'input');
+    await pick(page, 'event'); await page.fill('#cap', 'lørdag julefrokost'); await page.dispatchEvent('#cap', 'input');
     assert.match(await page.textContent('#ev-prev'), /^Add a time/);
     assert.ok(await page.$eval('#ev-prev', e => e.classList.contains('miss')) && await page.$eval('#ev-start', e => e.classList.contains('miss')));
     await page.press('#cap', 'Enter'); await page.waitForTimeout(200);

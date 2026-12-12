@@ -2,6 +2,7 @@
 // app's format. Made-up entries. Run: node tests/test_tb.js        (exit code 0 = all checks passed)
 const { chromium } = require('playwright');
 const assert = require('assert');
+const pick = require('./_pick');   // R2: the chips sit behind the label
 const path = require('path');
 const APP = 'file://' + path.resolve(__dirname, '..', 'index.html');
 const CFG = { owner: 'someone', repo: 'overblik-data', branch: 'main', token: 'github_pat_TEST', tbRepo: 'tankebaenken-data' };
@@ -76,7 +77,7 @@ const JOURNAL = '# January 2026\n\n## 2026-01-04 21:10 · j-0007\n\nWritten on t
     assert.strictEqual(repos['tankebaenken-data']['journal/2026-01.md'], JOURNAL + '\n## 2026-01-06 20:45 · j-0008\n\n*couch*\n\nA thought about roles.\n');
     assert.strictEqual(state().counters.journal, 8);
   });
-  await page.fill('#cap', 'Why do roles feel heavier at work?'); await page.click('.chip.idea'); await page.press('#cap', 'Enter'); await idle();
+  await page.fill('#cap', 'Why do roles feel heavier at work?'); await pick(page, 'idea'); await page.press('#cap', 'Enter'); await idle();
   await check('the Idé chip puts an idea in the quarry, not a to-do in the inbox', async () => {
     const q = state().quarry.find(x => x.text === 'Why do roles feel heavier at work?');
     assert.ok(q, 'in state.json'); assert.strictEqual(q.id, 'q-0017'); assert.strictEqual(q.status, 'open');

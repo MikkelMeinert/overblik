@@ -2,6 +2,7 @@
 // Made-up events, a mocked GitHub API. Run: node tests/test_events.js        (exit code 0 = all checks passed)
 const { chromium } = require('playwright');
 const assert = require('assert');
+const pick = require('./_pick');   // R2: the chips sit behind the label
 const path = require('path');
 const APP = 'file://' + path.resolve(__dirname, '..', 'index.html');
 const CFG = { owner: 'someone', repo: 'overblik-data', branch: 'main', token: 'github_pat_TEST' };
@@ -79,7 +80,7 @@ const CFG = { owner: 'someone', repo: 'overblik-data', branch: 'main', token: 'g
     assert.strictEqual(await page.inputValue('#ev-cal'), 'Transport', 'the calendar goes back to Transport');
   });
   await check('an event without a time is not saved; the hint says what is missing', async () => {
-    await page.click('.chip.event'); await page.fill('#cap', 'i morgen forældre'); await page.press('#cap', 'Enter'); await settle();
+    await pick(page, 'event'); await page.fill('#cap', 'i morgen forældre'); await page.press('#cap', 'Enter'); await settle();
     assert.strictEqual(JSON.parse(store['events.json']).items.length, 1);
     assert.match(await page.textContent('#ev-prev'), /Add a time/);
     assert.strictEqual(await page.inputValue('#cap'), 'i morgen forældre', 'the text stays for him to fix');

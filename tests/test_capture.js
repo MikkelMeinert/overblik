@@ -2,6 +2,7 @@
 // Run: node tests/test_capture.js        (exit code 0 = all checks passed)
 const { chromium } = require('playwright');
 const assert = require('assert');
+const pick = require('./_pick');   // R2: the chips sit behind the label
 const path = require('path');
 const APP = 'file://' + path.resolve(__dirname, '..', 'index.html');
 
@@ -29,22 +30,23 @@ const APP = 'file://' + path.resolve(__dirname, '..', 'index.html');
   await check('his own filing decides: words he used before go to the same block', async () => {
     await type('Spejl i soveværelset'); assert.strictEqual(await pressed(), 'hus');
     await type('Næste skridt med pensionen'); assert.strictEqual(await pressed(), 'fremtid');
-    await type('Gaver til far'); assert.strictEqual(await pressed(), 'praktisk');
+    await type('Kalendergaver til far'); assert.strictEqual(await pressed(), 'praktisk');
   });
   await check('seed words when he has filed nothing like it', async () => {
     await type('Reparer cykeldæk (30m)'); assert.strictEqual(await pressed(), 'hus');
     await type('Overvej ny karriere'); assert.strictEqual(await pressed(), 'fremtid');
   });
-  await check('no signal is Praktisk', async () => {
+  await check('an action word makes a to-do in Praktisk; no signal at all is a note (R2)', async () => {
     await type('Ring til banken'); assert.strictEqual(await pressed(), 'praktisk');
+    await type('Odd light in the stairwell this morning'); assert.strictEqual(await pressed(), 'note');
   });
   await check('a chip he taps wins until the item is saved', async () => {
-    await type('Ring til '); await page.click('.chip.fremtid'); await page.type('#cap', 'banken');
+    await type('Ring til '); await pick(page, 'fremtid'); await page.type('#cap', 'banken');
     assert.strictEqual(await pressed(), 'fremtid');
     await page.press('#cap', 'Enter');
     const it = await page.evaluate(() => JSON.parse(localStorage.getItem('overblik.items')).find(i => i.text === 'Ring til banken'));
     assert.strictEqual(it.block, 'fremtid');
-    assert.strictEqual(await pressed(), 'praktisk', 'reset after saving');
+    assert.strictEqual(await pressed(), 'note', 'reset after saving: the default kind (R2)');
     await page.type('#cap', 'Mal stuen'); assert.strictEqual(await pressed(), 'hus', 'guessing again for the next item');
   });
   await check('the backlog is folded until he opens it, and stays as he left it', async () => {

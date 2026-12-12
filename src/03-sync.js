@@ -159,6 +159,8 @@ async function sync(reason){
     tbSync();
     await loadCards();
     logTraining(); if(logBook.dirty){ try{ await syncFile(HUB_FILES.log); }catch(e){ console.warn(e); } }
+    if(fileFromTriage()){ try{ await syncFile(HUB_FILES.inbox, "filed"); }catch(e){ console.warn(e); } }   // R2: notes Claude filed, after the inbox merge
+
     setStatus("synced "+clock(meta.lastSync),"ok");
   }catch(e){
     meta.dirty=true; saveLocal();

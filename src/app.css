@@ -43,7 +43,21 @@ header .sub { color: var(--fg-2); font-size: 13px; margin-top: 2px; }
 .chip { font-size: 12.5px; font-weight: 500; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--fg-2); display: inline-flex; align-items: center; gap: 6px; }
 .chip::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
 .chip[aria-pressed="true"] { border-color: var(--c); color: var(--fg); background: color-mix(in srgb, var(--c) 10%, transparent); }
-.chip.praktisk { --c: var(--praktisk); } .chip.hus { --c: var(--hus); } .chip.fremtid { --c: var(--fremtid); } .chip.idea { --c: var(--quiet); } .chip.app { --c: var(--accent); } .chip.event { --c: var(--body); }
+.chip.praktisk { --c: var(--praktisk); } .chip.hus { --c: var(--hus); } .chip.fremtid { --c: var(--fremtid); } .chip.idea { --c: var(--quiet); } .chip.app { --c: var(--accent); } .chip.event { --c: var(--body); } .chip.note { --c: var(--fg-3); }
+/* R2 (12 Dec): one label says the guess; a tap on it opens the choices */
+.kind { font-size: 12.5px; font-weight: 500; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--c, var(--line)); color: var(--fg); display: inline-flex; align-items: center; gap: 6px; background: color-mix(in srgb, var(--c, var(--fg-3)) 8%, transparent); }
+.kind::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c, var(--fg-3)); }
+.kind .hint { font-size: 11.5px; color: var(--fg-3); }
+.kind[aria-expanded="true"] .hint { visibility: hidden; }
+.kind[data-k="praktisk"] { --c: var(--praktisk); } .kind[data-k="hus"] { --c: var(--hus); } .kind[data-k="fremtid"] { --c: var(--fremtid); } .kind[data-k="idea"] { --c: var(--quiet); } .kind[data-k="app"] { --c: var(--accent); } .kind[data-k="event"] { --c: var(--body); } .kind[data-k="note"] { --c: var(--fg-3); }
+.chips .menu { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; flex-basis: 100%; }
+.chips .menu[hidden] { display: none; }
+#notes-sec .notes-l { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+#notes-sec li.note { border-bottom: 1px solid var(--line); padding: 4px 0 8px; display: grid; gap: 6px; }
+#notes-sec li.note .nt { font-size: 14px; }
+#notes-sec li.note .nt small, #notes-sec li.empty small { display: block; color: var(--fg-3); font-size: 12px; }
+#notes-sec li .acts { display: flex; flex-wrap: wrap; gap: 6px; }
+#notes-sec li .acts .pick { min-height: 30px; padding: 4px 10px; }
 .evrow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--fg-2); }
 .evrow select { font: inherit; font-size: 16px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--fg); }
 .capture:not(.active) .chips, .capture:not(.active) .evrow:not(:has(.miss)) { display: none; }   /* 10 Dec: the chips show while the box is in use */

@@ -150,6 +150,7 @@ window.addEventListener("focus",takePendingPage);
 takePendingPage();
 setInterval(render, 60000);
 
+showBlock(capGuess(""));   // R2: the box starts on the default kind (Note), the label says so
 render();
 countUse("open"); countUse("page",page);
 if(configured()) sync("load"); else setStatus("not set up","warn");

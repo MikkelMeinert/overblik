@@ -14,7 +14,8 @@ no dependencies, one script scope). Edit `src/`, run `node build.js`, commit bot
 - `sw.js`: service worker. Caches the shell so the app opens offline, and shows the evening push. Bump `CACHE` on every deploy.
 - `tests/test_log.js`: block-by-block logging on Today (one tap per block, item by item in Praktisk, Hus and Fremtid, log.json merged per row). Run `node tests/test_log.js`.
 - `tests/test_beach.js`: the Beach card from beach.json (7 days, grouping, stale and blocked notes). Run `node tests/test_beach.js`.
-- `tests/test_capture.js`: the block guessed while typing (his own past filing first, seed words second, Praktisk without a signal; a tapped chip wins). Run `node tests/test_capture.js`.
+- `tests/test_capture.js`: the block guessed while typing (his own past filing first, seed words second; a picked kind wins). Run `node tests/test_capture.js`.
+- `tests/test_r2.js`: one capture stream (R2): the guess under the box (to-do, note, event, app idea), the choices behind the label, notes in inbox.json and the Notes list, notes filed from the triage with Undo. `tests/_pick.js` opens the choices and taps one, for the older suites.
 - `tests/test_tb.js`: Tankebænken folded in (journal, reading and library, ideas) against a mocked tankebaenken-data repo in the old app's format. Run `node tests/test_tb.js`.
 - `tests/test_push.js`: the service worker, offline opening and the push opt-in, served over a local http server with the push service stubbed. Run `node tests/test_push.js`.
 - `tests/test_build.js`: `index.html` is what `src/` builds. `tests/test_r1.js`: the sync layer writes every hub file as v32 did (`tests/fixtures/r1_golden.json`, recorded by `tests/r1_scenario.js`), a tap during a write, the offline queue, conflicts, and the inbox archive.

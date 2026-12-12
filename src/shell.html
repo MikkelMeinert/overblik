@@ -50,17 +50,22 @@
 
   <section class="capture" aria-label="Capture">
     <form id="cap-form">
-      <input id="cap" type="text" autocomplete="off" enterkeyhint="done" placeholder="Capture… (the block is guessed as you type)" aria-label="New item">
+      <input id="cap" type="text" autocomplete="off" enterkeyhint="done" placeholder="Capture anything…" aria-label="New item">
       <button class="go" type="submit" id="cap-go">Add</button>
     </form>
-    <div class="chips" role="group" aria-label="Block">
-      <span class="hint">to</span>
-      <button class="chip praktisk" type="button" data-block="praktisk" aria-pressed="true">Praktisk</button>
-      <button class="chip hus" type="button" data-block="hus" aria-pressed="false">Hus</button>
-      <button class="chip fremtid" type="button" data-block="fremtid" aria-pressed="false">Fremtid</button>
-      <button class="chip idea" type="button" data-block="idea" aria-pressed="false">Idé</button>
-      <button class="chip app" type="button" data-block="app" aria-pressed="false">App idea</button>
-      <button class="chip event" type="button" data-block="event" aria-pressed="false">Event</button>
+    <div class="chips" role="group" aria-label="Kind">
+      <button class="kind" type="button" id="cap-kind" data-k="note" aria-expanded="false" aria-controls="cap-menu"><span id="cap-kind-l">Note</span><span class="hint">change</span></button>
+      <span class="menu" id="cap-menu" hidden>
+        <span class="hint">To-do</span>
+        <button class="chip praktisk" type="button" data-block="praktisk" aria-pressed="false">Praktisk</button>
+        <button class="chip hus" type="button" data-block="hus" aria-pressed="false">Hus</button>
+        <button class="chip fremtid" type="button" data-block="fremtid" aria-pressed="false">Fremtid</button>
+        <span class="hint">or</span>
+        <button class="chip note" type="button" data-block="note" aria-pressed="true">Note</button>
+        <button class="chip idea" type="button" data-block="idea" aria-pressed="false">Idea</button>
+        <button class="chip app" type="button" data-block="app" aria-pressed="false">App idea</button>
+        <button class="chip event" type="button" data-block="event" aria-pressed="false">Event</button>
+      </span>
     </div>
     <div class="evform" id="ev-form" hidden>
       <label>Day <input id="ev-date" type="date" aria-label="Day"></label>
@@ -168,6 +173,11 @@
   </div>
 
   <div class="page" data-page="tb" hidden>
+  <section class="sec" id="notes-sec" aria-label="Notes" hidden>
+    <div class="head"><h2>Notes</h2><span class="count mono" id="notes-count"></span></div>
+    <ul class="notes-l" id="notes"></ul>
+    <div id="notes-filed"></div>
+  </section>
   <section class="sec" id="tb-sec" aria-label="Tankebænken">
     <div class="head"><h2>Tankebænken</h2><span class="count mono" id="tb-count"></span></div>
     <div class="chips tb-tabs" role="group" aria-label="Tankebænken">

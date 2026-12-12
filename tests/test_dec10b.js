@@ -155,16 +155,21 @@ const STATE = { version: 1, appVersion: '1.1.1', stones: [], quarry: [], setting
     assert.match(await page.textContent('#t-week .tw-h'), /1 of 5 done/);
   });
 
-  await check('the chips show while the box is in use, and fold away after', async () => {
+  await check('the label shows while the box is in use, the choices behind it, and both fold away after (R2)', async () => {
     await page.evaluate(() => document.getElementById('cap').blur()); await page.waitForTimeout(450);
-    assert.ok(!(await page.isVisible('.capture .chip.hus')), 'idle: the box alone');
+    assert.ok(!(await page.isVisible('#cap-kind')), 'idle: the box alone');
     await page.focus('#cap'); await page.waitForTimeout(50);
-    assert.ok(await page.isVisible('.capture .chip.hus'));
+    assert.ok(await page.isVisible('#cap-kind'));
+    assert.ok(!(await page.isVisible('.capture .chip.hus')), 'the choices wait behind the label');
+    await page.click('#cap-kind'); await page.waitForTimeout(450);
+    assert.ok(await page.isVisible('.capture .chip.hus'), 'a tap on the label opens them');
     await page.click('.capture .chip.hus'); await page.waitForTimeout(450);
-    assert.ok(await page.isVisible('.capture .chip.hus'), 'a picked chip keeps them open');
+    assert.strictEqual(await page.textContent('#cap-kind-l'), 'To-do · Hus');
+    assert.ok(!(await page.isVisible('.capture .chip.hus')), 'the choices close after a pick');
+    assert.ok(await page.isVisible('#cap-kind'), 'a picked kind keeps the label open');
     await page.fill('#cap', 'Oil the hinges'); await page.press('#cap', 'Enter'); await idle();
-    await page.evaluate(() => document.getElementById('cap').blur()); await page.waitForTimeout(1700);   // a chip tap holds them 1.5 s (iOS blurs on a tap)
-    assert.ok(!(await page.isVisible('.capture .chip.hus')));
+    await page.evaluate(() => document.getElementById('cap').blur()); await page.waitForTimeout(1700);   // a tap holds them 1.5 s (iOS blurs on a tap)
+    assert.ok(!(await page.isVisible('#cap-kind')));
     assert.strictEqual(item(hub('inbox.json').items.find(i => i.text === 'Oil the hinges').id).block, 'hus');
   });
   await check('a workout row says the session once; the second meditation is an ordinary row', async () => {

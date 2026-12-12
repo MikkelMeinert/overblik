@@ -140,7 +140,7 @@ function renderAhead(n){
 // page the box with six chips took a quarter of the first screen.
 let capHold=0;
 function syncCap(){ const inp=document.getElementById("cap"), c=document.querySelector(".capture");
-  c.classList.toggle("active", document.activeElement===inp || !!inp.value.trim() || chipByHand || block==="event" || !!prepFor || Date.now()<capHold); }
+  c.classList.toggle("active", document.activeElement===inp || !!inp.value.trim() || chipByHand || capMenu || block==="event" || !!prepFor || Date.now()<capHold); }
 document.getElementById("cap").addEventListener("focus",syncCap);
 document.getElementById("cap").addEventListener("blur",()=>setTimeout(syncCap,Math.max(350,capHold-Date.now()+50)));
 document.querySelector(".capture").addEventListener("pointerdown",ev=>{ if(ev.target.closest(".chips, .evform, .evrow")) capHold=Date.now()+1500; });
@@ -155,7 +155,7 @@ function countUse(kind, name){ const d=ymd(now()), u=usage.days[d]=usage.days[d]
 const TAPS=[["#t-yday [data-log], #t-yday [data-curead]","catchup"],["[data-log]","log"],["[data-why]","why"],["[data-mv], [data-mvto]","move"],["[data-mvdrop]","drop"],["[data-sstart]","session"],
   ["[data-opt]","option"],["[data-acc], #acc-all","accept"],["[data-tri]","triage"],["[data-prep]","prep"],["#what-open","what"],["#off-skip","offskip"],["[data-tbgo]","tankebaenken"],
   ["[data-id]","tick"],["[data-pack]","pack"],["[data-sweep]","sweep"],["[data-ooo]","ooo"],["[data-evcancel]","evcancel"],["[data-tbtoapp]","toapp"],["#tb-r-log","reading"],
-  ["[data-whyday]","notes"],["[data-pkdaily]","packdaily"],["[data-edit]","edit"],[".capture .chip","chip"],["#tabs [data-tab]",null]];
+  ["[data-whyday]","notes"],["[data-pkdaily]","packdaily"],["[data-edit]","edit"],[".capture .chip","chip"],["#cap-kind","kind"],["[data-note]","note"],["[data-unfile]","unfile"],["#tabs [data-tab]",null]];
 document.addEventListener("click",ev=>{ for(const [sel,name] of TAPS){ if(ev.target.closest(sel)){ if(name) countUse("tap",name); return; } } },true);
 document.addEventListener("submit",ev=>{ if(ev.target.closest("#cap-form")) countUse("tap","capture"); else if(ev.target.closest("#eod-f")) countUse("tap","eod"); },true);
 async function syncUsage(){

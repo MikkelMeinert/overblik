@@ -3,6 +3,7 @@
 // out of office for the work calendar. Made-up data. Run: node tests/test_dec1.js        (exit code 0 = all checks passed)
 const { chromium } = require('playwright');
 const assert = require('assert');
+const pick = require('./_pick');   // R2: the chips sit behind the label
 const path = require('path');
 
 const APP = 'file://' + path.resolve(__dirname, '..', 'index.html');
@@ -152,7 +153,7 @@ const INBOX = { version: 1, items: [
   });
   await check('out of office for any day, from the capture box', async () => {
     // the chips show while the box is in use (10 Dec)
-    await page.focus('#cap'); await page.click('.capture .chip.event'); await page.fill('#cap', 'fredag 8.30-11 tandlæge'); await page.selectOption('#ev-cal', 'OOO');
+    await pick(page, 'event'); await page.fill('#cap', 'fredag 8.30-11 tandlæge'); await page.selectOption('#ev-cal', 'OOO');
     await page.press('#cap', 'Enter'); await idle();
     const o = hub('ooo.json').items.filter(x => !x.cancelled);
     assert.deepStrictEqual(o.map(x => [x.date, x.start, x.end]), [['2026-01-09', '08:30', '11:00']]);

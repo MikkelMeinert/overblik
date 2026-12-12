@@ -18,6 +18,7 @@ const SCRIPTS = [
   "08-cards.js",          // reading the planner's cards
   "09-render.js",         // pages, packing, groups, end of day
   "10-dec10.js",          // the usage review picks of 10 Dec, usage counters
+  "10b-capture-stream.js",// R2: one capture stream, notes, triage filing notes with Undo
   "11-interactions.js",   // taps, capture, edit
   "12-push-init.js",      // offline shell, push, start-up
 ];

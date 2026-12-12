@@ -299,7 +299,7 @@ function renderTb(n){
     + (q.status!=="kept"?`<button type="button" data-tbidea="${esc(q.id)}" data-st="kept">Keep for later</button>`:"")
     + (q.status!=="worked"?`<button type="button" data-tbidea="${esc(q.id)}" data-st="worked">Worked</button>`:`<button type="button" data-tbidea="${esc(q.id)}" data-st="open">Reopen</button>`)
     + (q.status==="open"&&looksLikeApp(q.text)?`<button type="button" data-tbtoapp="${esc(q.id)}">Move to App ideas</button>`:"")
-    + `</span></li>`).join("") || '<li><small>No ideas yet. Capture one with the Idé chip.</small></li>';
+    + `</span></li>`).join("") || '<li><small>No ideas yet. Type one above and pick Idea, or file a note as one.</small></li>';
   document.getElementById("tb-src").textContent = (tb.dirty||tb.journal.some(e=>!e.id)) ? "changes waiting to sync to tankebaenken-data" : tb.synced ? `synced ${clock(tb.synced)} with ${tbRepo()}` : "";
 }
 let tbNext={};

@@ -5,6 +5,7 @@
 // The template below is a made-up week. Never put the real one in this repo.
 const { chromium } = require('playwright');
 const assert = require('assert');
+const pick = require('./_pick');   // R2: the chips sit behind the label
 const path = require('path');
 
 const APP = 'file://' + path.resolve(__dirname, '..', 'index.html');
@@ -118,7 +119,7 @@ const NOW = '2026-01-06T12:00:00+01:00'; // a Tuesday in an A week, Europe/Copen
   });
 
   await p1.fill('#cap', 'Call the bank (20m)'); await p1.press('#cap', 'Enter'); await settled(p1);
-  await p1.click('.chip.hus'); await p1.fill('#cap', 'Oil the chain'); await p1.press('#cap', 'Enter'); await settled(p1);
+  await pick(p1, 'hus'); await p1.fill('#cap', 'Oil the chain'); await p1.press('#cap', 'Enter'); await settled(p1);
 
   await check('capture: items land in the right block, concurrent writer is merged', async () => {
     assert.deepStrictEqual(inbox().map(i => [i.text, i.block, i.done]).sort(), [

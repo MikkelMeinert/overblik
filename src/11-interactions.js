@@ -56,29 +56,34 @@ document.querySelector(".wrap").addEventListener("click",e=>{
     const bv=(document.getElementById("e-by")||{}).value||"", byWas=it?(it.by||((!it.noby&&(tri(it)||{}).deadline)||"")):"";
     editing=null;
     if(it && text && (text!==it.text || b!==it.block || r!==(it.repeat||null) || !same(on,it.on) || bv!==byWas)){
-      it.text=text; it.block=b;
+      it.text=text; it.block=b; if(b==="note"){ delete it.repeat; delete it.due; delete it.on; delete it.by; }
       if(bv!==byWas){ if(bv){ it.by=bv; delete it.noby; } else { delete it.by; it.noby=true; } }
       if(r!==(it.repeat||null) || !same(on,it.on)){ if(r){ it.repeat=r; if(on) it.on=on; else delete it.on; it.due=firstOn(it.due&&it.due>ymd(now())?it.due:ymd(now()),on); delete it.norepeat; } else { delete it.repeat; delete it.due; delete it.on; it.norepeat=true; } }
       it.updated=new Date().toISOString(); meta.dirty=true; saveLocal(); render(); sync("edit"); }
     else render();
   }
 });
-const showBlock = b => { block=b; document.querySelectorAll(".capture .chip").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.block===b))); renderEvents(); syncCap(); };
-document.getElementById("cap").addEventListener("input",e=>{ if(!chipByHand){ const ev=parseEvent(e.target.value); showBlock(ev&&ev.dated?"event":guessBlock(e.target.value)); } renderEvents(); });
+const showBlock = b => { block=b; document.querySelectorAll(".capture .chip").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.block===b))); renderCapKind(); renderEvents(); syncCap(); };
+document.getElementById("cap").addEventListener("input",e=>{   // R2: to-do, event, app idea or note; an emptied box starts over
+  if(!e.target.value.trim() && chipByHand && !convertFrom) chipByHand=false;
+  if(!chipByHand) showBlock(capGuess(e.target.value)); renderEvents(); });
 Object.entries(EV_FIELDS).forEach(([k,id])=>document.getElementById(id).addEventListener("input",e=>{ evHand[k]=e.target.value||""; renderEvents(); }));
-const capDone = () => { const inp=document.getElementById("cap"); inp.value=""; evHand={}; document.getElementById("ev-cal").value="Transport"; chipByHand=false; showBlock("praktisk"); render(); inp.focus(); };
+const capDone = () => { const inp=document.getElementById("cap"); inp.value=""; evHand={}; document.getElementById("ev-cal").value="Transport"; chipByHand=false; capMenu=false; showBlock(capGuess("")); render(); inp.focus(); };
 document.querySelector(".wrap").addEventListener("click",ev=>{   // + Prep: what he adds next is a to-do for that event, due the day before
   if(ev.target.closest("#prep-done")){ prepFor=null; renderEvents(); return; }
   const b=ev.target.closest("button[data-prep]"); if(!b) return; const e=events.items.find(x=>x.id===b.dataset.prep); if(!e) return;
   prepFor={ id:e.id, title:e.title, date:e.date, until:new Date(now().getTime()+10*60000).toISOString() };
-  if(block==="event"||block==="idea"||block==="app"){ chipByHand=false; showBlock("praktisk"); }
+  if(!BLOCKS.includes(block)){ chipByHand=false; capMenu=false; showBlock(capGuess(document.getElementById("cap").value)); }
   window.scrollTo(0,0); renderEvents(); document.getElementById("cap").focus();
 });
 // Wishes of 26 and 28 Nov: on the iPhone the page jumped while he typed, first to the bottom, then (after a fix that scrolled
 // the box back into view on every keyboard resize and keystroke, and so fought iOS's own scrolling) up and down. The app
 // no longer scrolls by itself while he types; render() keeps the page from getting shorter and keeps the scroll position
 // while a text field has focus, and html and body no longer have a fixed height.
-document.querySelectorAll(".capture .chip").forEach(c=>c.addEventListener("click",()=>{ chipByHand=true; showBlock(c.dataset.block); document.getElementById("cap").focus(); }));
+document.querySelectorAll(".capture .chip").forEach(c=>c.addEventListener("click",()=>{ chipByHand=true; capMenu=false; showBlock(c.dataset.block); document.getElementById("cap").focus(); }));
+// R2: the label under the box says the guess; a tap opens the choices the six chips offered before, a tap elsewhere closes them
+document.getElementById("cap-kind").addEventListener("click",()=>{ capMenu=!capMenu; renderCapKind(); syncCap(); });
+document.addEventListener("click",e=>{ if(capMenu && !e.target.closest(".capture")){ capMenu=false; renderCapKind(); syncCap(); } });
 document.getElementById("cap-form").addEventListener("submit",e=>{
   e.preventDefault(); const inp=document.getElementById("cap"); const text=inp.value.trim(); if(!text) return;
   const ts=new Date().toISOString();
@@ -91,12 +96,15 @@ document.getElementById("cap-form").addEventListener("submit",e=>{
     events.items.push({ id:uid(), title:v.title, calendar:cal.value, date:v.date, start:v.start, end:v.end, created:ts, updated:ts }); events.dirty=true; ls.set("overblik.events",events); finishConvert();
     capDone(); sync("event"); return;
   }
-  if(block==="idea"){ tbAddIdea(text, "Captured in Overblik"); inp.value=""; chipByHand=false; showBlock("praktisk"); render(); inp.focus(); tbSync(); return; }
+  if(block==="idea"){ tbAddIdea(text, "Captured in Overblik"); inp.value=""; chipByHand=false; capMenu=false; showBlock(capGuess("")); render(); inp.focus(); tbSync(); return; }
+  if(block==="note"){   // R2: kept as it was typed; Claude's triage or a tap in Notes may file it later
+    items.push({ id:uid(), text, block:"note", created:ymd(now()), updated:ts, done:null }); meta.dirty=true; saveLocal(); inp.value="";
+    chipByHand=false; capMenu=false; showBlock(capGuess("")); render(); inp.focus(); sync("note"); return; }
   const every=parseRepeat(text), pf=prepFor&&BLOCKS.includes(block)&&now()<=new Date(prepFor.until)?prepFor:null;
   const by=BLOCKS.includes(block)&&!every?(parseBy(text, ymd(now()))||(pf?prepBy(pf.date):null)):null;
   items.push({ id:uid(), text, block, created:ymd(now()), updated:ts, done:null, ...(by?{by}:{}), ...(pf?{ prep:{ id:pf.id, title:pf.title, date:pf.date } }:{}), ...(every?{ repeat:every.repeat, ...(every.on?{on:every.on}:{}), due:firstOn(ymd(now()),every.on) }:{}) }); meta.dirty=true; saveLocal(); inp.value=""; render();
   if(pf) prepFor.until=new Date(now().getTime()+10*60000).toISOString();
-  chipByHand=false; showBlock("praktisk"); inp.focus();
+  chipByHand=false; capMenu=false; showBlock(capGuess("")); inp.focus();
   sync("add");
 });
 document.querySelector(".wrap").addEventListener("click",e=>{

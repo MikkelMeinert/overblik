@@ -217,12 +217,14 @@ function renderNow(){
     if(stale(it)){ why.push(`open ${Math.round(daysSince(it.created.slice(0,10))/7)} weeks, low importance`); acts.push(["drop","Drop"],["later","In 4 weeks"]); }   // the honest backlog (30 Nov)
     if(!why.length) return "";
     return `<li class="edit tri"><span>Claude: ${esc(why.join("; "))}</span><span class="acts">${acts.map(([v,l])=>`<button class="pick" type="button" data-tri="${esc(it.id)}" data-v="${esc(v)}">${l}</button>`).join("")}<button class="pick" type="button" data-tri="${esc(it.id)}" data-v="no">Keep as is</button></span></li>`; };
+  const filedUndo=it=>it.filed&&it.filed.by==="claude"&&!it.done&&now()-new Date(it.filed.at)<FILED_DAYS*864e5   // R2: a note Claude filed as a to-do or app idea
+    ? `<li class="edit tri"><span>Claude filed this from a note</span><span class="acts"><button class="pick" type="button" data-unfile="${esc(it.id)}">Undo</button></span></li>` : "";
   const row=(it,m)=>`<li class="item${it.done?" done":""}${pending(it)?" pending":""}${imp(it)===3?" imp":""}">
       <button class="box" aria-label="Mark done" data-id="${esc(it.id)}"><svg viewBox="0 0 12 12" fill="none" stroke-width="2"><path d="M2 6.5l2.5 2.5L10 3.5"/></svg></button>
       <button class="txt" data-edit="${esc(it.id)}" aria-label="Edit">${esc(it.text.replace(/\s*\(\d+\s*m\)/i,""))}<small>${it.created===today?"today":new Date(it.created).toLocaleDateString("en-GB",{day:"numeric",month:"short"})}${it.prep&&!it.done?` · for ${esc(it.prep.title)}`:""}</small></button>
       <span class="min">${byOf(it)&&!it.done?`<span class="rep by${byOf(it)<today?" late":urgent(it)?" soon":""}">${byOf(it)<today?"was due":"by"} ${esc(evLabel({date:byOf(it)}))}</span> `:""}${it.repeat?`<span class="rep">${esc(repeatLabel(it))}${it.due&&it.due>ymd(now())?` · ${esc(evLabel({date:it.due}))}`:""}</span> `:it.due&&it.due>ymd(now())?`<span class="rep">from ${esc(evLabel({date:it.due}))}</span> `:""}${m} m</span></li>${it.repeat&&it.due&&!it.done&&daysSince(it.due)>=Math.max(7,2*it.repeat)?`<li class="edit rc"><span>Not done for ${daysSince(it.due)<14?daysSince(it.due)+" days":Math.round(daysSince(it.due)/7)+" weeks"}. Still worth it?</span>
-      <span class="acts">${[["keep","Keep"],["less","Less often"],["drop","Drop"]].map(([v,l])=>`<button class="pick" data-rc="${esc(it.id)}" data-v="${v}">${l}</button>`).join("")}</span></li>`:""}${suggest(it)}${editing===it.id?`<li class="edit"><input id="e-text" value="${esc(it.text)}" aria-label="Text">
-      <select id="e-block" aria-label="Block">${BLOCKS.concat("app").map(b=>`<option value="${b}"${it.block===b?" selected":""}>${b==="app"?"App idea":label(b)}</option>`).join("")}</select>
+      <span class="acts">${[["keep","Keep"],["less","Less often"],["drop","Drop"]].map(([v,l])=>`<button class="pick" data-rc="${esc(it.id)}" data-v="${v}">${l}</button>`).join("")}</span></li>`:""}${suggest(it)}${filedUndo(it)}${editing===it.id?`<li class="edit"><input id="e-text" value="${esc(it.text)}" aria-label="Text">
+      <select id="e-block" aria-label="Block">${BLOCKS.concat("app","note").map(b=>`<option value="${b}"${it.block===b?" selected":""}>${b==="app"?"App idea":label(b)}</option>`).join("")}</select>
       <select id="e-repeat" aria-label="Repeat">${(()=>{ const cur=!it.repeat?"":it.repeat===1?(it.on&&it.on.length===5?"wd":"1"):String(it.repeat);
         return [["","No repeat"],["1","Every day"],["wd","Every workday"],["7","Every week"],["14","Every other week"],["30","Every month"]].map(([v,l])=>`<option value="${v}"${cur===v?" selected":""}>${l}</option>`).join(""); })()}</select>
       <select id="e-on" aria-label="On">${[["","any day"],["mon","Monday"],["tue","Tuesday"],["wed","Wednesday"],["thu","Thursday"],["fri","Friday"],["sat","weekend"],["sun","Sunday"]].map(([v,l])=>`<option value="${v}"${(it.on&&it.on.length===1?it.on[0]:"")===v?" selected":""}>${l}</option>`).join("")}</select>
@@ -245,8 +247,8 @@ function renderNow(){
       bl.appendChild(sec); backCount+=rolls.length;
     }
   });
-  if(!items.some(i=>!i.done)) g.innerHTML='<div class="empty">Nothing open. Type above and press Enter.</div>';
-  document.getElementById("i-count").textContent=`${nextCount} planned · ${items.filter(i=>i.done&&!i.dropped&&i.done.slice(0,10)===today).length} done today`;
+  if(!items.some(i=>!i.done&&BLOCKS.includes(i.block))) g.innerHTML='<div class="empty">Nothing open. Type above and press Enter.</div>';
+  document.getElementById("i-count").textContent=`${nextCount} planned · ${items.filter(i=>i.done&&!i.dropped&&!i.moved&&i.block!=="note"&&i.done.slice(0,10)===today).length} done today`;
   document.getElementById("b-count").textContent=backCount?`${backCount} waiting`:"empty";
   const nSweep=sweepCandidates().filter(i=>daysSince(i.created.slice(0,10))>=STALE_DAYS).length;   // 10 Dec: the sweep replaces "drop or put off"
   document.getElementById("i-honest").innerHTML=esc(honestLine())+(nSweep?` · <button type="button" class="link" id="i-sweep">${nSweep} waiting 2+ weeks: sweep the oldest</button>`:"");
@@ -269,7 +271,7 @@ function renderNow(){
   document.getElementById("a-count").textContent=`${items.filter(i=>i.block==="app"&&!i.done).length} open`;
 
   renderBeach(n);
-  renderEvents(); renderComingUp(); renderYday(n); renderThisWeek(n); renderAhead(n); renderSweep(n); syncCap();
+  renderEvents(); renderComingUp(); renderYday(n); renderThisWeek(n); renderAhead(n); renderSweep(n); renderNotes(); syncCap();
   renderTb(n);
   renderWeek(); renderThemeWeek(); renderGroups(); renderUnrec(day, n);
   renderPacking();
