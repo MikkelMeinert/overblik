@@ -136,16 +136,7 @@ document.querySelector(".wrap").addEventListener("submit",ev=>{ const f=ev.targe
   document.activeElement&&document.activeElement.blur&&document.activeElement.blur(); render(); sync("log");
   const x=document.getElementById("w-what"); if(x) x.focus();
 });
-function renderUnrec(day, n){
-  // From 19:00: one line about the day, saved to his journal (1 Dec: logging in the evening is the habit that stuck, so the
-  // journal rides on it).
-  const el=document.getElementById("t-unrec"); el.hidden=n.getHours()<19; if(el.hidden) return;
-  const date=ymd(n);
-  const lines=(tb.entries||[]).filter(e=>e.date===date).map(e=>({text:e.text})).concat((tb.journal||[]).filter(e=>!e.id&&ymd(new Date(e.createdAt))===date).map(e=>({text:e.text,waiting:true})));
-  el.innerHTML=`<div class="pk-h">One line about today</div>`
-    + (lines.length?`<ul class="eod-list">${lines.map(l=>`<li>${esc(l.text.length>140?l.text.slice(0,140)+"…":l.text)}${l.waiting?' <span class="w">waiting to sync</span>':""}</li>`).join("")}</ul>`:"")
-    + `<form class="eod-f" id="eod-f"><input class="eod" id="eod" type="text" enterkeyhint="done" placeholder="${lines.length?"Another line":"How was today, in one line"}" aria-label="One line about today" autocomplete="off"><button class="pick" type="submit">Save to journal</button></form>`;
-}
+// renderUnrec (the 19:00 line of 1 Dec) is replaced by the day's question: src/10c-day-record.js (R3, 12 Dec).
 // Hours per area from the weekly lines. The build week (W47) is shown but left out of the average: his decision of 22 Nov.
 const NOT_BASELINE=["2026-W47"];
 const AREAS=["Work","Training","Sport","S&M","Out","Praktisk","Hus","Fremtid","Tankebænken","Morning","Home"];
@@ -272,7 +263,7 @@ function renderNow(){
 
   renderBeach(n);
   renderEvents(); renderComingUp(); renderYday(n); renderThisWeek(n); renderAhead(n); renderSweep(n); renderNotes(); syncCap();
-  renderTb(n);
+  renderDays(n); renderTb(n);
   renderWeek(); renderThemeWeek(); renderGroups(); renderUnrec(day, n);
   renderPacking();
   renderTabs();

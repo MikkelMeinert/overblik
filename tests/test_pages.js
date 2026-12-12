@@ -186,7 +186,7 @@ const STATE = { version: 1, appVersion: '1.1.1', stones: [], quarry: [],
   });
   await check('at the end of the day: one line for the journal; what happened is added as a row, not in half hours (10 Dec)', async () => {
     await page.click('#tabs [data-tab="today"]');
-    assert.strictEqual(await page.textContent('#t-unrec .pk-h'), 'One line about today', 'the journal line comes first (1 Dec)');
+    assert.ok(await page.$eval('#t-unrec', el => el.hidden), 'the 19:00 line of 1 Dec is gone; the day\'s question (R3) waits for a row tap or 21:00');
     assert.ok(!(await page.$('[data-unrec]')) && !(await page.$('#hrs-t')), 'the half-hour taps are gone');
     await page.click('#what-open');
     await page.fill('#w-what', 'Visit'); await page.fill('#w-from', '15:30'); await page.fill('#w-to', '17:00'); await page.selectOption('#w-group', 'People');

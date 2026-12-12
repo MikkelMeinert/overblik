@@ -112,10 +112,13 @@ const INBOX = { version: 1, items: [
     assert.ok(!(await rowOfName('Fredagsbeach')));
     assert.match(await page.textContent('#t-notes .optl'), /^Option Fredagsbeach 18:00 I'm going$/);
   });
-  await check('from 19:00: one line about today goes to the journal', async () => {
+  await check('the day\'s question replaces the 19:00 line (R3): not yet with nothing logged, from 21:00 anyway; the answer goes to the journal with it', async () => {
+    assert.ok(await page.$eval('#t-unrec', el => el.hidden), 'at 19:30 with no row logged there is no question yet');
+    await page.clock.setSystemTime(new Date('2026-01-06T21:05:00+01:00')); await page.reload(); await idle();
+    const q = await page.textContent('#t-unrec .q');
     await page.fill('#eod', 'Padel og en rolig aften'); await page.press('#eod', 'Enter'); await idle();
     const md = repos['tankebaenken-data']['journal/2026-01.md'] || '';
-    assert.match(md, /## 2026-01-06 19:30 · j-0001\n\n\*End of day\*\n\nPadel og en rolig aften/);
+    assert.ok(md.includes(`## 2026-01-06 21:05 · j-0001\n\n*End of day · ${q}*\n\nPadel og en rolig aften`), md);
     assert.match(await page.textContent('#t-unrec .eod-list'), /Padel og en rolig aften/);
     assert.strictEqual(await page.getAttribute('#eod', 'placeholder'), 'Another line');
   });

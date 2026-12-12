@@ -158,6 +158,7 @@ async function sync(reason){
     try{ await syncUsage(); }catch(e){ console.warn(e); }
     tbSync();
     await loadCards();
+    loadDays();   // R3: the day record, read in the background (it never holds up a sync)
     logTraining(); if(logBook.dirty){ try{ await syncFile(HUB_FILES.log); }catch(e){ console.warn(e); } }
     if(fileFromTriage()){ try{ await syncFile(HUB_FILES.inbox, "filed"); }catch(e){ console.warn(e); } }   // R2: notes Claude filed, after the inbox merge
 

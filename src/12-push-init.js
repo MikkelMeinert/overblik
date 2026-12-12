@@ -111,7 +111,8 @@ document.addEventListener("visibilitychange",()=>{ if(!document.hidden){ countUs
 document.getElementById("tabs").addEventListener("scroll",e=>e.currentTarget.classList.toggle("at-end", e.currentTarget.scrollLeft+e.currentTarget.clientWidth>=e.currentTarget.scrollWidth-2),{passive:true});
 document.querySelector(".wrap").addEventListener("submit",ev=>{ const f=ev.target.closest("#eod-f"); if(!f) return; ev.preventDefault();
   const inp=document.getElementById("eod"), text=inp.value.trim(); if(!text) return;
-  tb.journal.push({ createdAt:isoNow(), text, where:"End of day" }); tbSave(); inp.value=""; inp.blur(); render(); tbSync(); });
+  tb.journal.push({ createdAt:isoNow(), text, where:dayQ?`End of day · ${dayQ.text}`:"End of day" });   // R3: the question goes with the answer
+  tbSave(); inp.value=""; inp.blur(); render(); tbSync(); });
 document.querySelector(".wrap").addEventListener("click",ev=>{ if(ev.target.closest("#tg-open")){ targetsOpen=true; render(); } });
 document.querySelector(".wrap").addEventListener("change",ev=>{ const i=ev.target.closest("input[data-tg]"); if(!i) return;
   const v=parseFloat(i.value); if(isNaN(v)||v<=0) delete targets.targets[i.dataset.tg]; else targets.targets[i.dataset.tg]=Math.round(v*2)/2;

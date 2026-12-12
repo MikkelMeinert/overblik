@@ -58,6 +58,24 @@ header .sub { color: var(--fg-2); font-size: 13px; margin-top: 2px; }
 #notes-sec li.note .nt small, #notes-sec li.empty small { display: block; color: var(--fg-3); font-size: 12px; }
 #notes-sec li .acts { display: flex; flex-wrap: wrap; gap: 6px; }
 #notes-sec li .acts .pick { min-height: 30px; padding: 4px 10px; }
+/* R3: Days, the day record */
+.days { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.days > li.day { border-bottom: 1px solid var(--line); padding: 6px 0 8px; }
+.days .dh { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; font-size: 14px; }
+.days .dh .ds { font-size: 12.5px; color: var(--fg-2); }
+.days .dj { margin: 4px 0 0; font-size: 14px; white-space: pre-wrap; }
+.days .dj small, .days .d-ago small { color: var(--fg-3); }
+.days .d-l { font-size: 12.5px; color: var(--fg-2); margin-top: 3px; }
+.days .d-more summary { font-size: 12px; color: var(--fg-3); cursor: pointer; margin-top: 4px; }
+.days .d-rows, .days .d-list { list-style: none; margin: 4px 0 0; padding: 0; font-size: 12.5px; display: grid; gap: 2px; }
+.days .d-rows .mono { color: var(--fg-3); font-size: 11.5px; }
+.days .d-rows small, .days .d-list small { color: var(--fg-3); }
+.days .st { font-size: 11.5px; color: var(--fg-3); }
+.days .st.done { color: var(--ok); } .days .st.skipped { color: var(--bad); } .days .st.partly { color: var(--warn); }
+.days .d-h { font-size: 11.5px; color: var(--fg-3); margin-top: 6px; text-transform: uppercase; letter-spacing: .04em; }
+.days .d-ago { font-size: 12.5px; color: var(--fg-2); margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--line); }
+#days-more { margin-top: 6px; }
+.unrec .q { font-size: 14px; color: var(--fg); }
 .evrow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--fg-2); }
 .evrow select { font: inherit; font-size: 16px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--fg); }
 .capture:not(.active) .chips, .capture:not(.active) .evrow:not(:has(.miss)) { display: none; }   /* 10 Dec: the chips show while the box is in use */

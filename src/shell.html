@@ -82,7 +82,7 @@
     <button type="button" data-tab="today">Today</button>
     <button type="button" data-tab="tomorrow">Tomorrow<span class="badge" id="tab-tm-n"></span></button>
     <button type="button" data-tab="todos">To-dos<span class="badge" id="tab-td-n"></span></button>
-    <button type="button" data-tab="tb">Tankebænken</button>
+    <button type="button" data-tab="tb">Journal</button>
     <button type="button" data-tab="week">Week</button>
     <button type="button" data-tab="beach">Beach</button>
   </nav>
@@ -178,10 +178,16 @@
     <ul class="notes-l" id="notes"></ul>
     <div id="notes-filed"></div>
   </section>
+  <section class="sec" id="days-sec" aria-label="Days">
+    <div class="head"><h2>Days</h2><span class="count mono" id="days-count"></span></div>
+    <ul class="days" id="days"></ul>
+    <div id="days-more"></div>
+    <div class="src" id="days-src"></div>
+  </section>
   <section class="sec" id="tb-sec" aria-label="Tankebænken">
     <div class="head"><h2>Tankebænken</h2><span class="count mono" id="tb-count"></span></div>
     <div class="chips tb-tabs" role="group" aria-label="Tankebænken">
-      <button class="chip" type="button" data-tb="journal" aria-pressed="true">Journal</button>
+      <button class="chip" type="button" data-tb="journal" aria-pressed="true">Write</button>
       <button class="chip" type="button" data-tb="read" aria-pressed="false">Read</button>
       <button class="chip" type="button" data-tb="ideas" aria-pressed="false">Ideas</button>
     </div>

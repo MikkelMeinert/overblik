@@ -19,6 +19,7 @@ const SCRIPTS = [
   "09-render.js",         // pages, packing, groups, end of day
   "10-dec10.js",          // the usage review picks of 10 Dec, usage counters
   "10b-capture-stream.js",// R2: one capture stream, notes, triage filing notes with Undo
+  "10c-day-record.js",    // R3: the day record (Days on the Journal page) and the day's question under Today
   "11-interactions.js",   // taps, capture, edit
   "12-push-init.js",      // offline shell, push, start-up
 ];
