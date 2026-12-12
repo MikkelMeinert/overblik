@@ -50,7 +50,7 @@ const URGENT_DAYS = 7;
 const byOf = i => i.by || (!i.noby && (tri(i)||{}).deadline) || null;
 const urgent = i => { const b=byOf(i); return !!b && !i.done && b<=addDays(ymd(now()),URGENT_DAYS); };
 const thisWeek = i => !!i.week && i.week===isoWeekKey(now());   // picked for this week in the Sunday sweep (10 Dec)
-const byImportance = (x,y) => (urgent(y)-urgent(x)) || (urgent(x)&&urgent(y)&&byOf(x).localeCompare(byOf(y))) || (thisWeek(y)-thisWeek(x)) || imp(y)-imp(x) || x.created.localeCompare(y.created) || x.id.localeCompare(y.id);
+const byImportance = (x,y) => (urgent(y)-urgent(x)) || (urgent(x)&&urgent(y)&&byOf(x).localeCompare(byOf(y))) || (thisWeek(y)-thisWeek(x)) || imp(y)-imp(x) || (isNextStep(y)-isNextStep(x)) || x.created.localeCompare(y.created) || x.id.localeCompare(y.id);   // R7: a project's next step first within its importance
 function parseBy(text, from){
   // "til fredag", "inden lørdag", "by Friday", "d. 4. december", "4. dec", "4/12", "inden jul": the date it must be done by.
   // A weekday needs a word before it (til, inden, før, senest, by, before, until, on, på), so "fredagsbar" or a day in a

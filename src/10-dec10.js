@@ -143,7 +143,7 @@ function renderAhead(n){
 // page the box with six chips took a quarter of the first screen.
 let capHold=0;
 function syncCap(){ const inp=document.getElementById("cap"), c=document.querySelector(".capture");
-  c.classList.toggle("active", document.activeElement===inp || !!inp.value.trim() || chipByHand || capMenu || block==="event" || !!prepFor || Date.now()<capHold); }
+  c.classList.toggle("active", document.activeElement===inp || !!inp.value.trim() || chipByHand || capMenu || block==="event" || !!prepFor || !!stepFor || Date.now()<capHold); }
 document.getElementById("cap").addEventListener("focus",syncCap);
 document.getElementById("cap").addEventListener("blur",()=>setTimeout(syncCap,Math.max(350,capHold-Date.now()+50)));
 document.querySelector(".capture").addEventListener("pointerdown",ev=>{ if(ev.target.closest(".chips, .evform, .evrow")) capHold=Date.now()+1500; });

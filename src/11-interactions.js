@@ -53,10 +53,12 @@ document.querySelector(".wrap").addEventListener("click",e=>{
   if(e.target.closest("#e-save")){
     const it=items.find(i=>i.id===editing), text=document.getElementById("e-text").value.trim(), b=document.getElementById("e-block").value, rv=document.getElementById("e-repeat").value, ov=document.getElementById("e-on").value;
     const r=rv==="wd"?1:(+rv||null), on=rv==="wd"?WORKDAYS:((r===7||r===14)&&ov?[ov]:null), same=(x,y)=>JSON.stringify(x||null)===JSON.stringify(y||null);
+    const pjEl=document.getElementById("e-project"), pv=pjEl?pjEl.value:((it&&it.project)||""), pjWas=(it&&it.project)||"";   // R7
     const bv=(document.getElementById("e-by")||{}).value||"", byWas=it?(it.by||((!it.noby&&(tri(it)||{}).deadline)||"")):"";
     editing=null;
-    if(it && text && (text!==it.text || b!==it.block || r!==(it.repeat||null) || !same(on,it.on) || bv!==byWas)){
+    if(it && text && (text!==it.text || b!==it.block || r!==(it.repeat||null) || !same(on,it.on) || bv!==byWas || pv!==pjWas)){
       it.text=text; it.block=b; if(b==="note"){ delete it.repeat; delete it.due; delete it.on; delete it.by; }
+      if(pv!==pjWas){ if(pv){ it.project=pv; delete it.noproject; } else { delete it.project; it.noproject=true; } }
       if(bv!==byWas){ if(bv){ it.by=bv; delete it.noby; } else { delete it.by; it.noby=true; } }
       if(r!==(it.repeat||null) || !same(on,it.on)){ if(r){ it.repeat=r; if(on) it.on=on; else delete it.on; it.due=firstOn(it.due&&it.due>ymd(now())?it.due:ymd(now()),on); delete it.norepeat; } else { delete it.repeat; delete it.due; delete it.on; it.norepeat=true; } }
       it.updated=new Date().toISOString(); meta.dirty=true; saveLocal(); render(); sync("edit"); }
@@ -72,7 +74,7 @@ const capDone = () => { const inp=document.getElementById("cap"); inp.value=""; 
 document.querySelector(".wrap").addEventListener("click",ev=>{   // + Prep: what he adds next is a to-do for that event, due the day before
   if(ev.target.closest("#prep-done")){ prepFor=null; renderEvents(); return; }
   const b=ev.target.closest("button[data-prep]"); if(!b) return; const e=events.items.find(x=>x.id===b.dataset.prep); if(!e) return;
-  prepFor={ id:e.id, title:e.title, date:e.date, until:new Date(now().getTime()+10*60000).toISOString() };
+  stepFor=null; prepFor={ id:e.id, title:e.title, date:e.date, until:new Date(now().getTime()+10*60000).toISOString() };
   if(!BLOCKS.includes(block)){ chipByHand=false; capMenu=false; showBlock(capGuess(document.getElementById("cap").value)); }
   window.scrollTo(0,0); renderEvents(); document.getElementById("cap").focus();
 });
@@ -101,9 +103,11 @@ document.getElementById("cap-form").addEventListener("submit",e=>{
     items.push({ id:uid(), text, block:"note", created:ymd(now()), updated:ts, done:null }); meta.dirty=true; saveLocal(); inp.value="";
     chipByHand=false; capMenu=false; showBlock(capGuess("")); render(); inp.focus(); sync("note"); return; }
   const every=parseRepeat(text), pf=prepFor&&BLOCKS.includes(block)&&now()<=new Date(prepFor.until)?prepFor:null;
+  const sf=stepFor&&BLOCKS.includes(block)&&now()<=new Date(stepFor.until)&&projById(stepFor.id)?stepFor:null;   // R7: + Step
   const by=BLOCKS.includes(block)&&!every?(parseBy(text, ymd(now()))||(pf?prepBy(pf.date):null)):null;
-  items.push({ id:uid(), text, block, created:ymd(now()), updated:ts, done:null, ...(by?{by}:{}), ...(pf?{ prep:{ id:pf.id, title:pf.title, date:pf.date } }:{}), ...(every?{ repeat:every.repeat, ...(every.on?{on:every.on}:{}), due:firstOn(ymd(now()),every.on) }:{}) }); meta.dirty=true; saveLocal(); inp.value=""; render();
+  items.push({ id:uid(), text, block, created:ymd(now()), updated:ts, done:null, ...(by?{by}:{}), ...(pf?{ prep:{ id:pf.id, title:pf.title, date:pf.date } }:{}), ...(sf?{ project:sf.id }:{}), ...(every?{ repeat:every.repeat, ...(every.on?{on:every.on}:{}), due:firstOn(ymd(now()),every.on) }:{}) }); meta.dirty=true; saveLocal(); inp.value=""; render();
   if(pf) prepFor.until=new Date(now().getTime()+10*60000).toISOString();
+  if(sf) stepFor.until=new Date(now().getTime()+10*60000).toISOString();
   chipByHand=false; capMenu=false; showBlock(capGuess("")); inp.focus();
   sync("add");
 });

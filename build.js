@@ -23,6 +23,7 @@ const SCRIPTS = [
   "10d-desk.js",          // R4: the Mac desk (three columns from 900 px), the writing pane, keys and search
   "10e-plan-week.js",     // R5: Plan the week (Sunday to Monday noon), bookable theme sessions, the booked row on Today
   "10f-ideas-reading.js", // R6: the mentor card, an idea's outcome, one thing from a reading, the book page
+  "10g-projects.js",      // R7: projects and Focus, + Step, a project offered, the next step first, the quarter review
   "11-interactions.js",   // taps, capture, edit
   "12-push-init.js",      // offline shell, push, start-up
 ];

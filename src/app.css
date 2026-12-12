@@ -483,3 +483,29 @@ kbd { font: 500 11px/1 var(--font-mono); padding: 2px 5px; border: 1px solid var
 .tb-book .bk-m { color: var(--fg-2); font-size: 12.5px; }
 .tb-book .acts { display: flex; gap: 6px; flex-wrap: wrap; }
 .tb-book .acts button { font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--fg-2); }
+/* R7: Focus, projects at the top of the To-dos page */
+.fc { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.fc > li.fc-p { border-left: 3px solid var(--fg-2); padding: 2px 0 2px 10px; }
+.fc > li.fc-p.none { border-left-color: var(--warn); }
+.fc > li.fc-ev { border-left-color: var(--body); }
+.fc .fc-h { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; column-gap: 8px; font-size: 14px; }
+.fc .fc-h b, .fc .fc-name { font: inherit; font-weight: 500; background: none; border: 0; padding: 0; color: var(--fg); text-align: left; cursor: pointer; }
+.fc .fc-h .mono { font-size: 11.5px; color: var(--fg-3); white-space: nowrap; }
+.fc .fc-h .mono.late { color: var(--bad); }
+.fc .fc-o { font-size: 12.5px; color: var(--fg-2); margin-top: 1px; }
+.fc .fc-n { grid-template-columns: 22px 1fr; border-bottom: 0; padding: 6px 0 2px; }
+.fc .fc-none { font-size: 12.5px; color: var(--warn); margin-top: 4px; }
+.fc .fc-a { font-size: 12.5px; margin-top: 2px; }
+.fc li.empty { font-size: 13px; color: var(--fg-3); }
+.fc .fc-ask, .fc .fc-f { display: grid; gap: 8px; font-size: 13px; }
+.fc .fc-ask .acts, .fc .fc-f .acts, .fc-some .fc-f .acts, .fc-q .acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.fc-f input, .fc-q textarea { font: inherit; font-size: 16px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--fg); min-width: 0; width: 100%; box-sizing: border-box; }
+.fc-f .e-by input { width: auto; }
+.fc-some { margin-top: 10px; font-size: 13px; }
+.fc-some summary { cursor: pointer; color: var(--fg-2); }
+.fc-some ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
+.fc-some .fc-name { font: inherit; background: none; border: 0; padding: 0; color: var(--fg); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.fc-some small { color: var(--fg-3); }
+.fc-foot { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; font-size: 13px; }
+.fc-foot .link, .fc .fc-a .link { font: inherit; background: none; border: 0; color: var(--fg); text-decoration: underline; text-underline-offset: 2px; padding: 0; cursor: pointer; }
+.fc-q { flex-basis: 100%; display: grid; gap: 8px; }

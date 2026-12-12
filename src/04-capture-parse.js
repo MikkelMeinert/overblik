@@ -115,7 +115,9 @@ function renderEvents(){
   } else prev.textContent="";
   const bar=document.getElementById("prep-bar");
   if(prepFor && now()>new Date(prepFor.until)) prepFor=null;
-  bar.hidden=!prepFor;
+  if(stepFor && now()>new Date(stepFor.until)) stepFor=null;   // R7: + Step on a project
+  bar.hidden=!prepFor&&!stepFor;
+  if(stepFor&&!prepFor) bar.innerHTML=`<span><b>Step for ${esc(stepFor.name)}</b>: what you add now is a to-do of this project</span><button type="button" id="step-done">Done</button>`;
   if(prepFor) bar.innerHTML=`<span><b>Prep for ${esc(prepFor.title)}</b> · ${esc(evLabel(prepFor))}: what you add now is due ${esc(evLabel({date:prepBy(prepFor.date)}))}</span><button type="button" id="prep-done">Done</button>`;
   const sent=(events.items||[]).filter(e=>!e.theme&&justSent(e,writerAt)).map(e=>({ key:e.date+e.start, html:`<li><span>Sent: ${esc(evLabel(e))} ${esc(e.start)} to ${esc(e.end)} ${esc(e.title)} · ${esc(e.calendar)}, in your calendar by ${esc(clock(writerAt(e.created).toISOString()))}</span><span class="acts"><button type="button" class="link" data-prep="${esc(e.id)}">+ Prep</button><button type="button" class="link" data-evcancel="${esc(e.id)}">Cancel</button></span></li>` }))
     .concat((ooo.items||[]).filter(o=>justSent(o,workTaskAt)).map(o=>({ key:o.date+o.start, html:`<li><span>Sent: ${esc(evLabel(o))} ${esc(o.start)} to ${esc(o.end)} out of office · work calendar</span><span class="acts"><button type="button" class="link" data-ooocancel="${esc(o.id)}">Cancel</button></span></li>` })));

@@ -1,5 +1,5 @@
 // R4 of the roadmap (12 Dec 2026), at 390 px: nothing changes under 900 px. The same made-up data is opened in the fixture
-// build (tests/fixtures/v37_index.html since R6, which changes the Journal page and the Læsning and Tankebænken rows on purpose; v36 since R5, v35 before) and in this one; on every page the position, size and text of
+// build (tests/fixtures/v38_index.html since R7, which adds Focus at the top of the To-dos page on purpose; v37 since R6, v36 since R5, v35 before) and in this one; on every page the position, size and text of
 // every element with an id that is on screen must be the same. Then the parts R4 adds are checked to stay out of sight.
 // A later session that changes the phone layout on purpose replaces the fixture with the build it starts from and says so.
 // Run: node tests/test_r4_390.js   (exit code 0 = all passed)
@@ -8,7 +8,7 @@ const assert = require('assert');
 const path = require('path');
 const { mockRepos, CFG } = require('./_r4_data');
 const NEW = 'file://' + path.resolve(__dirname, '..', 'index.html');
-const OLD = 'file://' + path.resolve(__dirname, 'fixtures', 'v37_index.html');
+const OLD = 'file://' + path.resolve(__dirname, 'fixtures', 'v38_index.html');
 const PAGES = ['today', 'todos', 'tb', 'week'];
 
 async function open(browser, app, time){
@@ -27,8 +27,13 @@ async function open(browser, app, time){
   return { ctx, page, errs, repos };
 }
 // Every element with an id that is laid out (not display: none), its box and its own text; the page's height
-async function fingerprint(page){
-  return page.evaluate(() => {
+// R7 adds Focus (#fc-sec) at the top of the To-dos page on purpose: in this build it is hidden while the page is measured, so
+// everything else on the page must still sit where the fixture has it; test_r7.js checks Focus itself.
+const ADDED = ['fc-sec'];
+async function fingerprint(page, hide){
+  return page.evaluate(hide => {
+    const held = (hide || []).map(id => document.getElementById(id)).filter(Boolean).map(el => [el, el.style.display]);
+    held.forEach(([el]) => { el.style.display = 'none'; });
     const out = [];
     document.querySelectorAll('[id]').forEach(el => {
       if (!el.getClientRects().length) return;
@@ -36,8 +41,10 @@ async function fingerprint(page){
       if (s.visibility === 'hidden') return;
       out.push([el.id, Math.round(r.x), Math.round(r.y + window.scrollY), Math.round(r.width), Math.round(r.height), (el.innerText || el.value || '').replace(/\s+/g, ' ').slice(0, 120)]);
     });
-    return { els: out, height: document.documentElement.scrollHeight, focus: document.activeElement && document.activeElement.id };
-  });
+    const res = { els: out, height: document.documentElement.scrollHeight, focus: document.activeElement && document.activeElement.id };
+    held.forEach(([el, d]) => { el.style.display = d; });
+    return res;
+  }, hide);
 }
 
 (async () => {
@@ -53,10 +60,10 @@ async function fingerprint(page){
       const o = await open(browser, v === 'old' ? OLD : NEW, time);
       for (const p of PAGES) {
         await o.page.click(`#tabs [data-tab="${p}"]`); await o.page.waitForTimeout(80);
-        prints[v][tag + ' ' + p] = await fingerprint(o.page);
+        prints[v][tag + ' ' + p] = await fingerprint(o.page, v === 'new' ? ADDED : []);
       }
       // the journal page with its Ideas and Read panes open, as he would tap them
-      for (const t of ['ideas', 'read']) { await o.page.click('#tabs [data-tab="tb"]'); await o.page.click(`.tb-tabs [data-tb="${t}"]`); prints[v][tag + ' tb ' + t] = await fingerprint(o.page); }
+      for (const t of ['ideas', 'read']) { await o.page.click('#tabs [data-tab="tb"]'); await o.page.click(`.tb-tabs [data-tb="${t}"]`); prints[v][tag + ' tb ' + t] = await fingerprint(o.page, v === 'new' ? ADDED : []); }
       if (v === 'new') errs.push(...o.errs);
       if (v === 'new' && tag === 'evening') {
         const page = o.page;

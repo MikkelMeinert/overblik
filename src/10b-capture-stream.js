@@ -57,10 +57,10 @@ function hasAction(text, except){
 // The guess while he types: "app", "event", "note" or a block. A + Prep under way is always a to-do for that event.
 function capGuess(text, except){
   const t=String(text||"").trim();
-  if(!t) return prepFor ? "praktisk" : (NOTE_DEFAULT ? "note" : "praktisk");
+  if(!t) return prepFor||stepFor ? "praktisk" : (NOTE_DEFAULT ? "note" : "praktisk");
   const ev=parseEvent(t); if(ev&&ev.dated) return "event";   // a day and a time first, as before R2
   if(looksLikeApp(t)) return "app";
-  if(prepFor || hasAction(t, except) || !NOTE_DEFAULT) return guessBlock(t);
+  if(prepFor || stepFor || hasAction(t, except) || !NOTE_DEFAULT) return guessBlock(t);
   return "note";
 }
 const KIND_LABEL = { praktisk:"To-do · Praktisk", hus:"To-do · Hus", fremtid:"To-do · Fremtid", note:"Note", idea:"Idea", app:"App idea", event:"Event" };
