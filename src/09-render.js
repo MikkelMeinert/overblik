@@ -79,19 +79,7 @@ function renderPacking(){
   document.getElementById("pk-count").textContent=live.length?`${live.length}`:"";
   document.getElementById("pk").hidden=!pkOpen; document.getElementById("pk-toggle").setAttribute("aria-expanded",String(pkOpen));
 }
-async function syncPacking(){
-  // packing.json: this app is its only writer, on every device; merged by id, the newest `updated` wins.
-  const remote=await ghGet("packing.json"); let rr=[]; if(!remote.missing){ try{ rr=JSON.parse(remote.text).rules||[]; }catch(e){} }
-  const merge=(a,b)=>{ const m={}; b.concat(a).forEach(i=>{ const o=m[i.id]; if(!o||(i.updated||"")>(o.updated||"")) m[i.id]=i; }); return Object.values(m); };
-  if(!packing.dirty){ packing={rules:rr,dirty:false}; ls.set("overblik.packing",packing); return; }
-  let list=merge(packing.rules,rr);
-  for(let attempt=0, sha=remote.missing?null:remote.sha; attempt<3; attempt++){
-    const put=await ghPut("packing.json", JSON.stringify({updated:new Date().toISOString(),rules:list},null,1)+"\n", sha, "overblik: packing rule");
-    if(!put.conflict){ const after=merge(packing.rules,list), more=JSON.stringify(after)!==JSON.stringify(list); packing={rules:after,dirty:more}; ls.set("overblik.packing",packing); return; }
-    const again=await ghGet("packing.json"); sha=again.missing?null:again.sha; let ai=[]; if(!again.missing){ try{ ai=JSON.parse(again.text).rules||[]; }catch(e){} } list=merge(packing.rules,ai);
-  }
-  throw new Error("packing.json: could not write");
-}
+// packing.json syncs through HUB_FILES (03-sync.js) since 12 Dec.
 // ---- groups (26 Nov): the six he chose; "Sport" and "Upkeep" are working names (rename here and in planner.py GROUPS).
 const GROUPS = { Work:["Work"], Sport:["Training","Sport"], People:["S&M","Out"], Upkeep:["Praktisk","Hus"], Mind:["Tankebænken","Morning","Fremtid"], Rest:["Home"] };
 let targets = ls.get("overblik.targets", {targets:{},dirty:false});   // hours per week he wants per group; written to targets.json
@@ -109,26 +97,7 @@ function renderGroups(){
         + (showT?`<td><input class="tg" type="number" inputmode="decimal" min="0" step="0.5" data-tg="${esc(k)}" value="${t??""}" placeholder="·" aria-label="Target for ${esc(k)}, hours a week"></td>`:"")+`<td class="avg">${f(avg(k))}</td></tr>`; }).join("")
   }</tbody></table><div class="src">Done: the calendar, less what you logged as skipped, plus the hours you gave at the end of a day. Avg: ordinary weeks.${showT?" Targets are hours a week; the monthly tuning reads them.":` <button type="button" class="link" id="tg-open">Set targets</button>`}</div>`;
 }
-async function syncPackTicks(){
-  // pack_ticks.json (12 Dec): this app is its only writer, on every device. Merged per date and item like log.json (the
-  // newest `at` wins); dates before today are dropped from the device and the file.
-  const remote=await ghGet("pack_ticks.json"); let rd={}; if(!remote.missing){ try{ rd=JSON.parse(remote.text).days||{}; }catch(e){} }
-  if(!packTicks.dirty){ packTicks={days:prunePack(mergeLog(packTicks.days,rd)),dirty:false}; ls.set(LS.pack,packTicks); return; }
-  for(let attempt=0, sha=remote.missing?null:remote.sha, base=rd; attempt<3; attempt++){
-    const days=prunePack(mergeLog(packTicks.days,base));
-    const put=await ghPut("pack_ticks.json", JSON.stringify({version:1,updated:new Date().toISOString(),days},null,1)+"\n", sha, "overblik: packing ticks");
-    if(!put.conflict){ const after=prunePack(mergeLog(packTicks.days,days)), more=JSON.stringify(after)!==JSON.stringify(days); packTicks={days:after,dirty:more}; ls.set(LS.pack,packTicks); return; }   // a tap made while the write was on its way goes next
-    const again=await ghGet("pack_ticks.json"); sha=again.missing?null:again.sha; base={}; if(!again.missing){ try{ base=JSON.parse(again.text).days||{}; }catch(e){} }
-  }
-  throw new Error("pack_ticks.json: could not write");
-}
-async function syncTargets(){
-  const remote=await ghGet("targets.json"); let rt={}, rAt=""; if(!remote.missing){ try{ const j=JSON.parse(remote.text); rt=j.targets||{}; rAt=j.updated||""; }catch(e){} }
-  if(!targets.dirty){ targets={targets:rt,dirty:false,updated:rAt}; ls.set("overblik.targets",targets); return; }
-  const sent=JSON.stringify(targets.targets);
-  const put=await ghPut("targets.json", JSON.stringify({updated:new Date().toISOString(),targets:targets.targets},null,1)+"\n", remote.missing?null:remote.sha, "overblik: targets");
-  if(put.conflict) throw new Error("targets.json: written elsewhere; try again"); targets.dirty=JSON.stringify(targets.targets)!==sent; ls.set("overblik.targets",targets);
-}
+// pack_ticks.json and targets.json sync through HUB_FILES (03-sync.js) since 12 Dec.
 // ---- the end of the day (26 Nov): hours not in the calendar, given per group with a tap each (half an hour per tap)
 // What happened, after the fact (10 Dec, his idea of 6 Dec: log how a day was actually spent when it went otherwise than
 // planned).

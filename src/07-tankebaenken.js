@@ -241,13 +241,12 @@ async function writePractice(){
   tbReadings().forEach(r=>{ add(r.date,"reading_min",+r.minutes||0); add(r.date,"reading_sessions",1); if(news.has(r.bookId)) add(r.date,"news_min",+r.minutes||0); });
   tbList("readingLog").forEach(r=>{ if(r&&r.deleted) add(r.date,"reading_min",0); });   // a day whose sessions were all removed is recounted to 0
   tbList("quarry").filter(q=>q.status!=="moved").forEach(q=>add(String(q.createdAt||"").slice(0,10),"ideas",1));
-  const r=await ghGet("practice.json"); let old={}; if(!r.missing){ try{ old=JSON.parse(r.text).days||{}; }catch(e){} }
-  // Only this month's journal file is loaded, so a day in another month keeps the journal count it was written with;
-  // reading and ideas come from the whole state and are recounted for every day.
-  Object.keys(days).forEach(d=>{ if(d.slice(0,7)!==tb.month) days[d].journal=(old[d]||{}).journal||0; });
-  const merged={...old, ...days};
-  if(JSON.stringify(merged)===JSON.stringify(old)) return;
-  await ghPut("practice.json", JSON.stringify({ updated:isoNow(), days:merged }, null, 1)+"\n", r.missing?null:r.sha, "overblik: practice");
+  await rewriteFile("practice.json", j=>{ const old=(j&&j.days)||{}, mine=JSON.parse(JSON.stringify(days));
+    // Only this month's journal file is loaded, so a day in another month keeps the journal count it was written with;
+    // reading and ideas come from the whole state and are recounted for every day.
+    Object.keys(mine).forEach(d=>{ if(d.slice(0,7)!==tb.month) mine[d].journal=(old[d]||{}).journal||0; });
+    const merged={...old, ...mine};
+    return JSON.stringify(merged)===JSON.stringify(old) ? null : { updated:isoNow(), days:merged }; }, "overblik: practice");
 }
 function renderTb(n){
   const sec=document.getElementById("tb-sec"); if(!sec) return;

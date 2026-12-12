@@ -10,14 +10,10 @@ const standalone = () => window.matchMedia("(display-mode: standalone)").matches
 function deviceId(){ let d=ls.get(LS.device,null); if(!d){ d=uid(); ls.set(LS.device,d); } return d; }
 function deviceName(){ const u=navigator.userAgent; return /iPhone/.test(u)?"iPhone":/iPad/.test(u)?"iPad":/Android/.test(u)?"Android":/Mac/.test(u)?"Mac":"browser"; }
 function b64uBytes(s){ const b=atob((s+"=".repeat((4-s.length%4)%4)).replace(/-/g,"+").replace(/_/g,"/")); return Uint8Array.from(b,c=>c.charCodeAt(0)); }
-async function pushFile(update){   // re-read, drop this device's entry, let update() add it back or not, write; retry on a conflict
-  for(let attempt=0; attempt<3; attempt++){
-    const r=await ghGet("push.json"); let subs=[]; if(!r.missing){ try{ subs=JSON.parse(r.text).subscriptions||[]; }catch(e){} }
+async function pushFile(update){   // drop this device's entry, let update() add it back or not; rewriteFile re-reads on a conflict
+  await rewriteFile("push.json", j=>{ let subs=[]; try{ subs=(j&&j.subscriptions)||[]; }catch(e){}
     const next=update(subs.filter(x=>x.device_id!==deviceId()));
-    const put=await ghPut("push.json", JSON.stringify({updated:new Date().toISOString(),subscriptions:next},null,1)+"\n", r.missing?null:r.sha, `overblik: push (${next.length} device${next.length===1?"":"s"})`);
-    if(!put.conflict) return;
-  }
-  throw new Error("push.json: could not write");
+    return { updated:new Date().toISOString(), subscriptions:next }; }, o=>`overblik: push (${o.subscriptions.length} device${o.subscriptions.length===1?"":"s"})`);
 }
 async function pushSub(){ const reg=await navigator.serviceWorker.ready; return { reg, sub: await reg.pushManager.getSubscription() }; }
 let pushIsOn=false;   // as last read; lets a tap ask for permission before any await (Safari wants it inside the tap)

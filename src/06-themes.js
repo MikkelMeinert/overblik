@@ -85,18 +85,7 @@ function windowRows(day, date, nowMin){
     themeItems(t).forEach(i=>{ if(list.length<maxItems()&&used+itemMin(i)<=room){ used+=itemMin(i); list.push(i); } });
     return { e:{ start:w.start, end:w.end, name:"Good window", kind:"window" }, win:{ theme:t, n:list.length, used } }; });
 }
-async function syncSessions(){
-  const remote=await ghGet("sessions.json"); let rr=[]; if(!remote.missing){ try{ rr=JSON.parse(remote.text).items||[]; }catch(e){} }
-  const merge=(a,b)=>{ const m={}; b.concat(a).forEach(i=>{ const o=m[i.id]; if(!o||(i.updated||"")>(o.updated||"")) m[i.id]=i; }); return Object.values(m).sort((x,y)=>x.start.localeCompare(y.start)); };
-  if(!sessions.dirty){ sessions={items:rr,dirty:false}; ls.set("overblik.sessions",sessions); return; }
-  let list=merge(sessions.items,rr);
-  for(let attempt=0, sha=remote.missing?null:remote.sha; attempt<3; attempt++){
-    const put=await ghPut("sessions.json", JSON.stringify({updated:new Date().toISOString(),items:list},null,1)+"\n", sha, "overblik: session");
-    if(!put.conflict){ const after=merge(sessions.items,list), more=JSON.stringify(after)!==JSON.stringify(list); sessions={items:after,dirty:more}; ls.set("overblik.sessions",sessions); return; }
-    const again=await ghGet("sessions.json"); sha=again.missing?null:again.sha; let ai=[]; if(!again.missing){ try{ ai=JSON.parse(again.text).items||[]; }catch(e){} } list=merge(sessions.items,ai);
-  }
-  throw new Error("sessions.json: could not write");
-}
+// sessions.json syncs through HUB_FILES (03-sync.js) since 12 Dec.
 function renderThemeWeek(){
   // Week page: this week per theme against its budget, and the average of the four weeks before
   const el=document.getElementById("wk-th"); if(!el) return; const n=now(), b=budgets();

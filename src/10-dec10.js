@@ -159,15 +159,14 @@ const TAPS=[["#t-yday [data-log], #t-yday [data-curead]","catchup"],["[data-log]
 document.addEventListener("click",ev=>{ for(const [sel,name] of TAPS){ if(ev.target.closest(sel)){ if(name) countUse("tap",name); return; } } },true);
 document.addEventListener("submit",ev=>{ if(ev.target.closest("#cap-form")) countUse("tap","capture"); else if(ev.target.closest("#eod-f")) countUse("tap","eod"); },true);
 async function syncUsage(){
+  // usage.json: each device writes its own entry, once a day, with the days before today (counts only)
   const today=ymd(now()); if(usage.sent===today) return;
   const mine=Object.fromEntries(Object.entries(usage.days).filter(([d])=>d<today)); if(!Object.keys(mine).length){ usage.sent=today; ls.set("overblik.usage",usage); return; }
-  for(let attempt=0; attempt<3; attempt++){
-    const r=await ghGet("usage.json"); let u={ devices:{} }; if(!r.missing){ try{ u=JSON.parse(r.text); }catch(e){} } u.devices=u.devices||{};
-    const id=deviceId(), cut=addDays(today,-120), dev=u.devices[id]||{ name:deviceName(), days:{} };
+  const id=deviceId(), cut=addDays(today,-120);
+  await rewriteFile("usage.json", j=>{ const u=(j&&typeof j==="object")?j:{ devices:{} }; u.devices=u.devices||{};
+    const dev=u.devices[id]||{ name:deviceName(), days:{} };
     dev.name=deviceName(); dev.days={ ...(dev.days||{}), ...mine }; Object.keys(dev.days).forEach(d=>{ if(d<cut) delete dev.days[d]; }); u.devices[id]=dev; u.updated=new Date().toISOString();
-    const put=await ghPut("usage.json", JSON.stringify(u,null,1)+"\n", r.missing?null:r.sha, "overblik: usage");
-    if(put.conflict) continue;
-    usage.sent=today; Object.keys(usage.days).forEach(d=>{ if(d<addDays(today,-14)) delete usage.days[d]; }); ls.set("overblik.usage",usage); return;
-  }
+    return u; }, "overblik: usage");
+  usage.sent=today; Object.keys(usage.days).forEach(d=>{ if(d<addDays(today,-14)) delete usage.days[d]; }); ls.set("overblik.usage",usage);
 }
 

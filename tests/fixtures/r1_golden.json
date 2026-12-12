@@ -1,0 +1,174 @@
+{
+ "first": {
+  "status": "synced 12:00",
+  "puts": [
+   {
+    "path": "inbox.json",
+    "message": "overblik: load (4 open)",
+    "sha": "<sha>",
+    "text": "{\n \"version\": 1,\n \"updated\": \"<now>\",\n \"items\": [\n  {\n   \"id\": \"a1\",\n   \"text\": \"Call the bank about the card\",\n   \"block\": \"praktisk\",\n   \"created\": \"2026-01-02\",\n   \"updated\": \"2026-01-04T08:00:00.000Z\",\n   \"done\": null\n  },\n  {\n   \"id\": \"b1\",\n   \"text\": \"Oil the chain\",\n   \"block\": \"hus\",\n   \"created\": \"2026-01-03\",\n   \"updated\": \"2026-01-03T08:00:00.000Z\",\n   \"done\": null\n  },\n  {\n   \"id\": \"c1\",\n   \"text\": \"Vand planter hver weekend\",\n   \"block\": \"hus\",\n   \"created\": \"2026-01-05\",\n   \"updated\": \"<now>\",\n   \"done\": null,\n   \"repeat\": 7,\n   \"on\": [\n    \"sat\"\n   ],\n   \"due\": \"2026-01-10\"\n  },\n  {\n   \"id\": \"d1\",\n   \"text\": \"Pay the rent til fredag\",\n   \"block\": \"praktisk\",\n   \"created\": \"2026-01-05\",\n   \"updated\": \"<now>\",\n   \"done\": null,\n   \"by\": \"2026-01-09\"\n  }\n ]\n}\n"
+   },
+   {
+    "path": "inbox.json",
+    "message": "overblik: load (5 open)",
+    "sha": "<sha>",
+    "text": "{\n \"version\": 1,\n \"updated\": \"<now>\",\n \"items\": [\n  {\n   \"id\": \"a1\",\n   \"text\": \"Call the bank about the card\",\n   \"block\": \"praktisk\",\n   \"created\": \"2026-01-02\",\n   \"updated\": \"2026-01-04T08:00:00.000Z\",\n   \"done\": null\n  },\n  {\n   \"id\": \"b1\",\n   \"text\": \"Oil the chain\",\n   \"block\": \"hus\",\n   \"created\": \"2026-01-03\",\n   \"updated\": \"2026-01-03T08:00:00.000Z\",\n   \"done\": null\n  },\n  {\n   \"id\": \"c1\",\n   \"text\": \"Vand planter hver weekend\",\n   \"block\": \"hus\",\n   \"created\": \"2026-01-05\",\n   \"updated\": \"<now>\",\n   \"done\": null,\n   \"repeat\": 7,\n   \"on\": [\n    \"sat\"\n   ],\n   \"due\": \"2026-01-10\"\n  },\n  {\n   \"id\": \"d1\",\n   \"text\": \"Pay the rent til fredag\",\n   \"block\": \"praktisk\",\n   \"created\": \"2026-01-05\",\n   \"updated\": \"<now>\",\n   \"done\": null,\n   \"by\": \"2026-01-09\"\n  },\n  {\n   \"id\": \"x1\",\n   \"text\": \"Written by the other device\",\n   \"block\": \"hus\",\n   \"created\": \"2026-01-06\",\n   \"updated\": \"2026-01-06T08:00:00.000Z\",\n   \"done\": null\n  }\n ]\n}\n"
+   },
+   {
+    "path": "choices.json",
+    "message": "overblik: choices",
+    "sha": "<sha>",
+    "text": "{\n \"updated\": \"<now>\",\n \"options\": {\n  \"2026-01-08|Beach\": \"yes\"\n }\n}\n"
+   },
+   {
+    "path": "choices.json",
+    "message": "overblik: choices",
+    "sha": "<sha>",
+    "text": "{\n \"updated\": \"<now>\",\n \"options\": {\n  \"2026-01-08|Beach\": \"yes\"\n }\n}\n"
+   },
+   {
+    "path": "accepts.json",
+    "message": "overblik: accept",
+    "sha": "<sha>",
+    "text": "{\n \"updated\": \"<now>\",\n \"items\": [\n  {\n   \"id\": \"today|2026-01-06|u2|19:00\",\n   \"plan_id\": \"today\",\n   \"calendar\": \"Hjem\",\n   \"uid\": \"u2\",\n   \"title\": \"Read\",\n   \"date\": \"2026-01-06\",\n   \"from\": {\n    \"start\": \"19:00\",\n    \"end\": \"19:30\"\n   },\n   \"to\": {\n    \"date\": \"2026-01-06\",\n    \"start\": \"20:00\",\n    \"end\": \"20:30\"\n   },\n   \"at\": \"2026-01-05T08:00:00.000Z\"\n  }\n ]\n}\n"
+   },
+   {
+    "path": "accepts.json",
+    "message": "overblik: accept",
+    "sha": "<sha>",
+    "text": "{\n \"updated\": \"<now>\",\n \"items\": [\n  {\n   \"id\": \"today|2026-01-06|u2|19:00\",\n   \"plan_id\": \"today\",\n   \"calendar\": \"Hjem\",\n   \"uid\": \"u2\",\n   \"title\": \"Read\",\n   \"date\": \"2026-01-06\",\n   \"from\": {\n    \"start\": \"19:00\",\n    \"end\": \"19:30\"\n   },\n   \"to\": {\n    \"date\": \"2026-01-06\",\n    \"start\": \"20:00\",\n    \"end\": \"20:30\"\n   },\n   \"at\": \"2026-01-05T08:00:00.000Z\"\n  }\n ]\n}\n"
+   },
+   {
+    "path": "ooo.json",
+    "message": "overblik: out of office",
+    "sha": "<sha>",
+    "text": "{\n \"updated\": \"<now>\",\n \"items\": [\n  {\n   \"id\": \"o1\",\n   \"date\": \"2026-01-08\",\n   \"start\": \"08:30\",\n   \"end\": \"12:00\",\n   \"created\": \"2026-01-04T08:00:00.000Z\",\n   \"updated\": \"2026-01-04T08:00:00.000Z\"\n  },\n  {\n   \"id\": \"o2\",\n   \"date\": \"2026-01-12\",\n   \"start\": \"08:30\",\n   \"end\": \"15:30\",\n   \"why\": \"away\",\n   \"created\": \"2026-01-05T08:00:00.000Z\",\n   \"updated\": \"2026-01-05T08:00:00.000Z\"\n  }\n ]\n}\n"
+   },
+   {
+    "path": "ooo.json",
+    "message": "overblik: out of office",
+    "sha": "<sha>",
+    "text": "{\n \"updated\": \"<now>\",\n \"items\": [\n  {\n   \"id\": \"o1\",\n   \"date\": \"2026-01-08\",\n   \"start\": \"08:30\",\n   \"end\": \"12:00\",\n   \"created\": \"2026-01-04T08:00:00.000Z\",\n   \"updated\": \"2026-01-04T08:00:00.000Z\"\n  },\n  {\n   \"id\": \"o3\",\n   \"date\": \"2026-01-13\",\n   \"start\": \"12:00\",\n   \"end\": \"15:30\",\n   \"created\": \"2026-01-06T08:00:00.000Z\",\n   \"updated\": \"2026-01-06T08:00:00.000Z\"\n  },\n  {\n   \"id\": \"o2\",\n   \"date\": \"2026-01-12\",\n   \"start\": \"08:30\",\n   \"end\": \"15:30\",\n   \"why\": \"away\",\n   \"created\": \"2026-01-05T08:00:00.000Z\",\n   \"updated\": \"2026-01-05T08:00:00.000Z\"\n  }\n ]\n}\n"
+   },
+   {
+    "path": "events.json",
+    "message": "overblik: event",
+    "sha": "<sha>",
+    "text": "{\n \"updated\": \"<now>\",\n \"items\": [\n  {\n   \"id\": \"e1\",\n   \"title\": \"Dentist\",\n   \"date\": \"2026-01-09\",\n   \"start\": \"14:00\",\n   \"end\": \"15:00\",\n   \"calendar\": \"Transport\",\n   \"created\": \"2026-01-03T08:00:00.000Z\",\n   \"updated\": \"2026-01-05T08:00:00.000Z\",\n   \"cancelled\": true\n  },\n  {\n   \"id\": \"e3\",\n   \"title\": \"Dinner\",\n   \"date\": \"2026-01-10\",\n   \"start\": \"18:30\",\n   \"end\": \"21:00\",\n   \"calendar\": \"S&M\",\n   \"created\": \"2026-01-05T08:00:00.000Z\",\n   \"updated\": \"2026-01-05T08:00:00.000Z\"\n  }\n ]\n}\n"
+   },
+   {
+    "path": "events.json",
+    "message": "overblik: event",
+    "sha": "<sha>",
+    "text": "{\n \"updated\": \"<now>\",\n \"items\": [\n  {\n   \"id\": \"e1\",\n   \"title\": \"Dentist\",\n   \"date\": \"2026-01-09\",\n   \"start\": \"14:00\",\n   \"end\": \"15:00\",\n   \"calendar\": \"Transport\",\n   \"created\": \"2026-01-03T08:00:00.000Z\",\n   \"updated\": \"2026-01-05T08:00:00.000Z\",\n   \"cancelled\": true\n  },\n  {\n   \"id\": \"e4\",\n   \"title\": \"Haircut\",\n   \"date\": \"2026-01-11\",\n   \"start\": \"10:00\",\n   \"end\": \"10:30\",\n   \"calendar\": \"Transport\",\n   \"created\": \"2026-01-06T08:00:00.000Z\",\n   \"updated\": \"2026-01-06T08:00:00.000Z\"\n  },\n  {\n   \"id\": \"e3\",\n   \"title\": \"Dinner\",\n   \"date\": \"2026-01-10\",\n   \"start\": \"18:30\",\n   \"end\": \"21:00\",\n   \"calendar\": \"S&M\",\n   \"created\": \"2026-01-05T08:00:00.000Z\",\n   \"updated\": \"2026-01-05T08:00:00.000Z\"\n  }\n ]\n}\n"
+   },
+   {
+    "path": "packing.json",
+    "message": "overblik: packing rule",
+    "sha": "<sha>",
+    "text": "{\n \"updated\": \"<now>\",\n \"rules\": [\n  {\n   \"id\": \"r1\",\n   \"item\": \"Towel\",\n   \"for\": \"Gym\",\n   \"created\": \"2026-01-02T08:00:00.000Z\",\n   \"updated\": \"2026-01-05T08:00:00.000Z\",\n   \"removed\": true\n  },\n  {\n   \"id\": \"r2\",\n   \"item\": \"Sand socks\",\n   \"for\": \"Beach\",\n   \"on\": [\n    \"mon\"\n   ],\n   \"every\": 14,\n   \"from\": \"2026-01-12\",\n   \"created\": \"2026-01-05T08:00:00.000Z\",\n   \"updated\": \"2026-01-05T08:00:00.000Z\"\n  }\n ]\n}\n"
+   },
+   {
+    "path": "packing.json",
+    "message": "overblik: packing rule",
+    "sha": "<sha>",
+    "text": "{\n \"updated\": \"<now>\",\n \"rules\": [\n  {\n   \"id\": \"r1\",\n   \"item\": \"Towel\",\n   \"for\": \"Gym\",\n   \"created\": \"2026-01-02T08:00:00.000Z\",\n   \"updated\": \"2026-01-05T08:00:00.000Z\",\n   \"removed\": true\n  },\n  {\n   \"id\": \"r3\",\n   \"item\": \"Lunch box\",\n   \"for\": \"Work\",\n   \"on\": [\n    \"mon\",\n    \"tue\"\n   ],\n   \"created\": \"2026-01-06T08:00:00.000Z\",\n   \"updated\": \"2026-01-06T08:00:00.000Z\"\n  },\n  {\n   \"id\": \"r2\",\n   \"item\": \"Sand socks\",\n   \"for\": \"Beach\",\n   \"on\": [\n    \"mon\"\n   ],\n   \"every\": 14,\n   \"from\": \"2026-01-12\",\n   \"created\": \"2026-01-05T08:00:00.000Z\",\n   \"updated\": \"2026-01-05T08:00:00.000Z\"\n  }\n ]\n}\n"
+   },
+   {
+    "path": "pack_ticks.json",
+    "message": "overblik: packing ticks",
+    "sha": "<sha>",
+    "text": "{\n \"version\": 1,\n \"updated\": \"<now>\",\n \"days\": {\n  \"2026-01-06\": {\n   \"Gym|Towel\": {\n    \"on\": false,\n    \"at\": \"2026-01-05T08:00:00.000Z\"\n   },\n   \"Every day|Keys\": {\n    \"on\": true,\n    \"at\": \"2026-01-05T08:00:00.000Z\"\n   }\n  },\n  \"2026-01-07\": {\n   \"Beach|Sand socks\": {\n    \"on\": true,\n    \"at\": \"2026-01-05T08:00:00.000Z\"\n   }\n  }\n }\n}\n"
+   },
+   {
+    "path": "pack_ticks.json",
+    "message": "overblik: packing ticks",
+    "sha": "<sha>",
+    "text": "{\n \"version\": 1,\n \"updated\": \"<now>\",\n \"days\": {\n  \"2026-01-06\": {\n   \"Gym|Towel\": {\n    \"on\": false,\n    \"at\": \"2026-01-05T08:00:00.000Z\"\n   },\n   \"Every day|Keys\": {\n    \"on\": true,\n    \"at\": \"2026-01-05T08:00:00.000Z\"\n   }\n  },\n  \"2026-01-07\": {\n   \"Gym|Shoes\": {\n    \"on\": true,\n    \"at\": \"2026-01-06T08:00:00.000Z\"\n   },\n   \"Beach|Sand socks\": {\n    \"on\": true,\n    \"at\": \"2026-01-05T08:00:00.000Z\"\n   }\n  }\n }\n}\n"
+   },
+   {
+    "path": "targets.json",
+    "message": "overblik: targets",
+    "sha": "<sha>",
+    "text": "{\n \"updated\": \"<now>\",\n \"targets\": {\n  \"Work\": 35,\n  \"Sport\": 5\n }\n}\n"
+   },
+   {
+    "path": "log.json",
+    "message": "overblik: log",
+    "sha": "<sha>",
+    "text": "{\n \"version\": 1,\n \"updated\": \"<now>\",\n \"days\": {\n  \"2026-01-05\": {\n   \"18:00|Praktisk\": {\n    \"name\": \"Praktisk\",\n    \"start\": \"18:00\",\n    \"end\": \"18:45\",\n    \"kind\": \"block\",\n    \"status\": \"done\",\n    \"at\": \"2026-01-05T08:00:00.000Z\"\n   }\n  },\n  \"2026-01-06\": {\n   \"07:00|Meditation\": {\n    \"name\": \"Meditation\",\n    \"start\": \"07:00\",\n    \"end\": \"07:10\",\n    \"kind\": \"mind\",\n    \"status\": \"done\",\n    \"at\": \"2026-01-05T08:00:00.000Z\"\n   }\n  }\n }\n}\n"
+   },
+   {
+    "path": "log.json",
+    "message": "overblik: log",
+    "sha": "<sha>",
+    "text": "{\n \"version\": 1,\n \"updated\": \"<now>\",\n \"days\": {\n  \"2026-01-05\": {\n   \"18:00|Praktisk\": {\n    \"name\": \"Praktisk\",\n    \"start\": \"18:00\",\n    \"end\": \"18:45\",\n    \"kind\": \"block\",\n    \"status\": \"done\",\n    \"at\": \"2026-01-05T08:00:00.000Z\"\n   }\n  },\n  \"2026-01-06\": {\n   \"17:00|Hus\": {\n    \"name\": \"Hus\",\n    \"start\": \"17:00\",\n    \"end\": \"18:00\",\n    \"kind\": \"block\",\n    \"status\": \"skipped\",\n    \"why\": \"tired\",\n    \"at\": \"2026-01-06T08:00:00.000Z\"\n   },\n   \"07:00|Meditation\": {\n    \"name\": \"Meditation\",\n    \"start\": \"07:00\",\n    \"end\": \"07:10\",\n    \"kind\": \"mind\",\n    \"status\": \"done\",\n    \"at\": \"2026-01-05T08:00:00.000Z\"\n   }\n  }\n }\n}\n"
+   },
+   {
+    "path": "sessions.json",
+    "message": "overblik: session",
+    "sha": "<sha>",
+    "text": "{\n \"updated\": \"<now>\",\n \"items\": [\n  {\n   \"id\": \"s1\",\n   \"theme\": \"fremtid\",\n   \"start\": \"2026-01-04T09:00:00.000Z\",\n   \"end\": \"2026-01-04T09:30:00.000Z\",\n   \"ticks\": [],\n   \"updated\": \"2026-01-04T08:00:00.000Z\"\n  },\n  {\n   \"id\": \"s2\",\n   \"theme\": \"upkeep\",\n   \"start\": \"2026-01-05T17:00:00.000Z\",\n   \"end\": \"2026-01-05T17:40:00.000Z\",\n   \"ticks\": [],\n   \"updated\": \"2026-01-05T08:00:00.000Z\"\n  },\n  {\n   \"id\": \"s3\",\n   \"theme\": \"upkeep\",\n   \"start\": \"2026-01-06T08:00:00.000Z\",\n   \"end\": \"2026-01-06T08:20:00.000Z\",\n   \"ticks\": [],\n   \"updated\": \"2026-01-05T08:00:00.000Z\"\n  }\n ]\n}\n"
+   },
+   {
+    "path": "sessions.json",
+    "message": "overblik: session",
+    "sha": "<sha>",
+    "text": "{\n \"updated\": \"<now>\",\n \"items\": [\n  {\n   \"id\": \"s1\",\n   \"theme\": \"fremtid\",\n   \"start\": \"2026-01-04T09:00:00.000Z\",\n   \"end\": \"2026-01-04T09:30:00.000Z\",\n   \"ticks\": [],\n   \"updated\": \"2026-01-04T08:00:00.000Z\"\n  },\n  {\n   \"id\": \"s2\",\n   \"theme\": \"upkeep\",\n   \"start\": \"2026-01-05T17:00:00.000Z\",\n   \"end\": \"2026-01-05T17:40:00.000Z\",\n   \"ticks\": [],\n   \"updated\": \"2026-01-05T08:00:00.000Z\"\n  },\n  {\n   \"id\": \"s4\",\n   \"theme\": \"fremtid\",\n   \"start\": \"2026-01-06T06:00:00.000Z\",\n   \"end\": \"2026-01-06T06:30:00.000Z\",\n   \"ticks\": [],\n   \"updated\": \"2026-01-06T08:00:00.000Z\"\n  },\n  {\n   \"id\": \"s3\",\n   \"theme\": \"upkeep\",\n   \"start\": \"2026-01-06T08:00:00.000Z\",\n   \"end\": \"2026-01-06T08:20:00.000Z\",\n   \"ticks\": [],\n   \"updated\": \"2026-01-05T08:00:00.000Z\"\n  }\n ]\n}\n"
+   },
+   {
+    "path": "usage.json",
+    "message": "overblik: usage",
+    "sha": null,
+    "text": "{\n \"devices\": {\n  \"dev1\": {\n   \"name\": \"browser\",\n   \"days\": {\n    \"2026-01-05\": {\n     \"opens\": 3,\n     \"pages\": {\n      \"today\": 3\n     },\n     \"push\": 0,\n     \"taps\": {\n      \"tick\": 2\n     }\n    }\n   }\n  }\n },\n \"updated\": \"<now>\"\n}\n"
+   }
+  ],
+  "files": {
+   "inbox.json": "{\n \"version\": 1,\n \"updated\": \"<now>\",\n \"items\": [\n  {\n   \"id\": \"a1\",\n   \"text\": \"Call the bank about the card\",\n   \"block\": \"praktisk\",\n   \"created\": \"2026-01-02\",\n   \"updated\": \"2026-01-04T08:00:00.000Z\",\n   \"done\": null\n  },\n  {\n   \"id\": \"b1\",\n   \"text\": \"Oil the chain\",\n   \"block\": \"hus\",\n   \"created\": \"2026-01-03\",\n   \"updated\": \"2026-01-03T08:00:00.000Z\",\n   \"done\": null\n  },\n  {\n   \"id\": \"c1\",\n   \"text\": \"Vand planter hver weekend\",\n   \"block\": \"hus\",\n   \"created\": \"2026-01-05\",\n   \"updated\": \"<now>\",\n   \"done\": null,\n   \"repeat\": 7,\n   \"on\": [\n    \"sat\"\n   ],\n   \"due\": \"2026-01-10\"\n  },\n  {\n   \"id\": \"d1\",\n   \"text\": \"Pay the rent til fredag\",\n   \"block\": \"praktisk\",\n   \"created\": \"2026-01-05\",\n   \"updated\": \"<now>\",\n   \"done\": null,\n   \"by\": \"2026-01-09\"\n  },\n  {\n   \"id\": \"x1\",\n   \"text\": \"Written by the other device\",\n   \"block\": \"hus\",\n   \"created\": \"2026-01-06\",\n   \"updated\": \"2026-01-06T08:00:00.000Z\",\n   \"done\": null\n  }\n ]\n}\n",
+   "choices.json": "{\n \"updated\": \"<now>\",\n \"options\": {\n  \"2026-01-08|Beach\": \"yes\"\n }\n}\n",
+   "accepts.json": "{\n \"updated\": \"<now>\",\n \"items\": [\n  {\n   \"id\": \"today|2026-01-06|u2|19:00\",\n   \"plan_id\": \"today\",\n   \"calendar\": \"Hjem\",\n   \"uid\": \"u2\",\n   \"title\": \"Read\",\n   \"date\": \"2026-01-06\",\n   \"from\": {\n    \"start\": \"19:00\",\n    \"end\": \"19:30\"\n   },\n   \"to\": {\n    \"date\": \"2026-01-06\",\n    \"start\": \"20:00\",\n    \"end\": \"20:30\"\n   },\n   \"at\": \"2026-01-05T08:00:00.000Z\"\n  }\n ]\n}\n",
+   "events.json": "{\n \"updated\": \"<now>\",\n \"items\": [\n  {\n   \"id\": \"e1\",\n   \"title\": \"Dentist\",\n   \"date\": \"2026-01-09\",\n   \"start\": \"14:00\",\n   \"end\": \"15:00\",\n   \"calendar\": \"Transport\",\n   \"created\": \"2026-01-03T08:00:00.000Z\",\n   \"updated\": \"2026-01-05T08:00:00.000Z\",\n   \"cancelled\": true\n  },\n  {\n   \"id\": \"e4\",\n   \"title\": \"Haircut\",\n   \"date\": \"2026-01-11\",\n   \"start\": \"10:00\",\n   \"end\": \"10:30\",\n   \"calendar\": \"Transport\",\n   \"created\": \"2026-01-06T08:00:00.000Z\",\n   \"updated\": \"2026-01-06T08:00:00.000Z\"\n  },\n  {\n   \"id\": \"e3\",\n   \"title\": \"Dinner\",\n   \"date\": \"2026-01-10\",\n   \"start\": \"18:30\",\n   \"end\": \"21:00\",\n   \"calendar\": \"S&M\",\n   \"created\": \"2026-01-05T08:00:00.000Z\",\n   \"updated\": \"2026-01-05T08:00:00.000Z\"\n  }\n ]\n}\n",
+   "ooo.json": "{\n \"updated\": \"<now>\",\n \"items\": [\n  {\n   \"id\": \"o1\",\n   \"date\": \"2026-01-08\",\n   \"start\": \"08:30\",\n   \"end\": \"12:00\",\n   \"created\": \"2026-01-04T08:00:00.000Z\",\n   \"updated\": \"2026-01-04T08:00:00.000Z\"\n  },\n  {\n   \"id\": \"o3\",\n   \"date\": \"2026-01-13\",\n   \"start\": \"12:00\",\n   \"end\": \"15:30\",\n   \"created\": \"2026-01-06T08:00:00.000Z\",\n   \"updated\": \"2026-01-06T08:00:00.000Z\"\n  },\n  {\n   \"id\": \"o2\",\n   \"date\": \"2026-01-12\",\n   \"start\": \"08:30\",\n   \"end\": \"15:30\",\n   \"why\": \"away\",\n   \"created\": \"2026-01-05T08:00:00.000Z\",\n   \"updated\": \"2026-01-05T08:00:00.000Z\"\n  }\n ]\n}\n",
+   "packing.json": "{\n \"updated\": \"<now>\",\n \"rules\": [\n  {\n   \"id\": \"r1\",\n   \"item\": \"Towel\",\n   \"for\": \"Gym\",\n   \"created\": \"2026-01-02T08:00:00.000Z\",\n   \"updated\": \"2026-01-05T08:00:00.000Z\",\n   \"removed\": true\n  },\n  {\n   \"id\": \"r3\",\n   \"item\": \"Lunch box\",\n   \"for\": \"Work\",\n   \"on\": [\n    \"mon\",\n    \"tue\"\n   ],\n   \"created\": \"2026-01-06T08:00:00.000Z\",\n   \"updated\": \"2026-01-06T08:00:00.000Z\"\n  },\n  {\n   \"id\": \"r2\",\n   \"item\": \"Sand socks\",\n   \"for\": \"Beach\",\n   \"on\": [\n    \"mon\"\n   ],\n   \"every\": 14,\n   \"from\": \"2026-01-12\",\n   \"created\": \"2026-01-05T08:00:00.000Z\",\n   \"updated\": \"2026-01-05T08:00:00.000Z\"\n  }\n ]\n}\n",
+   "pack_ticks.json": "{\n \"version\": 1,\n \"updated\": \"<now>\",\n \"days\": {\n  \"2026-01-06\": {\n   \"Gym|Towel\": {\n    \"on\": false,\n    \"at\": \"2026-01-05T08:00:00.000Z\"\n   },\n   \"Every day|Keys\": {\n    \"on\": true,\n    \"at\": \"2026-01-05T08:00:00.000Z\"\n   }\n  },\n  \"2026-01-07\": {\n   \"Gym|Shoes\": {\n    \"on\": true,\n    \"at\": \"2026-01-06T08:00:00.000Z\"\n   },\n   \"Beach|Sand socks\": {\n    \"on\": true,\n    \"at\": \"2026-01-05T08:00:00.000Z\"\n   }\n  }\n }\n}\n",
+   "targets.json": "{\n \"updated\": \"<now>\",\n \"targets\": {\n  \"Work\": 35,\n  \"Sport\": 5\n }\n}\n",
+   "log.json": "{\n \"version\": 1,\n \"updated\": \"<now>\",\n \"days\": {\n  \"2026-01-05\": {\n   \"18:00|Praktisk\": {\n    \"name\": \"Praktisk\",\n    \"start\": \"18:00\",\n    \"end\": \"18:45\",\n    \"kind\": \"block\",\n    \"status\": \"done\",\n    \"at\": \"2026-01-05T08:00:00.000Z\"\n   }\n  },\n  \"2026-01-06\": {\n   \"17:00|Hus\": {\n    \"name\": \"Hus\",\n    \"start\": \"17:00\",\n    \"end\": \"18:00\",\n    \"kind\": \"block\",\n    \"status\": \"skipped\",\n    \"why\": \"tired\",\n    \"at\": \"2026-01-06T08:00:00.000Z\"\n   },\n   \"07:00|Meditation\": {\n    \"name\": \"Meditation\",\n    \"start\": \"07:00\",\n    \"end\": \"07:10\",\n    \"kind\": \"mind\",\n    \"status\": \"done\",\n    \"at\": \"2026-01-05T08:00:00.000Z\"\n   }\n  }\n }\n}\n",
+   "sessions.json": "{\n \"updated\": \"<now>\",\n \"items\": [\n  {\n   \"id\": \"s1\",\n   \"theme\": \"fremtid\",\n   \"start\": \"2026-01-04T09:00:00.000Z\",\n   \"end\": \"2026-01-04T09:30:00.000Z\",\n   \"ticks\": [],\n   \"updated\": \"2026-01-04T08:00:00.000Z\"\n  },\n  {\n   \"id\": \"s2\",\n   \"theme\": \"upkeep\",\n   \"start\": \"2026-01-05T17:00:00.000Z\",\n   \"end\": \"2026-01-05T17:40:00.000Z\",\n   \"ticks\": [],\n   \"updated\": \"2026-01-05T08:00:00.000Z\"\n  },\n  {\n   \"id\": \"s4\",\n   \"theme\": \"fremtid\",\n   \"start\": \"2026-01-06T06:00:00.000Z\",\n   \"end\": \"2026-01-06T06:30:00.000Z\",\n   \"ticks\": [],\n   \"updated\": \"2026-01-06T08:00:00.000Z\"\n  },\n  {\n   \"id\": \"s3\",\n   \"theme\": \"upkeep\",\n   \"start\": \"2026-01-06T08:00:00.000Z\",\n   \"end\": \"2026-01-06T08:20:00.000Z\",\n   \"ticks\": [],\n   \"updated\": \"2026-01-05T08:00:00.000Z\"\n  }\n ]\n}\n",
+   "template.json": "{\n \"version\": 1,\n \"anchor_a_monday\": \"2026-01-05\",\n \"events\": [\n  {\n   \"name\": \"Praktisk\",\n   \"kind\": \"block\",\n   \"block\": \"praktisk\",\n   \"source\": \"Cal\",\n   \"days\": [\n    \"tue\"\n   ],\n   \"start\": \"18:00\",\n   \"end\": \"18:45\"\n  }\n ]\n}\n",
+   "usage.json": "{\n \"devices\": {\n  \"dev1\": {\n   \"name\": \"browser\",\n   \"days\": {\n    \"2026-01-05\": {\n     \"opens\": 3,\n     \"pages\": {\n      \"today\": 3\n     },\n     \"push\": 0,\n     \"taps\": {\n      \"tick\": 2\n     }\n    }\n   }\n  }\n },\n \"updated\": \"<now>\"\n}\n"
+  },
+  "stores": {
+   "overblik.items": "[{\"id\":\"a1\",\"text\":\"Call the bank about the card\",\"block\":\"praktisk\",\"created\":\"2026-01-02\",\"updated\":\"2026-01-04T08:00:00.000Z\",\"done\":null},{\"id\":\"b1\",\"text\":\"Oil the chain\",\"block\":\"hus\",\"created\":\"2026-01-03\",\"updated\":\"2026-01-03T08:00:00.000Z\",\"done\":null},{\"id\":\"x1\",\"text\":\"Written by the other device\",\"block\":\"hus\",\"created\":\"2026-01-06\",\"updated\":\"2026-01-06T08:00:00.000Z\",\"done\":null},{\"id\":\"c1\",\"text\":\"Vand planter hver weekend\",\"block\":\"hus\",\"created\":\"2026-01-05\",\"updated\":\"<now>\",\"done\":null,\"repeat\":7,\"on\":[\"sat\"],\"due\":\"2026-01-10\"},{\"id\":\"d1\",\"text\":\"Pay the rent til fredag\",\"block\":\"praktisk\",\"created\":\"2026-01-05\",\"updated\":\"<now>\",\"done\":null,\"by\":\"2026-01-09\"}]",
+   "overblik.meta": "{\"sha\":\"<sha>\",\"lastSync\":\"<now>\",\"dirty\":false}",
+   "overblik.choices": "{\"options\":{\"2026-01-08|Beach\":\"yes\"},\"dirty\":false}",
+   "overblik.accepts": "{\"items\":[{\"id\":\"today|2026-01-06|u2|19:00\",\"plan_id\":\"today\",\"calendar\":\"Hjem\",\"uid\":\"u2\",\"title\":\"Read\",\"date\":\"2026-01-06\",\"from\":{\"start\":\"19:00\",\"end\":\"19:30\"},\"to\":{\"date\":\"2026-01-06\",\"start\":\"20:00\",\"end\":\"20:30\"},\"at\":\"2026-01-05T08:00:00.000Z\"}],\"dirty\":false}",
+   "overblik.events": "{\"items\":[{\"id\":\"e1\",\"title\":\"Dentist\",\"date\":\"2026-01-09\",\"start\":\"14:00\",\"end\":\"15:00\",\"calendar\":\"Transport\",\"created\":\"2026-01-03T08:00:00.000Z\",\"updated\":\"2026-01-05T08:00:00.000Z\",\"cancelled\":true},{\"id\":\"e4\",\"title\":\"Haircut\",\"date\":\"2026-01-11\",\"start\":\"10:00\",\"end\":\"10:30\",\"calendar\":\"Transport\",\"created\":\"2026-01-06T08:00:00.000Z\",\"updated\":\"2026-01-06T08:00:00.000Z\"},{\"id\":\"e3\",\"title\":\"Dinner\",\"date\":\"2026-01-10\",\"start\":\"18:30\",\"end\":\"21:00\",\"calendar\":\"S&M\",\"created\":\"2026-01-05T08:00:00.000Z\",\"updated\":\"2026-01-05T08:00:00.000Z\"}],\"dirty\":false}",
+   "overblik.ooo": "{\"items\":[{\"id\":\"o1\",\"date\":\"2026-01-08\",\"start\":\"08:30\",\"end\":\"12:00\",\"created\":\"2026-01-04T08:00:00.000Z\",\"updated\":\"2026-01-04T08:00:00.000Z\"},{\"id\":\"o3\",\"date\":\"2026-01-13\",\"start\":\"12:00\",\"end\":\"15:30\",\"created\":\"2026-01-06T08:00:00.000Z\",\"updated\":\"2026-01-06T08:00:00.000Z\"},{\"id\":\"o2\",\"date\":\"2026-01-12\",\"start\":\"08:30\",\"end\":\"15:30\",\"why\":\"away\",\"created\":\"2026-01-05T08:00:00.000Z\",\"updated\":\"2026-01-05T08:00:00.000Z\"}],\"dirty\":false}",
+   "overblik.packing": "{\"rules\":[{\"id\":\"r1\",\"item\":\"Towel\",\"for\":\"Gym\",\"created\":\"2026-01-02T08:00:00.000Z\",\"updated\":\"2026-01-05T08:00:00.000Z\",\"removed\":true},{\"id\":\"r3\",\"item\":\"Lunch box\",\"for\":\"Work\",\"on\":[\"mon\",\"tue\"],\"created\":\"2026-01-06T08:00:00.000Z\",\"updated\":\"2026-01-06T08:00:00.000Z\"},{\"id\":\"r2\",\"item\":\"Sand socks\",\"for\":\"Beach\",\"on\":[\"mon\"],\"every\":14,\"from\":\"2026-01-12\",\"created\":\"2026-01-05T08:00:00.000Z\",\"updated\":\"2026-01-05T08:00:00.000Z\"}],\"dirty\":false}",
+   "overblik.pack": "{\"days\":{\"2026-01-06\":{\"Gym|Towel\":{\"on\":false,\"at\":\"2026-01-05T08:00:00.000Z\"},\"Every day|Keys\":{\"on\":true,\"at\":\"2026-01-05T08:00:00.000Z\"}},\"2026-01-07\":{\"Gym|Shoes\":{\"on\":true,\"at\":\"2026-01-06T08:00:00.000Z\"},\"Beach|Sand socks\":{\"on\":true,\"at\":\"2026-01-05T08:00:00.000Z\"}}},\"dirty\":false}",
+   "overblik.targets": "{\"targets\":{\"Work\":35,\"Sport\":5},\"dirty\":false}",
+   "overblik.log": "{\"days\":{\"2026-01-05\":{\"18:00|Praktisk\":{\"name\":\"Praktisk\",\"start\":\"18:00\",\"end\":\"18:45\",\"kind\":\"block\",\"status\":\"done\",\"at\":\"2026-01-05T08:00:00.000Z\"}},\"2026-01-06\":{\"17:00|Hus\":{\"name\":\"Hus\",\"start\":\"17:00\",\"end\":\"18:00\",\"kind\":\"block\",\"status\":\"skipped\",\"why\":\"tired\",\"at\":\"2026-01-06T08:00:00.000Z\"},\"07:00|Meditation\":{\"name\":\"Meditation\",\"start\":\"07:00\",\"end\":\"07:10\",\"kind\":\"mind\",\"status\":\"done\",\"at\":\"2026-01-05T08:00:00.000Z\"}}},\"dirty\":false}",
+   "overblik.sessions": "{\"items\":[{\"id\":\"s1\",\"theme\":\"fremtid\",\"start\":\"2026-01-04T09:00:00.000Z\",\"end\":\"2026-01-04T09:30:00.000Z\",\"ticks\":[],\"updated\":\"2026-01-04T08:00:00.000Z\"},{\"id\":\"s2\",\"theme\":\"upkeep\",\"start\":\"2026-01-05T17:00:00.000Z\",\"end\":\"2026-01-05T17:40:00.000Z\",\"ticks\":[],\"updated\":\"2026-01-05T08:00:00.000Z\"},{\"id\":\"s4\",\"theme\":\"fremtid\",\"start\":\"2026-01-06T06:00:00.000Z\",\"end\":\"2026-01-06T06:30:00.000Z\",\"ticks\":[],\"updated\":\"2026-01-06T08:00:00.000Z\"},{\"id\":\"s3\",\"theme\":\"upkeep\",\"start\":\"2026-01-06T08:00:00.000Z\",\"end\":\"2026-01-06T08:20:00.000Z\",\"ticks\":[],\"updated\":\"2026-01-05T08:00:00.000Z\"}],\"dirty\":false}",
+   "overblik.usage": "{\"days\":{\"2026-01-05\":{\"opens\":3,\"pages\":{\"today\":3},\"push\":0,\"taps\":{\"tick\":2}},\"2026-01-06\":{\"opens\":1,\"pages\":{\"today\":1},\"push\":0,\"taps\":{}}},\"sent\":\"2026-01-06\"}"
+  }
+ },
+ "second": {
+  "status": "synced 12:00",
+  "puts": [],
+  "stores": {
+   "overblik.items": "[{\"id\":\"a1\",\"text\":\"Call the bank about the card\",\"block\":\"praktisk\",\"created\":\"2026-01-02\",\"updated\":\"2026-01-04T08:00:00.000Z\",\"done\":null},{\"id\":\"b1\",\"text\":\"Oil the chain\",\"block\":\"hus\",\"created\":\"2026-01-03\",\"updated\":\"2026-01-03T08:00:00.000Z\",\"done\":null},{\"id\":\"c1\",\"text\":\"Vand planter hver weekend\",\"block\":\"hus\",\"created\":\"2026-01-05\",\"updated\":\"<now>\",\"done\":null,\"repeat\":7,\"on\":[\"sat\"],\"due\":\"2026-01-10\"},{\"id\":\"d1\",\"text\":\"Pay the rent til fredag\",\"block\":\"praktisk\",\"created\":\"2026-01-05\",\"updated\":\"<now>\",\"done\":null,\"by\":\"2026-01-09\"},{\"id\":\"x1\",\"text\":\"Written by the other device\",\"block\":\"hus\",\"created\":\"2026-01-06\",\"updated\":\"2026-01-06T08:00:00.000Z\",\"done\":null}]",
+   "overblik.meta": "{\"sha\":\"<sha>\",\"lastSync\":\"<now>\",\"dirty\":false}",
+   "overblik.choices": "{\"options\":{\"2026-01-08|Beach\":\"yes\",\"2026-01-10|Late\":\"yes\"},\"dirty\":false}",
+   "overblik.accepts": "{\"items\":[{\"id\":\"today|2026-01-06|u2|19:00\",\"plan_id\":\"today\",\"calendar\":\"Hjem\",\"uid\":\"u2\",\"title\":\"Read\",\"date\":\"2026-01-06\",\"from\":{\"start\":\"19:00\",\"end\":\"19:30\"},\"to\":{\"date\":\"2026-01-06\",\"start\":\"20:00\",\"end\":\"20:30\"},\"at\":\"2026-01-05T08:00:00.000Z\"}],\"dirty\":false}",
+   "overblik.events": "{\"items\":[{\"id\":\"e1\",\"title\":\"Dentist\",\"date\":\"2026-01-09\",\"start\":\"14:00\",\"end\":\"15:00\",\"calendar\":\"Transport\",\"created\":\"2026-01-03T08:00:00.000Z\",\"updated\":\"2026-01-05T08:00:00.000Z\",\"cancelled\":true},{\"id\":\"e4\",\"title\":\"Haircut\",\"date\":\"2026-01-11\",\"start\":\"10:00\",\"end\":\"10:30\",\"calendar\":\"Transport\",\"created\":\"2026-01-06T08:00:00.000Z\",\"updated\":\"2026-01-06T08:00:00.000Z\"},{\"id\":\"e3\",\"title\":\"Dinner out\",\"date\":\"2026-01-10\",\"start\":\"18:30\",\"end\":\"21:00\",\"calendar\":\"S&M\",\"created\":\"2026-01-05T08:00:00.000Z\",\"updated\":\"2026-01-06T10:30:00.000Z\"}],\"dirty\":false}",
+   "overblik.ooo": "{\"items\":[{\"id\":\"o1\",\"date\":\"2026-01-08\",\"start\":\"08:30\",\"end\":\"12:00\",\"created\":\"2026-01-04T08:00:00.000Z\",\"updated\":\"2026-01-04T08:00:00.000Z\"},{\"id\":\"o3\",\"date\":\"2026-01-13\",\"start\":\"12:00\",\"end\":\"15:30\",\"created\":\"2026-01-06T08:00:00.000Z\",\"updated\":\"2026-01-06T08:00:00.000Z\"},{\"id\":\"o2\",\"date\":\"2026-01-12\",\"start\":\"08:30\",\"end\":\"15:30\",\"why\":\"away\",\"created\":\"2026-01-05T08:00:00.000Z\",\"updated\":\"2026-01-05T08:00:00.000Z\"},{\"id\":\"o4\",\"date\":\"2026-01-14\",\"start\":\"08:30\",\"end\":\"10:00\",\"created\":\"2026-01-06T08:00:00.000Z\",\"updated\":\"2026-01-06T08:00:00.000Z\"}],\"dirty\":false}",
+   "overblik.packing": "{\"rules\":[{\"id\":\"r1\",\"item\":\"Towel\",\"for\":\"Gym\",\"created\":\"2026-01-02T08:00:00.000Z\",\"updated\":\"2026-01-05T08:00:00.000Z\",\"removed\":true},{\"id\":\"r3\",\"item\":\"Lunch box\",\"for\":\"Work\",\"on\":[\"mon\",\"tue\"],\"created\":\"2026-01-06T08:00:00.000Z\",\"updated\":\"2026-01-06T08:00:00.000Z\"},{\"id\":\"r2\",\"item\":\"Sand socks\",\"for\":\"Beach\",\"on\":[\"mon\"],\"every\":14,\"from\":\"2026-01-12\",\"created\":\"2026-01-05T08:00:00.000Z\",\"updated\":\"2026-01-05T08:00:00.000Z\"},{\"id\":\"r4\",\"item\":\"Gloves\",\"for\":\"Every day\",\"created\":\"2026-01-06T08:00:00.000Z\",\"updated\":\"2026-01-06T08:00:00.000Z\"}],\"dirty\":false}",
+   "overblik.pack": "{\"days\":{\"2026-01-06\":{\"Gym|Towel\":{\"on\":false,\"at\":\"2026-01-05T08:00:00.000Z\"},\"Every day|Keys\":{\"on\":false,\"at\":\"2026-01-06T10:30:00.000Z\"}},\"2026-01-07\":{\"Gym|Shoes\":{\"on\":true,\"at\":\"2026-01-06T08:00:00.000Z\"},\"Beach|Sand socks\":{\"on\":true,\"at\":\"2026-01-05T08:00:00.000Z\"}}},\"dirty\":false}",
+   "overblik.targets": "{\"targets\":{\"Work\":32},\"dirty\":false,\"updated\":\"2026-01-06T10:30:00.000Z\"}",
+   "overblik.log": "{\"days\":{\"2026-01-05\":{\"18:00|Praktisk\":{\"name\":\"Praktisk\",\"start\":\"18:00\",\"end\":\"18:45\",\"kind\":\"block\",\"status\":\"done\",\"at\":\"2026-01-05T08:00:00.000Z\"}},\"2026-01-06\":{\"17:00|Hus\":{\"name\":\"Hus\",\"start\":\"17:00\",\"end\":\"18:00\",\"kind\":\"block\",\"status\":\"done\",\"why\":\"tired\",\"at\":\"2026-01-06T10:30:00.000Z\"},\"07:00|Meditation\":{\"name\":\"Meditation\",\"start\":\"07:00\",\"end\":\"07:10\",\"kind\":\"mind\",\"status\":\"done\",\"at\":\"2026-01-05T08:00:00.000Z\"}}},\"dirty\":false}",
+   "overblik.sessions": "{\"items\":[{\"id\":\"s1\",\"theme\":\"fremtid\",\"start\":\"2026-01-04T09:00:00.000Z\",\"end\":\"2026-01-04T09:30:00.000Z\",\"ticks\":[],\"updated\":\"2026-01-04T08:00:00.000Z\"},{\"id\":\"s2\",\"theme\":\"upkeep\",\"start\":\"2026-01-05T17:00:00.000Z\",\"end\":\"2026-01-05T17:40:00.000Z\",\"ticks\":[],\"updated\":\"2026-01-05T08:00:00.000Z\"},{\"id\":\"s4\",\"theme\":\"fremtid\",\"start\":\"2026-01-06T06:00:00.000Z\",\"end\":\"2026-01-06T06:30:00.000Z\",\"ticks\":[],\"updated\":\"2026-01-06T08:00:00.000Z\"},{\"id\":\"s3\",\"theme\":\"upkeep\",\"start\":\"2026-01-06T08:00:00.000Z\",\"end\":\"2026-01-06T08:20:00.000Z\",\"ticks\":[],\"updated\":\"2026-01-05T08:00:00.000Z\"},{\"id\":\"s0\",\"theme\":\"upkeep\",\"start\":\"2026-01-03T09:00:00.000Z\",\"end\":\"2026-01-03T09:30:00.000Z\",\"ticks\":[],\"updated\":\"2026-01-06T08:00:00.000Z\"}],\"dirty\":false}",
+   "overblik.usage": "{\"days\":{\"2026-01-05\":{\"opens\":3,\"pages\":{\"today\":3},\"push\":0,\"taps\":{\"tick\":2}},\"2026-01-06\":{\"opens\":1,\"pages\":{\"today\":1},\"push\":0,\"taps\":{}}},\"sent\":\"2026-01-06\"}"
+  }
+ },
+ "errs": []
+}

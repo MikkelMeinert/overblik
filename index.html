@@ -731,11 +731,101 @@ async function ghPut(path, text, sha, message, repo){
   if(!r.ok) throw new Error(`PUT ${path}: ${r.status}`);
   const j = await r.json(); return { sha:j.content.sha };
 }
-function mergeItems(local, remote){
-  const m=new Map(); [...remote, ...local].forEach(it=>{ const cur=m.get(it.id); if(!cur || (it.updated||"")>(cur.updated||"")) m.set(it.id,it); });
-  return [...m.values()];
+// =====================================================================
+// 3a. One sync layer (R1, 12 Dec 2026). Every hub file this app writes goes through one of two functions:
+//   syncFile(spec)                       a collection the device keeps a copy of and marks dirty when he changes it
+//   rewriteFile(path, change, message)   read, change, write: for files where each device writes its own entry
+// Both re-read and merge on a 409 or 422 (another device wrote in between) and try three times. A collection that could
+// not be written stays dirty on the device, which is the offline queue: it goes with the next sync. The files keep the
+// format they had before the layer, byte for byte (tests/test_r1.js against a recording from v32), because the planner,
+// the calendar writer and the triage task read them. One row per file in HUB_FILES; a new collection is one more row.
+// =====================================================================
+const MERGE = {
+  // union by id, per id the newest stamp wins (a tie keeps the file's copy); a removal travels as a flag on the item
+  id: stamp => (local, remote) => { const m=new Map(); (remote||[]).concat(local||[]).forEach(i=>{ const o=m.get(i.id); if(!o||(i[stamp]||"")>(o[stamp]||"")) m.set(i.id,i); }); return [...m.values()]; },
+  // {date:{row:{...,at}}}: per date and row the newest `at` wins; a cleared row is kept as {cleared:true} so the clear travels
+  days: () => (local, remote) => mergeLog(local, remote),
+  // the device's copy replaces the file: for files whose removals leave no trace (choices, accepts, targets), so a union
+  // would bring a removed entry back
+  replace: () => local => local,
+};
+const futureOnly = list => (list||[]).filter(i=>(i.date||"")>=ymd(now()));   // events, accepts, out of office: past dates go
+const byCreated = (a,b) => a.created.localeCompare(b.created)||a.id.localeCompare(b.id);
+const hubJSON = obj => JSON.stringify(obj,null,1)+"\n";
+async function readHub(path){ const r=await ghGet(path); let j=null; if(!r.missing){ try{ j=JSON.parse(r.text); }catch(e){} } return { r, j }; }
+// A row of HUB_FILES:
+//   path, field  the file in the hub and the key that holds its data, in the file and in the device's copy
+//   get, set     the device's copy ({[field], dirty, ...}); set replaces it, so code elsewhere may hold a fresh object
+//   store        where the copy is kept on the device (or save, when it is kept another way)
+//   merge        "id" (with stamp, default "updated"), "days" or "replace", see MERGE
+//   keep         applied to every merged result and to what the file holds: past dates dropped, an order
+//   idle         with nothing to send: "file" takes the file's copy, "merge" merges the device's own into it
+//   write        "dirty" (when he changed something) or "changed" (whenever the merge differs from the file: the inbox,
+//                whose fill-ins can change items he did not touch)
+//   fill, key    the inbox's fill-ins after a merge and its comparison
+//   shape        the object written; message the commit message; extra what else the device keeps from the file
+async function syncFile(s, reason){
+  const f=s.field, merge=MERGE[s.merge||"id"](s.stamp||"updated"), keep=s.keep||(x=>x), blank=()=>s.map?{}:[];
+  const save=()=>s.save?s.save():ls.set(s.store, s.get()), key=s.key||JSON.stringify, extra=j=>s.extra?s.extra(j):{};
+  let { r, j } = await readHub(s.path);
+  const theirs = () => (j&&j[f]) || blank();
+  if(s.write!=="changed" && !s.get().dirty){
+    const st=s.get(); s.set({ ...st, [f]: keep(s.idle==="merge" ? merge(st[f],theirs()) : theirs()), dirty:false, ...extra(j) }); save(); return;
+  }
+  for(let attempt=0; attempt<3; attempt++){
+    const before = r.missing ? null : key(theirs());
+    let data = keep(merge(s.get()[f], theirs())); if(s.fill) data=s.fill(data);
+    if(s.write==="changed" && before!==null && key(data)===before){ s.set({ ...s.get(), [f]:data, dirty:false }); if(s.done) s.done(r.sha); save(); return; }
+    const put = await ghPut(s.path, hubJSON(s.shape(data, new Date().toISOString())), r.missing?null:r.sha, s.message(data, reason));
+    if(put.conflict){ ({ r, j } = await readHub(s.path)); continue; }   // someone else wrote in between: re-read and merge again
+    // a tap made while the write was on its way stays on the device and goes next (1 Dec: a Done tap was lost)
+    const cur=s.get(), after=keep(merge(cur[f], data)), more=JSON.stringify(after)!==JSON.stringify(data);
+    s.set({ ...cur, [f]:after, dirty:more }); if(s.done) s.done(put.sha); save(); return;
+  }
+  throw new Error(`${s.path}: could not write`);
 }
-function serialize(list){ const sorted=[...list].sort((a,b)=>a.created.localeCompare(b.created)||a.id.localeCompare(b.id)); return JSON.stringify({ version:1, updated:new Date().toISOString(), items:sorted }, null, 1)+"\n"; }
+// Read, change, write, for a file where each device writes its own entry (usage.json, push.json) or a sum is recomputed
+// (practice.json). change(json or null) returns the object to write, or null when there is nothing to write.
+async function rewriteFile(path, change, message){
+  for(let attempt=0; attempt<3; attempt++){
+    const { r, j } = await readHub(path), next=change(j); if(next==null) return false;
+    const put=await ghPut(path, hubJSON(next), r.missing?null:r.sha, typeof message==="function"?message(next):message);
+    if(!put.conflict) return true;
+  }
+  throw new Error(`${path}: could not write`);
+}
+// The hub files this app writes, in the order a sync writes them. HUB.md has each file's contract.
+const HUB_FILES = {
+  inbox:     { path:"inbox.json", field:"items", write:"changed",
+               get:()=>({ items, dirty:meta.dirty }), set:v=>{ items=v.items; meta.dirty=v.dirty; }, save:()=>{ meta.lastSync=new Date().toISOString(); saveLocal(); },
+               done:sha=>{ meta.sha=sha; },
+               fill:list=>{ const l=list.map(i=>({...i}));   // copies: the fill-ins must not touch the file's copy (1 Dec)
+                 repeatFromText(l);   // older items whose words say how often (captured before repeats existed, 21 Nov)
+                 byFromText(l);       // and the date their words give (1 Dec)
+                 return l; },
+               key:l=>JSON.stringify([...l].sort(byCreated)),
+               shape:(list,ts)=>({ version:1, updated:ts, items:[...list].sort(byCreated) }),
+               message:(list,reason)=>`overblik: ${reason||"sync"} (${list.filter(i=>!i.done).length} open)` },
+  choices:   { path:"choices.json", field:"options", map:true, merge:"replace", store:LS.choices, get:()=>choices, set:v=>{ choices=v; },
+               keep:o=>Object.fromEntries(Object.entries(o||{}).filter(([k])=>k.slice(0,10)>=ymd(now()))),
+               shape:(options,ts)=>({ updated:ts, options }), message:()=>"overblik: choices" },
+  accepts:   { path:"accepts.json", field:"items", merge:"replace", keep:futureOnly, store:LS.accepts, get:()=>accepts, set:v=>{ accepts=v; },
+               shape:(items,ts)=>({ updated:ts, items }), message:()=>"overblik: accept" },
+  ooo:       { path:"ooo.json", field:"items", idle:"merge", keep:futureOnly, store:"overblik.ooo", get:()=>ooo, set:v=>{ ooo=v; },
+               shape:(items,ts)=>({ updated:ts, items }), message:()=>"overblik: out of office" },
+  events:    { path:"events.json", field:"items", keep:futureOnly, store:"overblik.events", get:()=>events, set:v=>{ events=v; },
+               shape:(items,ts)=>({ updated:ts, items }), message:()=>"overblik: event" },
+  packing:   { path:"packing.json", field:"rules", store:"overblik.packing", get:()=>packing, set:v=>{ packing=v; },
+               shape:(rules,ts)=>({ updated:ts, rules }), message:()=>"overblik: packing rule" },
+  packTicks: { path:"pack_ticks.json", field:"days", map:true, merge:"days", idle:"merge", keep:prunePack, store:LS.pack, get:()=>packTicks, set:v=>{ packTicks=v; },
+               shape:(days,ts)=>({ version:1, updated:ts, days }), message:()=>"overblik: packing ticks" },
+  targets:   { path:"targets.json", field:"targets", map:true, merge:"replace", store:"overblik.targets", get:()=>targets, set:v=>{ targets=v; },
+               extra:j=>({ updated:(j&&j.updated)||"" }), shape:(t,ts)=>({ updated:ts, targets:t }), message:()=>"overblik: targets" },
+  log:       { path:"log.json", field:"days", map:true, merge:"days", idle:"merge", store:LS.log, get:()=>logBook, set:v=>{ logBook=v; },
+               shape:(days,ts)=>({ version:1, updated:ts, days }), message:()=>"overblik: log" },
+  sessions:  { path:"sessions.json", field:"items", keep:l=>[...l].sort((x,y)=>x.start.localeCompare(y.start)), store:"overblik.sessions", get:()=>sessions, set:v=>{ sessions=v; },
+               shape:(items,ts)=>({ updated:ts, items }), message:()=>"overblik: session" },
+};
 let syncing=false, syncAgain=false;
 // An open to-do with no repeat whose words say how often ("Vand planter hver weekend") gets that repeat, once: choosing
 // "No repeat" in the edit form sets `norepeat`, and the text is never read again. App wishes never repeat.
@@ -750,57 +840,20 @@ async function sync(reason){
   if(!configured()){ setStatus("not set up","warn"); return; }
   if(syncing){ syncAgain=true; return; } syncing=true; setStatus("syncing…","");
   try{
-    for(let attempt=0; attempt<3; attempt++){
-      const remote = await ghGet("inbox.json");
-      let remoteItems=[]; if(!remote.missing){ try{ remoteItems=JSON.parse(remote.text).items||[]; }catch(e){ remoteItems=[]; } }
-      // compare items only, and take the remote side before anything is filled in: the fill-ins below change the very objects
-      // remoteItems holds, so a later comparison saw no change and they were never written (1 Dec; repeats too since 26 Nov)
-      const key=l=>JSON.stringify([...l].sort((a,b)=>a.created.localeCompare(b.created)||a.id.localeCompare(b.id)));
-      const before = remote.missing ? "" : key(remoteItems);
-      const merged = mergeItems(items, remoteItems).map(i=>({...i}));
-      repeatFromText(merged);   // older items whose words say how often (captured before repeats existed, 21 Nov)
-      byFromText(merged);       // and the date their words give (1 Dec)
-      const changed = key(merged) !== before;
-      items = merged;
-      if(changed || remote.missing){
-        const put = await ghPut("inbox.json", serialize(merged), remote.missing?null:remote.sha, `overblik: ${reason||"sync"} (${merged.filter(i=>!i.done).length} open)`);
-        if(put.conflict) continue; // someone else wrote in between; re-read and merge again
-        meta.sha = put.sha;
-      } else meta.sha = remote.sha;
-      meta.dirty=false; meta.lastSync=new Date().toISOString(); saveLocal(); break;
+    await syncFile(HUB_FILES.inbox, reason);   // the inbox first: if it cannot be read or written, the sync failed
+    for(const k of ["choices","accepts","ooo","events","packing","packTicks","targets","log","sessions"]){
+      try{ await syncFile(HUB_FILES[k]); }catch(e){ console.warn(e); }   // a change that could not be written stays queued; the inbox sync still counts
     }
-    try{ await syncChoices(); }catch(e){ console.warn(e); }   // a pick that could not be written stays queued; the inbox sync still counts
-    try{ await syncAccepts(); }catch(e){ console.warn(e); }
-    try{ await syncOoo(); }catch(e){ console.warn(e); }
-    try{ await syncEvents(); }catch(e){ console.warn(e); }
-    try{ await syncPacking(); }catch(e){ console.warn(e); }
-    try{ await syncPackTicks(); }catch(e){ console.warn(e); }
-    try{ await syncTargets(); }catch(e){ console.warn(e); }
-    try{ await syncLog(); }catch(e){ console.warn(e); }
-    try{ await syncSessions(); }catch(e){ console.warn(e); }
     try{ await syncUsage(); }catch(e){ console.warn(e); }
     tbSync();
     await loadCards();
-    logTraining(); if(logBook.dirty){ try{ await syncLog(); }catch(e){ console.warn(e); } }
+    logTraining(); if(logBook.dirty){ try{ await syncFile(HUB_FILES.log); }catch(e){ console.warn(e); } }
     setStatus("synced "+clock(meta.lastSync),"ok");
   }catch(e){
     meta.dirty=true; saveLocal();
     setStatus(navigator.onLine? "sync failed" : "offline", "bad");
     console.warn(e);
   }finally{ syncing=false; render(); if(syncAgain){ syncAgain=false; sync("retry"); } }
-}
-async function syncChoices(){
-  // choices.json: this app is its only writer. Local picks made since the last write replace the remote copy; past dates are pruned.
-  const today=ymd(now()), prune=o=>Object.fromEntries(Object.entries(o||{}).filter(([k])=>k.slice(0,10)>=today));
-  const remote = await ghGet("choices.json"); let rOpts={}; if(!remote.missing){ try{ rOpts=JSON.parse(remote.text).options||{}; }catch(e){} }
-  if(!choices.dirty){ choices={options:prune(rOpts),dirty:false}; ls.set(LS.choices,choices); return; }
-  const opts=prune(choices.options);
-  for(let attempt=0, sha=remote.missing?null:remote.sha; attempt<3; attempt++){
-    const put = await ghPut("choices.json", JSON.stringify({updated:new Date().toISOString(),options:opts},null,1)+"\n", sha, "overblik: choices");
-    if(!put.conflict){ const more=JSON.stringify(prune(choices.options))!==JSON.stringify(opts); choices={options:more?choices.options:opts,dirty:more}; ls.set(LS.choices,choices); return; }
-    const again=await ghGet("choices.json"); sha=again.missing?null:again.sha;
-  }
-  throw new Error("choices.json: could not write");
 }
 // ---- events captured in the box: "i morgen 10-21 forældre", "fredag kl 14 tandlæge", "22/1 18.30-20 middag"
 const DOW = { søndag:0, sunday:0, mandag:1, monday:1, tirsdag:2, tuesday:2, onsdag:3, wednesday:3, torsdag:4, thursday:4, fredag:5, friday:5, lørdag:6, saturday:6 };
@@ -944,35 +997,7 @@ function renderComingUp(){
       + (prep.length?`<ul class="items">${prep.sort((x,y)=>(!!x.done-!!y.done)||x.created.localeCompare(y.created)).map(it=>`<li class="item${it.done?" done":""}"><button class="box" aria-label="Mark done" data-id="${esc(it.id)}"><svg viewBox="0 0 12 12" fill="none" stroke-width="2"><path d="M2 6.5l2.5 2.5L10 3.5"/></svg></button><button class="txt" data-edit="${esc(it.id)}">${esc(it.text.replace(/\s*\(\d+\s*m\)/i,""))}</button><span class="min">${it.done?"done":`by ${esc(evLabel({date:byOf(it)||prepBy(e.date)}))}`}</span></li>`).join("")}</ul>`:"")
       + `</li>`; }).join("");
 }
-async function syncEvents(){
-  // events.json: this app is its only writer, on every device; merged by id, the newest `updated` wins. Past dates are pruned.
-  const today=ymd(now()), keep=list=>(list||[]).filter(i=>(i.date||"")>=today);
-  const remote=await ghGet("events.json"); let rItems=[]; if(!remote.missing){ try{ rItems=JSON.parse(remote.text).items||[]; }catch(e){} }
-  const merge=(a,b)=>{ const m={}; b.concat(a).forEach(i=>{ const o=m[i.id]; if(!o||(i.updated||"")>(o.updated||"")) m[i.id]=i; }); return keep(Object.values(m)); };
-  if(!events.dirty){ events={items:keep(rItems),dirty:false}; ls.set("overblik.events",events); return; }
-  let list=merge(events.items,rItems);
-  for(let attempt=0, sha=remote.missing?null:remote.sha; attempt<3; attempt++){
-    const put=await ghPut("events.json", JSON.stringify({updated:new Date().toISOString(),items:list},null,1)+"\n", sha, "overblik: event");
-    if(!put.conflict){ const after=merge(events.items,list), more=JSON.stringify(after)!==JSON.stringify(list); events={items:after,dirty:more}; ls.set("overblik.events",events); return; }
-    const again=await ghGet("events.json"); sha=again.missing?null:again.sha; let ai=[]; if(!again.missing){ try{ ai=JSON.parse(again.text).items||[]; }catch(e){} } list=merge(events.items,ai);
-  }
-  throw new Error("events.json: could not write");
-}
-async function syncOoo(){
-  // ooo.json: this app is its only writer, on every device; merged by id, the newest `updated` wins. Past dates are pruned.
-  // The Arbejdskalender task reads it and sets each one once in the work calendar (out of office), or removes it when cancelled.
-  const today=ymd(now()), keep=list=>(list||[]).filter(i=>(i.date||"")>=today);
-  const remote=await ghGet("ooo.json"); let rItems=[]; if(!remote.missing){ try{ rItems=JSON.parse(remote.text).items||[]; }catch(e){} }
-  const merge=(a,b)=>{ const m={}; b.concat(a).forEach(i=>{ const o=m[i.id]; if(!o||(i.updated||"")>(o.updated||"")) m[i.id]=i; }); return keep(Object.values(m)); };
-  if(!ooo.dirty){ ooo={items:merge(ooo.items,rItems),dirty:false}; ls.set("overblik.ooo",ooo); return; }
-  let list=merge(ooo.items,rItems);
-  for(let attempt=0, sha=remote.missing?null:remote.sha; attempt<3; attempt++){
-    const put=await ghPut("ooo.json", JSON.stringify({updated:new Date().toISOString(),items:list},null,1)+"\n", sha, "overblik: out of office");
-    if(!put.conflict){ const after=merge(ooo.items,list), more=JSON.stringify(after)!==JSON.stringify(list); ooo={items:after,dirty:more}; ls.set("overblik.ooo",ooo); return; }
-    const again=await ghGet("ooo.json"); sha=again.missing?null:again.sha; let ai=[]; if(!again.missing){ try{ ai=JSON.parse(again.text).items||[]; }catch(e){} } list=merge(ooo.items,ai);
-  }
-  throw new Error("ooo.json: could not write");
-}
+// events.json, ooo.json, accepts.json and log.json sync through HUB_FILES (03-sync.js) since 12 Dec.
 const oooFor = (date,start,end) => ooo.items.find(i=>!i.cancelled&&i.date===date&&i.start===start&&i.end===end);
 function oooToggle(date, start, end, why){
   const cur=oooFor(date,start,end), ts=new Date().toISOString();
@@ -987,35 +1012,10 @@ function oooHTML(c){   // the planner's suggestions for tomorrow, one tap each
       + `<div class="slots"><button class="slot" type="button" data-ooo="${esc(o.date+"|"+o.start+"|"+o.end)}" aria-pressed="${on}">${on?"Set: tap to take it back":"Set out of office"}</button></div>`
       + `<div class="p-a">${on?"Your work calendar gets it at the next run of the work-calendar task (04:31 or 16:31).":"Only the time goes to the work calendar, titled Out of office."}</div></div>`; }).join("");
 }
-async function syncAccepts(){
-  // accepts.json: this app is its only writer; the Mac job reads it and moves each accepted event once. Past dates are pruned.
-  const today=ymd(now()), keep=list=>(list||[]).filter(i=>(i.date||"")>=today);
-  const remote = await ghGet("accepts.json"); let rItems=[]; if(!remote.missing){ try{ rItems=JSON.parse(remote.text).items||[]; }catch(e){} }
-  if(!accepts.dirty){ accepts={items:keep(rItems),dirty:false}; ls.set(LS.accepts,accepts); return; }
-  const list=keep(accepts.items);
-  for(let attempt=0, sha=remote.missing?null:remote.sha; attempt<3; attempt++){
-    const put = await ghPut("accepts.json", JSON.stringify({updated:new Date().toISOString(),items:list},null,1)+"\n", sha, "overblik: accept");
-    if(!put.conflict){ const more=JSON.stringify(keep(accepts.items))!==JSON.stringify(list); accepts={items:more?accepts.items:list,dirty:more}; ls.set(LS.accepts,accepts); return; }
-    const again=await ghGet("accepts.json"); sha=again.missing?null:again.sha;
-  }
-  throw new Error("accepts.json: could not write");
-}
 function mergeLog(local, remote){   // per day and row, the newest `at` wins; a cleared row is kept as {cleared:true} so the clear travels too
   const out={...remote};
   Object.entries(local||{}).forEach(([d,rows])=>{ out[d]={...(out[d]||{})}; Object.entries(rows).forEach(([k,v])=>{ const r=out[d][k]; if(!r||(v.at||"")>(r.at||"")) out[d][k]=v; }); });
   return out;
-}
-async function syncLog(){
-  // log.json: this app is its only writer (every device). Merged per row, so two devices never lose each other's taps.
-  const remote = await ghGet("log.json"); let rDays={}; if(!remote.missing){ try{ rDays=JSON.parse(remote.text).days||{}; }catch(e){} }
-  if(!logBook.dirty){ logBook={days:mergeLog(logBook.days,rDays),dirty:false}; ls.set(LS.log,logBook); return; }
-  for(let attempt=0, sha=remote.missing?null:remote.sha, base=rDays; attempt<3; attempt++){
-    const days=mergeLog(logBook.days,base);
-    const put = await ghPut("log.json", JSON.stringify({version:1,updated:new Date().toISOString(),days},null,1)+"\n", sha, "overblik: log");
-    if(!put.conflict){ const after=mergeLog(logBook.days,days), more=JSON.stringify(after)!==JSON.stringify(days); logBook={days:after,dirty:more}; ls.set(LS.log,logBook); return; }   // a tap made while the write was on its way stays and goes next (1 Dec: a Done tap was lost)
-    const again=await ghGet("log.json"); sha=again.missing?null:again.sha; base={}; if(!again.missing){ try{ base=JSON.parse(again.text).days||{}; }catch(e){} }
-  }
-  throw new Error("log.json: could not write");
 }
 const logKey = e => e.start+"|"+e.name;
 function setLog(date, e, patch){
@@ -1121,18 +1121,7 @@ function windowRows(day, date, nowMin){
     themeItems(t).forEach(i=>{ if(list.length<maxItems()&&used+itemMin(i)<=room){ used+=itemMin(i); list.push(i); } });
     return { e:{ start:w.start, end:w.end, name:"Good window", kind:"window" }, win:{ theme:t, n:list.length, used } }; });
 }
-async function syncSessions(){
-  const remote=await ghGet("sessions.json"); let rr=[]; if(!remote.missing){ try{ rr=JSON.parse(remote.text).items||[]; }catch(e){} }
-  const merge=(a,b)=>{ const m={}; b.concat(a).forEach(i=>{ const o=m[i.id]; if(!o||(i.updated||"")>(o.updated||"")) m[i.id]=i; }); return Object.values(m).sort((x,y)=>x.start.localeCompare(y.start)); };
-  if(!sessions.dirty){ sessions={items:rr,dirty:false}; ls.set("overblik.sessions",sessions); return; }
-  let list=merge(sessions.items,rr);
-  for(let attempt=0, sha=remote.missing?null:remote.sha; attempt<3; attempt++){
-    const put=await ghPut("sessions.json", JSON.stringify({updated:new Date().toISOString(),items:list},null,1)+"\n", sha, "overblik: session");
-    if(!put.conflict){ const after=merge(sessions.items,list), more=JSON.stringify(after)!==JSON.stringify(list); sessions={items:after,dirty:more}; ls.set("overblik.sessions",sessions); return; }
-    const again=await ghGet("sessions.json"); sha=again.missing?null:again.sha; let ai=[]; if(!again.missing){ try{ ai=JSON.parse(again.text).items||[]; }catch(e){} } list=merge(sessions.items,ai);
-  }
-  throw new Error("sessions.json: could not write");
-}
+// sessions.json syncs through HUB_FILES (03-sync.js) since 12 Dec.
 function renderThemeWeek(){
   // Week page: this week per theme against its budget, and the average of the four weeks before
   const el=document.getElementById("wk-th"); if(!el) return; const n=now(), b=budgets();
@@ -1426,13 +1415,12 @@ async function writePractice(){
   tbReadings().forEach(r=>{ add(r.date,"reading_min",+r.minutes||0); add(r.date,"reading_sessions",1); if(news.has(r.bookId)) add(r.date,"news_min",+r.minutes||0); });
   tbList("readingLog").forEach(r=>{ if(r&&r.deleted) add(r.date,"reading_min",0); });   // a day whose sessions were all removed is recounted to 0
   tbList("quarry").filter(q=>q.status!=="moved").forEach(q=>add(String(q.createdAt||"").slice(0,10),"ideas",1));
-  const r=await ghGet("practice.json"); let old={}; if(!r.missing){ try{ old=JSON.parse(r.text).days||{}; }catch(e){} }
-  // Only this month's journal file is loaded, so a day in another month keeps the journal count it was written with;
-  // reading and ideas come from the whole state and are recounted for every day.
-  Object.keys(days).forEach(d=>{ if(d.slice(0,7)!==tb.month) days[d].journal=(old[d]||{}).journal||0; });
-  const merged={...old, ...days};
-  if(JSON.stringify(merged)===JSON.stringify(old)) return;
-  await ghPut("practice.json", JSON.stringify({ updated:isoNow(), days:merged }, null, 1)+"\n", r.missing?null:r.sha, "overblik: practice");
+  await rewriteFile("practice.json", j=>{ const old=(j&&j.days)||{}, mine=JSON.parse(JSON.stringify(days));
+    // Only this month's journal file is loaded, so a day in another month keeps the journal count it was written with;
+    // reading and ideas come from the whole state and are recounted for every day.
+    Object.keys(mine).forEach(d=>{ if(d.slice(0,7)!==tb.month) mine[d].journal=(old[d]||{}).journal||0; });
+    const merged={...old, ...mine};
+    return JSON.stringify(merged)===JSON.stringify(old) ? null : { updated:isoNow(), days:merged }; }, "overblik: practice");
 }
 function renderTb(n){
   const sec=document.getElementById("tb-sec"); if(!sec) return;
@@ -1654,19 +1642,7 @@ function renderPacking(){
   document.getElementById("pk-count").textContent=live.length?`${live.length}`:"";
   document.getElementById("pk").hidden=!pkOpen; document.getElementById("pk-toggle").setAttribute("aria-expanded",String(pkOpen));
 }
-async function syncPacking(){
-  // packing.json: this app is its only writer, on every device; merged by id, the newest `updated` wins.
-  const remote=await ghGet("packing.json"); let rr=[]; if(!remote.missing){ try{ rr=JSON.parse(remote.text).rules||[]; }catch(e){} }
-  const merge=(a,b)=>{ const m={}; b.concat(a).forEach(i=>{ const o=m[i.id]; if(!o||(i.updated||"")>(o.updated||"")) m[i.id]=i; }); return Object.values(m); };
-  if(!packing.dirty){ packing={rules:rr,dirty:false}; ls.set("overblik.packing",packing); return; }
-  let list=merge(packing.rules,rr);
-  for(let attempt=0, sha=remote.missing?null:remote.sha; attempt<3; attempt++){
-    const put=await ghPut("packing.json", JSON.stringify({updated:new Date().toISOString(),rules:list},null,1)+"\n", sha, "overblik: packing rule");
-    if(!put.conflict){ const after=merge(packing.rules,list), more=JSON.stringify(after)!==JSON.stringify(list); packing={rules:after,dirty:more}; ls.set("overblik.packing",packing); return; }
-    const again=await ghGet("packing.json"); sha=again.missing?null:again.sha; let ai=[]; if(!again.missing){ try{ ai=JSON.parse(again.text).rules||[]; }catch(e){} } list=merge(packing.rules,ai);
-  }
-  throw new Error("packing.json: could not write");
-}
+// packing.json syncs through HUB_FILES (03-sync.js) since 12 Dec.
 // ---- groups (26 Nov): the six he chose; "Sport" and "Upkeep" are working names (rename here and in planner.py GROUPS).
 const GROUPS = { Work:["Work"], Sport:["Training","Sport"], People:["S&M","Out"], Upkeep:["Praktisk","Hus"], Mind:["Tankebænken","Morning","Fremtid"], Rest:["Home"] };
 let targets = ls.get("overblik.targets", {targets:{},dirty:false});   // hours per week he wants per group; written to targets.json
@@ -1684,26 +1660,7 @@ function renderGroups(){
         + (showT?`<td><input class="tg" type="number" inputmode="decimal" min="0" step="0.5" data-tg="${esc(k)}" value="${t??""}" placeholder="·" aria-label="Target for ${esc(k)}, hours a week"></td>`:"")+`<td class="avg">${f(avg(k))}</td></tr>`; }).join("")
   }</tbody></table><div class="src">Done: the calendar, less what you logged as skipped, plus the hours you gave at the end of a day. Avg: ordinary weeks.${showT?" Targets are hours a week; the monthly tuning reads them.":` <button type="button" class="link" id="tg-open">Set targets</button>`}</div>`;
 }
-async function syncPackTicks(){
-  // pack_ticks.json (12 Dec): this app is its only writer, on every device. Merged per date and item like log.json (the
-  // newest `at` wins); dates before today are dropped from the device and the file.
-  const remote=await ghGet("pack_ticks.json"); let rd={}; if(!remote.missing){ try{ rd=JSON.parse(remote.text).days||{}; }catch(e){} }
-  if(!packTicks.dirty){ packTicks={days:prunePack(mergeLog(packTicks.days,rd)),dirty:false}; ls.set(LS.pack,packTicks); return; }
-  for(let attempt=0, sha=remote.missing?null:remote.sha, base=rd; attempt<3; attempt++){
-    const days=prunePack(mergeLog(packTicks.days,base));
-    const put=await ghPut("pack_ticks.json", JSON.stringify({version:1,updated:new Date().toISOString(),days},null,1)+"\n", sha, "overblik: packing ticks");
-    if(!put.conflict){ const after=prunePack(mergeLog(packTicks.days,days)), more=JSON.stringify(after)!==JSON.stringify(days); packTicks={days:after,dirty:more}; ls.set(LS.pack,packTicks); return; }   // a tap made while the write was on its way goes next
-    const again=await ghGet("pack_ticks.json"); sha=again.missing?null:again.sha; base={}; if(!again.missing){ try{ base=JSON.parse(again.text).days||{}; }catch(e){} }
-  }
-  throw new Error("pack_ticks.json: could not write");
-}
-async function syncTargets(){
-  const remote=await ghGet("targets.json"); let rt={}, rAt=""; if(!remote.missing){ try{ const j=JSON.parse(remote.text); rt=j.targets||{}; rAt=j.updated||""; }catch(e){} }
-  if(!targets.dirty){ targets={targets:rt,dirty:false,updated:rAt}; ls.set("overblik.targets",targets); return; }
-  const sent=JSON.stringify(targets.targets);
-  const put=await ghPut("targets.json", JSON.stringify({updated:new Date().toISOString(),targets:targets.targets},null,1)+"\n", remote.missing?null:remote.sha, "overblik: targets");
-  if(put.conflict) throw new Error("targets.json: written elsewhere; try again"); targets.dirty=JSON.stringify(targets.targets)!==sent; ls.set("overblik.targets",targets);
-}
+// pack_ticks.json and targets.json sync through HUB_FILES (03-sync.js) since 12 Dec.
 // ---- the end of the day (26 Nov): hours not in the calendar, given per group with a tap each (half an hour per tap)
 // What happened, after the fact (10 Dec, his idea of 6 Dec: log how a day was actually spent when it went otherwise than
 // planned).
@@ -2223,16 +2180,15 @@ const TAPS=[["#t-yday [data-log], #t-yday [data-curead]","catchup"],["[data-log]
 document.addEventListener("click",ev=>{ for(const [sel,name] of TAPS){ if(ev.target.closest(sel)){ if(name) countUse("tap",name); return; } } },true);
 document.addEventListener("submit",ev=>{ if(ev.target.closest("#cap-form")) countUse("tap","capture"); else if(ev.target.closest("#eod-f")) countUse("tap","eod"); },true);
 async function syncUsage(){
+  // usage.json: each device writes its own entry, once a day, with the days before today (counts only)
   const today=ymd(now()); if(usage.sent===today) return;
   const mine=Object.fromEntries(Object.entries(usage.days).filter(([d])=>d<today)); if(!Object.keys(mine).length){ usage.sent=today; ls.set("overblik.usage",usage); return; }
-  for(let attempt=0; attempt<3; attempt++){
-    const r=await ghGet("usage.json"); let u={ devices:{} }; if(!r.missing){ try{ u=JSON.parse(r.text); }catch(e){} } u.devices=u.devices||{};
-    const id=deviceId(), cut=addDays(today,-120), dev=u.devices[id]||{ name:deviceName(), days:{} };
+  const id=deviceId(), cut=addDays(today,-120);
+  await rewriteFile("usage.json", j=>{ const u=(j&&typeof j==="object")?j:{ devices:{} }; u.devices=u.devices||{};
+    const dev=u.devices[id]||{ name:deviceName(), days:{} };
     dev.name=deviceName(); dev.days={ ...(dev.days||{}), ...mine }; Object.keys(dev.days).forEach(d=>{ if(d<cut) delete dev.days[d]; }); u.devices[id]=dev; u.updated=new Date().toISOString();
-    const put=await ghPut("usage.json", JSON.stringify(u,null,1)+"\n", r.missing?null:r.sha, "overblik: usage");
-    if(put.conflict) continue;
-    usage.sent=today; Object.keys(usage.days).forEach(d=>{ if(d<addDays(today,-14)) delete usage.days[d]; }); ls.set("overblik.usage",usage); return;
-  }
+    return u; }, "overblik: usage");
+  usage.sent=today; Object.keys(usage.days).forEach(d=>{ if(d<addDays(today,-14)) delete usage.days[d]; }); ls.set("overblik.usage",usage);
 }
 
 // =====================================================================
@@ -2487,14 +2443,10 @@ const standalone = () => window.matchMedia("(display-mode: standalone)").matches
 function deviceId(){ let d=ls.get(LS.device,null); if(!d){ d=uid(); ls.set(LS.device,d); } return d; }
 function deviceName(){ const u=navigator.userAgent; return /iPhone/.test(u)?"iPhone":/iPad/.test(u)?"iPad":/Android/.test(u)?"Android":/Mac/.test(u)?"Mac":"browser"; }
 function b64uBytes(s){ const b=atob((s+"=".repeat((4-s.length%4)%4)).replace(/-/g,"+").replace(/_/g,"/")); return Uint8Array.from(b,c=>c.charCodeAt(0)); }
-async function pushFile(update){   // re-read, drop this device's entry, let update() add it back or not, write; retry on a conflict
-  for(let attempt=0; attempt<3; attempt++){
-    const r=await ghGet("push.json"); let subs=[]; if(!r.missing){ try{ subs=JSON.parse(r.text).subscriptions||[]; }catch(e){} }
+async function pushFile(update){   // drop this device's entry, let update() add it back or not; rewriteFile re-reads on a conflict
+  await rewriteFile("push.json", j=>{ let subs=[]; try{ subs=(j&&j.subscriptions)||[]; }catch(e){}
     const next=update(subs.filter(x=>x.device_id!==deviceId()));
-    const put=await ghPut("push.json", JSON.stringify({updated:new Date().toISOString(),subscriptions:next},null,1)+"\n", r.missing?null:r.sha, `overblik: push (${next.length} device${next.length===1?"":"s"})`);
-    if(!put.conflict) return;
-  }
-  throw new Error("push.json: could not write");
+    return { updated:new Date().toISOString(), subscriptions:next }; }, o=>`overblik: push (${o.subscriptions.length} device${o.subscriptions.length===1?"":"s"})`);
 }
 async function pushSub(){ const reg=await navigator.serviceWorker.ready; return { reg, sub: await reg.pushManager.getSubscription() }; }
 let pushIsOn=false;   // as last read; lets a tap ask for permission before any await (Safari wants it inside the tap)
