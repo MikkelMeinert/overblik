@@ -51,6 +51,7 @@ async function readHub(path){ const r=await ghGet(path); let j=null; if(!r.missi
 //   write        "dirty" (when he changed something) or "changed" (whenever the merge differs from the file: the inbox,
 //                whose fill-ins can change items he did not touch)
 //   fill, key    the inbox's fill-ins after a merge and its comparison
+//   done         (sha, data) after a read or write that succeeded: data is what the file now holds
 //   shape        the object written; message the commit message; extra what else the device keeps from the file
 async function syncFile(s, reason){
   const f=s.field, merge=MERGE[s.merge||"id"](s.stamp||"updated"), keep=s.keep||(x=>x), blank=()=>s.map?{}:[];
@@ -58,17 +59,17 @@ async function syncFile(s, reason){
   let { r, j } = await readHub(s.path);
   const theirs = () => (j&&j[f]) || blank();
   if(s.write!=="changed" && !s.get().dirty){
-    const st=s.get(); s.set({ ...st, [f]: keep(s.idle==="merge" ? merge(st[f],theirs()) : theirs()), dirty:false, ...extra(j) }); save(); return;
+    const st=s.get(); s.set({ ...st, [f]: keep(s.idle==="merge" ? merge(st[f],theirs()) : theirs()), dirty:false, ...extra(j) }); if(s.done) s.done(r.sha, keep(theirs())); save(); return;
   }
   for(let attempt=0; attempt<3; attempt++){
     const before = r.missing ? null : key(theirs());
     let data = keep(merge(s.get()[f], theirs())); if(s.fill) data=s.fill(data);
-    if(s.write==="changed" && before!==null && key(data)===before){ s.set({ ...s.get(), [f]:data, dirty:false }); if(s.done) s.done(r.sha); save(); return; }
+    if(s.write==="changed" && before!==null && key(data)===before){ s.set({ ...s.get(), [f]:data, dirty:false }); if(s.done) s.done(r.sha, data); save(); return; }
     const put = await ghPut(s.path, hubJSON(s.shape(data, new Date().toISOString())), r.missing?null:r.sha, s.message(data, reason));
     if(put.conflict){ ({ r, j } = await readHub(s.path)); continue; }   // someone else wrote in between: re-read and merge again
     // a tap made while the write was on its way stays on the device and goes next (1 Dec: a Done tap was lost)
     const cur=s.get(), after=keep(merge(cur[f], data)), more=JSON.stringify(after)!==JSON.stringify(data);
-    s.set({ ...cur, [f]:after, dirty:more }); if(s.done) s.done(put.sha); save(); return;
+    s.set({ ...cur, [f]:after, dirty:more }); if(s.done) s.done(put.sha, data); save(); return;
   }
   throw new Error(`${s.path}: could not write`);
 }
@@ -84,7 +85,7 @@ async function rewriteFile(path, change, message){
 }
 // The hub files this app writes, in the order a sync writes them. HUB.md has each file's contract.
 const HUB_FILES = {
-  inbox:     { path:"inbox.json", field:"items", write:"changed",
+  inbox:     { path:"inbox.json", field:"items", write:"changed", keep:l=>l.filter(i=>!archived(i)),
                get:()=>({ items, dirty:meta.dirty }), set:v=>{ items=v.items; meta.dirty=v.dirty; }, save:()=>{ meta.lastSync=new Date().toISOString(); saveLocal(); },
                done:sha=>{ meta.sha=sha; },
                fill:list=>{ const l=list.map(i=>({...i}));   // copies: the fill-ins must not touch the file's copy (1 Dec)
@@ -94,6 +95,9 @@ const HUB_FILES = {
                key:l=>JSON.stringify([...l].sort(byCreated)),
                shape:(list,ts)=>({ version:1, updated:ts, items:[...list].sort(byCreated) }),
                message:(list,reason)=>`overblik: ${reason||"sync"} (${list.filter(i=>!i.done).length} open)` },
+  archive:   { path:"inbox_archive.json", field:"items", store:"overblik.archive", get:()=>inboxArchive, set:v=>{ inboxArchive=v; },
+               done:(sha,list)=>{ inboxArchive.held=Object.fromEntries(list.map(i=>[i.id, i.updated||""])); },   // what the file is known to hold
+               shape:(items,ts)=>({ version:1, updated:ts, items:[...items].sort(byCreated) }), message:l=>`overblik: archive (${l.length} done items)` },
   choices:   { path:"choices.json", field:"options", map:true, merge:"replace", store:LS.choices, get:()=>choices, set:v=>{ choices=v; },
                keep:o=>Object.fromEntries(Object.entries(o||{}).filter(([k])=>k.slice(0,10)>=ymd(now()))),
                shape:(options,ts)=>({ updated:ts, options }), message:()=>"overblik: choices" },
@@ -114,6 +118,23 @@ const HUB_FILES = {
   sessions:  { path:"sessions.json", field:"items", keep:l=>[...l].sort((x,y)=>x.start.localeCompare(y.start)), store:"overblik.sessions", get:()=>sessions, set:v=>{ sessions=v; },
                shape:(items,ts)=>({ updated:ts, items }), message:()=>"overblik: session" },
 };
+// The inbox archive (R1, 12 Dec). A done item whose `done` is more than ARCHIVE_DAYS ago moves to inbox_archive.json: the
+// archive is written first, and the inbox leaves the item out only once the archive's write is confirmed, so a failed write
+// loses nothing. The inbox merge leaves out any item the confirmed archive holds at the same or a newer `updated`, so a device
+// with an old copy cannot bring it back. Nobody else reads done items that old (planner, weekly line, triage, monthly tuning:
+// open items, this week, this month). The archive is read once a day before the inbox merge, and when something moves.
+const archived = i => { const h=(inboxArchive.held||{})[i.id]; return h!==undefined && h>=(i.updated||""); };   // confirmed in the file, not pending
+async function readArchive(){   // before the inbox merge, once a day, so the merge knows what another device archived
+  if(!inboxArchive.dirty && inboxArchive.read===ymd(now())) return;
+  await syncFile(HUB_FILES.archive); inboxArchive.read=ymd(now()); ls.set("overblik.archive",inboxArchive);
+}
+async function archiveOld(){   // after the inbox merge: move what is old enough, then write the inbox without it
+  const cut=addDays(ymd(now()),-ARCHIVE_DAYS), old=items.filter(i=>i.done && i.done.slice(0,10)<cut && !archived(i));
+  if(!old.length) return;
+  inboxArchive={ ...inboxArchive, items:MERGE.id("updated")(old, inboxArchive.items), dirty:true }; ls.set("overblik.archive",inboxArchive);
+  await syncFile(HUB_FILES.archive);
+  if(items.some(archived)) await syncFile(HUB_FILES.inbox, "archive");
+}
 let syncing=false, syncAgain=false;
 // An open to-do with no repeat whose words say how often ("Vand planter hver weekend") gets that repeat, once: choosing
 // "No repeat" in the edit form sets `norepeat`, and the text is never read again. App wishes never repeat.
@@ -128,7 +149,9 @@ async function sync(reason){
   if(!configured()){ setStatus("not set up","warn"); return; }
   if(syncing){ syncAgain=true; return; } syncing=true; setStatus("syncing…","");
   try{
+    try{ await readArchive(); }catch(e){ console.warn(e); }
     await syncFile(HUB_FILES.inbox, reason);   // the inbox first: if it cannot be read or written, the sync failed
+    try{ await archiveOld(); }catch(e){ console.warn(e); }   // an archive that could not be written leaves the inbox as it was
     for(const k of ["choices","accepts","ooo","events","packing","packTicks","targets","log","sessions"]){
       try{ await syncFile(HUB_FILES[k]); }catch(e){ console.warn(e); }   // a change that could not be written stays queued; the inbox sync still counts
     }

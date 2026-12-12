@@ -12,7 +12,7 @@ function guessBlock(text){
   const w=words(text); if(!w.length) return "praktisk";
   if(looksLikeApp(text)) return "app";   // ideas for Overblik itself: their own list
   const score={praktisk:0,hus:0,fremtid:0}, seen={praktisk:{},hus:{},fremtid:{}}, n={praktisk:0,hus:0,fremtid:0};
-  items.forEach(i=>{ if(!seen[i.block]) return; n[i.block]++; new Set(words(i.text)).forEach(x=>{ seen[i.block][x]=(seen[i.block][x]||0)+1; }); });
+  allItems().forEach(i=>{ if(!seen[i.block]) return; n[i.block]++; new Set(words(i.text)).forEach(x=>{ seen[i.block][x]=(seen[i.block][x]||0)+1; }); });
   w.forEach(x=>{ BLOCKS.forEach(b=>{ if(seen[b][x]) score[b]+=seen[b][x]/(n[b]+1)*3;   // his own filing counts most
     if(SEED[b] && SEED[b].split(" ").some(k=>x===k||(k.length>=5&&x.startsWith(k)))) score[b]+=1; }); });
   const best=BLOCKS.reduce((a,b)=>score[b]>score[a]?b:a,"praktisk");

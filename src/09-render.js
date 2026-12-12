@@ -261,7 +261,8 @@ function renderNow(){
   // App wishes: what he wants changed in Overblik itself. Read by each session; never planned into a block.
   const ap=document.getElementById("apps"), wishes=items.filter(i=>i.block==="app"&&(!i.done||i.done.slice(0,10)===today)).sort((x,y)=>x.created.localeCompare(y.created));
   // Built wishes (since 26 Nov): ticking a wish marks it built; it stays on record under "Built", newest first, with its date.
-  const built=items.filter(i=>i.block==="app"&&i.done&&!i.dropped&&i.done.slice(0,10)!==today)   // a wish he let go (dropped) is not "built".sort((x,y)=>y.done.localeCompare(x.done));
+  // A wish he let go (dropped) is not "built". Archived wishes count too (R1). The sort sat inside this comment until 12 Dec.
+  const built=allItems().filter(i=>i.block==="app"&&i.done&&!i.dropped&&i.done.slice(0,10)!==today).sort((x,y)=>y.done.localeCompare(x.done));
   ap.innerHTML=(wishes.length?`<section class="group app"><ul class="items">${wishes.map(it=>row(it,itemMin(it))).join("")}</ul></section>`:'<div class="empty">No app ideas open. Tap App idea when you capture one.</div>')
     + (built.length?`<details class="built"><summary>Built (${built.length})</summary><ul>${built.map(i=>`<li><span class="mono">${esc(i.done.slice(0,10))}</span> ${esc(i.text)}</li>`).join("")}</ul></details>`:"");
   ap.hidden=!appsOpen; document.getElementById("a-toggle").setAttribute("aria-expanded",String(appsOpen));

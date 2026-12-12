@@ -4,6 +4,11 @@
 const LS = { items:"overblik.items", cfg:"overblik.cfg", meta:"overblik.meta", tpl:"overblik.tpl", choices:"overblik.choices", accepts:"overblik.accepts", pack:"overblik.pack", device:"overblik.device", log:"overblik.log", tb:"overblik.tb" };
 const ls = { get(k,f){ try{ const v=localStorage.getItem(k); return v==null?f:JSON.parse(v);}catch(e){return f;} }, set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} } };
 let items = ls.get(LS.items, []);          // [{id,text,block,created,updated,done}]
+// Done items older than ARCHIVE_DAYS live in inbox_archive.json (R1, 12 Dec). The device keeps a copy for the block guess and
+// the Built list; `read` is the day it last read the file, `held` the ids (with `updated`) the file is known to hold.
+const ARCHIVE_DAYS = 90;
+let inboxArchive = ls.get("overblik.archive", { items:[], dirty:false, read:null, held:{} });
+const allItems = () => { const ids=new Set(items.map(i=>i.id)); return items.concat((inboxArchive.items||[]).filter(i=>!ids.has(i.id))); };
 let cfg   = ls.get(LS.cfg, {owner:"",repo:"overblik-data",branch:"main",token:""});
 let meta  = ls.get(LS.meta, {sha:null,lastSync:null,dirty:false});
 let template = ls.get(LS.tpl, null); if(!validTemplate(template)) template=null; // last good template.json, kept for offline use
