@@ -217,13 +217,13 @@ const NOW = '2026-01-06T12:00:00+01:00'; // a Tuesday in an A week, Europe/Copen
     await p1.click('#tm-props .prop.move button.slot >> nth=0'); await settled(p1);
     assert.deepStrictEqual(JSON.parse(repo['accepts.json'].text).items, [], 'tapping the chosen slot again takes the accept back');
   });
-  await check('Packing: ticks stay on this device and count down', async () => {
+  await check('Packing: ticks count down, survive a reload and sync through pack_ticks.json (12 Dec)', async () => {
     await p1.click('#tm-pack .tick >> nth=0');
     assert.strictEqual(await p1.getAttribute('#tm-pack .tick >> nth=0', 'aria-pressed'), 'true');
     assert.strictEqual(await p1.textContent('#tm-pack .pk-n'), '1 of 3 packed');
     await p1.reload(); await synced(p1);
     assert.strictEqual(await p1.getAttribute('#tm-pack .tick >> nth=0', 'aria-pressed'), 'true', 'ticks survive a reload');
-    assert.ok(!puts.some(p => /pack/.test(p)), 'ticks are never written to the repo');
+    assert.ok(puts.some(p => p.startsWith('pack_ticks.json: ')), 'ticks are written to the hub since 12 Dec (test_packticks.js tests the sync)');
   });
   await p1.fill('#cap', 'Pay the bill'); await p1.press('#cap', 'Enter'); await settled(p1);
   await check('Next up drops a block that has ended and follows the evening plan', async () => {

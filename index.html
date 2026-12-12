@@ -660,7 +660,18 @@ let accepts = ls.get(LS.accepts, {items:[],dirty:false});
 let packing = ls.get("overblik.packing", {rules:[],dirty:false});   // his packing rules; written to packing.json, read by the evening plan (26 Nov)
 let ooo = ls.get("overblik.ooo", {items:[],dirty:false});   // out of office to set in the work calendar (1 Dec); written to ooo.json, a Claude task sets it
 let events = ls.get("overblik.events", {items:[],dirty:false});   // events he captured; written to events.json, created in the calendar by the Mac job      // proposals accepted with a tap; written to accepts.json, applied by the Mac job
-let packTicks = ls.get(LS.pack, {});                           // {"YYYY-MM-DD": {"for|item": true}}: this device only, never written to the repo
+// Packing ticks (12 Dec): synced across devices through pack_ticks.json. {days:{"YYYY-MM-DD":{"for|item":{on,at}}},dirty}.
+// Per date and item the newest `at` wins, so an untick travels too. Ticks kept on the device before 12 Dec ({"date":{"k":true}})
+// are carried over once with a time stamp older than any real tap, so a tap made on another device always wins over them.
+const PACK_OLD_AT = "2000-01-01T00:00:00.000Z";
+let packTicks = (()=>{ const v=ls.get(LS.pack, {});
+  if(v && v.days) return { days:v.days, dirty:!!v.dirty };
+  const days={}; let any=false;
+  Object.entries(v||{}).forEach(([d,t])=>{ if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||!t||typeof t!=="object") return;
+    Object.entries(t).forEach(([k,on])=>{ if(on===true){ (days[d]=days[d]||{})[k]={ on:true, at:PACK_OLD_AT }; any=true; } }); });
+  const out={ days, dirty:any }; ls.set(LS.pack,out); return out; })();
+const packed = (date,k) => !!(((packTicks.days[date]||{})[k]||{}).on);
+function prunePack(days){ const today=ymd(now()), out={}; Object.keys(days||{}).forEach(d=>{ if(d>=today) out[d]=days[d]; }); return out; }
 const tomorrowOf = d => { const x=new Date(d); x.setDate(x.getDate()+1); return x; };
 const now = ()=>new Date();
 function ymd(d){ const z=n=>String(n).padStart(2,"0"); return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}`; }
@@ -763,6 +774,7 @@ async function sync(reason){
     try{ await syncOoo(); }catch(e){ console.warn(e); }
     try{ await syncEvents(); }catch(e){ console.warn(e); }
     try{ await syncPacking(); }catch(e){ console.warn(e); }
+    try{ await syncPackTicks(); }catch(e){ console.warn(e); }
     try{ await syncTargets(); }catch(e){ console.warn(e); }
     try{ await syncLog(); }catch(e){ console.warn(e); }
     try{ await syncSessions(); }catch(e){ console.warn(e); }
@@ -1672,6 +1684,19 @@ function renderGroups(){
         + (showT?`<td><input class="tg" type="number" inputmode="decimal" min="0" step="0.5" data-tg="${esc(k)}" value="${t??""}" placeholder="·" aria-label="Target for ${esc(k)}, hours a week"></td>`:"")+`<td class="avg">${f(avg(k))}</td></tr>`; }).join("")
   }</tbody></table><div class="src">Done: the calendar, less what you logged as skipped, plus the hours you gave at the end of a day. Avg: ordinary weeks.${showT?" Targets are hours a week; the monthly tuning reads them.":` <button type="button" class="link" id="tg-open">Set targets</button>`}</div>`;
 }
+async function syncPackTicks(){
+  // pack_ticks.json (12 Dec): this app is its only writer, on every device. Merged per date and item like log.json (the
+  // newest `at` wins); dates before today are dropped from the device and the file.
+  const remote=await ghGet("pack_ticks.json"); let rd={}; if(!remote.missing){ try{ rd=JSON.parse(remote.text).days||{}; }catch(e){} }
+  if(!packTicks.dirty){ packTicks={days:prunePack(mergeLog(packTicks.days,rd)),dirty:false}; ls.set(LS.pack,packTicks); return; }
+  for(let attempt=0, sha=remote.missing?null:remote.sha, base=rd; attempt<3; attempt++){
+    const days=prunePack(mergeLog(packTicks.days,base));
+    const put=await ghPut("pack_ticks.json", JSON.stringify({version:1,updated:new Date().toISOString(),days},null,1)+"\n", sha, "overblik: packing ticks");
+    if(!put.conflict){ const after=prunePack(mergeLog(packTicks.days,days)), more=JSON.stringify(after)!==JSON.stringify(days); packTicks={days:after,dirty:more}; ls.set(LS.pack,packTicks); return; }   // a tap made while the write was on its way goes next
+    const again=await ghGet("pack_ticks.json"); sha=again.missing?null:again.sha; base={}; if(!again.missing){ try{ base=JSON.parse(again.text).days||{}; }catch(e){} }
+  }
+  throw new Error("pack_ticks.json: could not write");
+}
 async function syncTargets(){
   const remote=await ghGet("targets.json"); let rt={}, rAt=""; if(!remote.missing){ try{ const j=JSON.parse(remote.text); rt=j.targets||{}; rAt=j.updated||""; }catch(e){} }
   if(!targets.dirty){ targets={targets:rt,dirty:false,updated:rAt}; ls.set("overblik.targets",targets); return; }
@@ -1983,13 +2008,13 @@ function packHTML(card, date){
   const add=`<form class="pk-add" data-pkadd="${esc(date)}"><input class="pka" placeholder="Add something to bring ${date===ymd(now())?"today":"tomorrow"}" aria-label="Add to the packing list" autocomplete="off"><button class="pick" type="submit">Add</button></form>`;
   if(!lists.length) return add;
   card={ date, pack:lists };
-  const t=packTicks[card.date]||{}, all=lists.flatMap(p=>p.items.map(i=>p.for+"|"+i)), done=all.filter(k=>t[k]).length;
+  const t=k=>packed(card.date,k), all=lists.flatMap(p=>p.items.map(i=>p.for+"|"+i)), done=all.filter(t).length;
   // the every-day list (keys, phone, water bottle...) folds to one line (10 Dec): it is the same every day out
-  const daily=p=>p.for==="Every day", packed=p=>p.items.filter(i=>t[p.for+"|"+i]).length;
+  const daily=p=>p.for==="Every day", nPacked=p=>p.items.filter(i=>t(p.for+"|"+i)).length;
   return `<div class="pk-n">${done} of ${all.length} packed</div>` + lists.map(p=>`<div${daily(p)?' class="pk-daily"':""}><div class="pk-h">${esc(p.for)}</div>`
-    + (daily(p)?`<div class="pk-sum">${p.items.length} things you take every day${packed(p)?`, ${packed(p)} packed`:""} · <button type="button" class="link" data-pkdaily="1">${pkDailyOpen?"hide":"show"}</button></div>`:"")
+    + (daily(p)?`<div class="pk-sum">${p.items.length} things you take every day${nPacked(p)?`, ${nPacked(p)} packed`:""} · <button type="button" class="link" data-pkdaily="1">${pkDailyOpen?"hide":"show"}</button></div>`:"")
     + `<div class="ticks${daily(p)&&!pkDailyOpen?" folded":""}">${
-    p.items.map(i=>{ const k=p.for+"|"+i; return `<button class="tick" type="button" data-pack="${esc(card.date+"/"+k)}" aria-pressed="${!!t[k]}">${esc(i)}</button>`; }).join("")}</div></div>`).join("") + add;
+    p.items.map(i=>{ const k=p.for+"|"+i; return `<button class="tick" type="button" data-pack="${esc(card.date+"/"+k)}" aria-pressed="${t(k)}">${esc(i)}</button>`; }).join("")}</div></div>`).join("") + add;
 }
 // Day load (26 Nov): one line when the day is heavy, one when the evening before ended late.
 function loadNotes(card){ const l=card&&card.load; if(!l) return "";
@@ -2431,12 +2456,11 @@ document.querySelector(".wrap").addEventListener("submit",e=>{   // add a thing 
   packing.rules.push({ id:uid(), item, for:"Extra", date:f.dataset.pkadd, created:ts, updated:ts }); packing.dirty=true; ls.set("overblik.packing",packing);
   inp.value=""; inp.blur(); render(); sync("packing");
 });
-document.querySelector(".wrap").addEventListener("click",e=>{   // tick a packed item (this device only)
+document.querySelector(".wrap").addEventListener("click",e=>{   // tick a packed item; synced to every device (12 Dec)
   const btn=e.target.closest("button[data-pack]"); if(!btn) return;
-  const date=btn.dataset.pack.slice(0,10), k=btn.dataset.pack.slice(11), today=ymd(now());   // "YYYY-MM-DD/for|item"
-  Object.keys(packTicks).forEach(d=>{ if(d<today) delete packTicks[d]; });
-  const t=packTicks[date]=packTicks[date]||{}; if(t[k]) delete t[k]; else t[k]=true;
-  ls.set(LS.pack,packTicks); render();
+  const date=btn.dataset.pack.slice(0,10), k=btn.dataset.pack.slice(11);   // "YYYY-MM-DD/for|item"
+  const days=prunePack(packTicks.days); (days[date]=days[date]||{})[k]={ on:!packed(date,k), at:new Date().toISOString() };
+  packTicks={ days, dirty:true }; ls.set(LS.pack,packTicks); render(); sync("pack");
 });
 // setup panel
 const setup=document.getElementById("setup");
