@@ -120,7 +120,7 @@ function renderDays(n){
   for(let d=today; d>=first; d=addDays(d,-1)) dates.push(d);
   const items=dates.map(d=>({ d, e:dayEntry(d) })).filter(x=>x.d===today||(x.e&&((x.e.rows||[]).length||x.e.todos||x.e.sessions||x.e.training))||journalOn(x.d).length||readingOn(x.d).length)
     .map(x=>({ ...x, e:x.e||{ date:x.d, rows:[] } }));
-  ul.innerHTML=items.map(x=>`<li class="day${x.d===today?" today":""}">${dayHTML(x.e, x.d===today)}</li>`).join("");
+  ul.innerHTML=items.map(x=>`<li class="day${x.d===today?" today":""}" data-date="${x.d}">${dayHTML(x.e, x.d===today)}</li>`).join("");
   document.getElementById("days-count").textContent=`${items.length} day${items.length===1?"":"s"}`;
   const older=monthAdd(monthOf(n), -daysBack-1), name=new Date(older+"-15T12:00").toLocaleDateString("en-GB",{ month:"long" });
   const recordStart=Object.values(daysFiles).flatMap(f=>Object.keys((f&&f.days)||{})).sort()[0];

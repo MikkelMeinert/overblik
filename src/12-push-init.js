@@ -45,7 +45,7 @@ document.getElementById("p-toggle").addEventListener("click",async()=>{
 document.querySelectorAll(".tb-tabs .chip").forEach(c=>c.addEventListener("click",()=>{ tbTab=c.dataset.tb; render(); }));
 document.getElementById("tb-j-save").addEventListener("click",()=>{
   const t=document.getElementById("tb-j-text"), w=document.getElementById("tb-j-where"); if(!t.value.trim()) return;
-  tb.journal.push({ createdAt:isoNow(), text:t.value.trim(), where:w.value.trim()||null }); tbSave(); t.value=""; w.value=""; render(); tbSync();
+  tb.journal.push({ createdAt:isoNow(), text:t.value.trim(), where:journalWhere(w.value.trim()) }); tbSave(); t.value=""; w.value=""; clearDraft(); render(); tbSync();   // R4: the draft goes, and on the desk an idea being worked names the entry
 });
 // Reading (wish of 28 Nov): one duration, set with the slider or by 5 minutes, then one Log button. The line under it says
 // what was logged, when, and whether it is saved; the same book again within READ_AGAIN_MIN minutes needs a second tap.
@@ -155,4 +155,4 @@ showBlock(capGuess(""));   // R2: the box starts on the default kind (Note), the
 render();
 countUse("open"); countUse("page",page);
 if(configured()) sync("load"); else setStatus("not set up","warn");
-window.addEventListener("load",()=>{ if(configured()) try{ document.getElementById("cap").focus(); }catch(e){} });
+window.addEventListener("load",()=>{ if(configured() && !(DESK_NO_AUTOFOCUS && deskOn())) try{ document.getElementById("cap").focus(); }catch(e){} });   // R4: not on the desk, so the keys work at once (n puts the cursor here)

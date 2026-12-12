@@ -5,13 +5,18 @@
 const PAGES=["today","tomorrow","todos","tb","week","beach"];
 let page=PAGES.includes(location.hash.slice(1)) ? location.hash.slice(1) : ls.get("overblik.page","today");
 let weekly=ls.get("overblik.weekly",[]), weeklyFrom="";
-function showPage(p){ if(!PAGES.includes(p)) return; if(p!==page) countUse("page",p); page=p; ls.set("overblik.page",p); if(location.hash!=="#"+p) history.replaceState(null,"","#"+p); render(); window.scrollTo(0,0); }
+// R4 (12 Dec): from DESK_MIN px the pages sit on a desk of three columns (src/10d-desk.js); a tab there scrolls its column.
+const DESK_MIN=900;
+function deskOn(){ return window.matchMedia("(min-width: "+DESK_MIN+"px)").matches; }
+function showPage(p){ if(!PAGES.includes(p)) return; if(p!==page) countUse("page",p); page=p; ls.set("overblik.page",p); if(location.hash!=="#"+p) history.replaceState(null,"","#"+p);
+  if(deskOn() && !DESK_FULL.includes(p)) lastDeskPage=p; render(); window.scrollTo(0,0); if(deskOn() && !DESK_FULL.includes(p)) deskFocus(p); }
 function renderTabs(){
   const has={ tomorrow:!!(tomorrowCard||previewCard), beach:!!beachCard };
   const shown=p=>has[p]!==false;
   const cur=shown(page)?page:"today";
   document.querySelectorAll("#tabs button[data-tab]").forEach(b=>{ b.hidden=!shown(b.dataset.tab); if(b.dataset.tab===cur) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current"); });
-  document.querySelectorAll(".page[data-page]").forEach(d=>{ d.hidden=d.dataset.page!==cur; });
+  const desk=deskPlace(cur);   // R4: on the desk every page but Week and Beach is on screen
+  document.querySelectorAll(".page[data-page]").forEach(d=>{ d.hidden = desk ? DESK_FULL.includes(d.dataset.page) : d.dataset.page!==cur; });
   const bar=document.getElementById("tabs"), act=bar.querySelector("[aria-current]");
   if(act){ const r=act.getBoundingClientRect(), br=bar.getBoundingClientRect();
     if(r.left<br.left) bar.scrollLeft+=r.left-br.left-12; else if(r.right>br.right-24) bar.scrollLeft+=r.right-br.right+36; }
@@ -263,7 +268,7 @@ function renderNow(){
 
   renderBeach(n);
   renderEvents(); renderComingUp(); renderYday(n); renderThisWeek(n); renderAhead(n); renderSweep(n); renderNotes(); syncCap();
-  renderDays(n); renderTb(n);
+  renderDays(n); renderTb(n); renderWrite(n);
   renderWeek(); renderThemeWeek(); renderGroups(); renderUnrec(day, n);
   renderPacking();
   renderTabs();

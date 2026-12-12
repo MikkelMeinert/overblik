@@ -24,6 +24,7 @@
       <h1 id="h-date">Overblik</h1>
       <div class="sub" id="h-sub"></div>
     </div>
+    <button class="qbtn" id="q-open" type="button" aria-label="Search everything you wrote">Search <kbd>⌘K</kbd></button>
     <button class="status" id="status" type="button" aria-label="Sync status, opens setup">not set up</button>
   </header>
 
@@ -86,6 +87,20 @@
     <button type="button" data-tab="week">Week</button>
     <button type="button" data-tab="beach">Beach</button>
   </nav>
+
+  <div class="desk" id="desk" hidden>
+    <div class="col" id="col-day" aria-label="Today and tomorrow"></div>
+    <div class="col" id="col-plan" aria-label="To-dos and the week ahead"></div>
+    <div class="col" id="col-write" aria-label="Writing">
+      <section class="sec write" id="wr-sec" aria-label="Write">
+        <div class="head"><h2>Write</h2><span class="count mono" id="wr-count"></span></div>
+        <div class="wr-grid">
+          <div class="wr-rec" id="wr-rec"><div class="wr-nav" id="wr-nav"></div><div class="days wr-day" id="wr-day"></div></div>
+          <div class="wr-ed" id="wr-ed"><div class="wr-idea" id="wr-idea" hidden></div><div class="wr-draft" id="wr-draft" aria-live="polite"></div></div>
+        </div>
+      </section>
+    </div>
+  </div>
 
   <div class="page" data-page="today">
   <section class="sec" aria-label="Today">
@@ -252,8 +267,17 @@
 
   <footer>
     <span id="f-note"></span>
+    <span class="keys" id="f-keys"><kbd>n</kbd> capture · <kbd>1</kbd>–<kbd>6</kbd> pages · <kbd>j</kbd> journal · <kbd>⌘K</kbd> search · <kbd>esc</kbd> close</span>
     <button type="button" id="f-setup">setup</button>
   </footer>
+</div>
+
+<div class="search" id="search" hidden role="dialog" aria-modal="true" aria-label="Search">
+  <div class="search-box">
+    <input id="q" type="search" placeholder="Search everything you wrote" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search">
+    <div class="q-res" id="q-res"></div>
+    <div class="q-foot" id="q-foot"></div>
+  </div>
 </div>
 
 <script>

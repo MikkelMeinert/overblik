@@ -250,8 +250,10 @@ async function writePractice(){
 }
 function renderTb(n){
   const sec=document.getElementById("tb-sec"); if(!sec) return;
-  ["journal","read","ideas"].forEach(t=>{ document.getElementById("tb-"+t).hidden=(t!==tbTab); });
-  document.querySelectorAll(".tb-tabs .chip").forEach(c=>c.setAttribute("aria-pressed",String(c.dataset.tb===tbTab)));
+  // R4: on the desk the editor sits in the writing pane, so Write leaves the chips and the page opens on Read
+  const desk=deskOn(), tab=desk&&tbTab==="journal"?"read":tbTab;
+  ["journal","read","ideas"].forEach(t=>{ document.getElementById("tb-"+t).hidden = t==="journal"&&desk ? false : t!==tab; });
+  document.querySelectorAll(".tb-tabs .chip").forEach(c=>{ c.setAttribute("aria-pressed",String(c.dataset.tb===tab)); c.hidden = desk&&c.dataset.tb==="journal"; });
   const week0=new Date(n); week0.setDate(n.getDate()-((n.getDay()+6)%7)); const from=ymd(week0);
   const entries=(tb.entries||[]).concat(tb.journal.filter(e=>!e.id).map(e=>({ date:ymd(new Date(e.createdAt)), time:"", text:e.text, waiting:true })));
   const allBooks=tbList("books"), books=allBooks.filter(b=>b.kind!=="news"), logs=tbReadings(), ideas=tbList("quarry");
@@ -293,9 +295,9 @@ function renderTb(n){
   tbNext = nextSt;
   // ideas: open first; discuss one with Claude in one tap, keep it for later, or mark it worked
   const order={ open:0, kept:1, worked:2 };
-  document.getElementById("tb-i-list").innerHTML = ideas.filter(q=>q.status!=="benched"&&q.status!=="moved").sort((a,b)=>(order[a.status]??3)-(order[b.status]??3)||String(b.createdAt).localeCompare(String(a.createdAt))).slice(0,12).map(q=>
+  document.getElementById("tb-i-list").innerHTML = ideas.filter(q=>q.status!=="benched"&&q.status!=="moved").sort((a,b)=>(order[a.status]??3)-(order[b.status]??3)||String(b.createdAt).localeCompare(String(a.createdAt))).slice(0,ideasAll?1e4:12).map(q=>
     `<li><span>${esc(q.text)}</span><small>${esc(String(q.createdAt||"").slice(0,10))}${q.source?" · "+esc(q.source):""}${q.status&&q.status!=="open"?" · "+esc(q.status):""}</small>`
-    + `<span class="acts"><a href="${esc(claudeLink(q))}" target="_blank" rel="noopener">Discuss with Claude</a>`
+    + `<span class="acts">${desk&&q.status!=="worked"?`<button type="button" data-tbwork="${esc(q.id)}">Work on it</button>`:""}<a href="${esc(claudeLink(q))}" target="_blank" rel="noopener">Discuss with Claude</a>`
     + (q.status!=="kept"?`<button type="button" data-tbidea="${esc(q.id)}" data-st="kept">Keep for later</button>`:"")
     + (q.status!=="worked"?`<button type="button" data-tbidea="${esc(q.id)}" data-st="worked">Worked</button>`:`<button type="button" data-tbidea="${esc(q.id)}" data-st="open">Reopen</button>`)
     + (q.status==="open"&&looksLikeApp(q.text)?`<button type="button" data-tbtoapp="${esc(q.id)}">Move to App ideas</button>`:"")

@@ -36,6 +36,13 @@ check('the service worker caches the built page', () => {
   assert.ok(/const CACHE = "overblik-v\d+"/.test(sw));
   assert.ok(sw.includes('"index.html"'));
 });
+check('no id is written in two places (R4: a second "w-day" broke the Add what happened form)', () => {
+  // Literal ids in the shell and the scripts; two branches of one renderer may write the same id, listed here by name.
+  const BRANCHES = new Set(['sw-done']);
+  const ids = (built.match(/id="[a-zA-Z][\w-]*"/g) || []).map(x => x.slice(4, -1)), seen = new Map();
+  ids.forEach(id => seen.set(id, (seen.get(id) || 0) + 1));
+  assert.deepStrictEqual([...seen].filter(([id, n]) => n > 1 && !BRANCHES.has(id)).map(([id]) => id), []);
+});
 
 console.log(results.join('\n'));
 console.log(failed ? `\n${failed} FAILED` : '\nall passed');
