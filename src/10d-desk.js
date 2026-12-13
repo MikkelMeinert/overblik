@@ -241,6 +241,8 @@ document.getElementById("search").addEventListener("click",ev=>{
   if(ev.target.closest("#q-older")){ searchOlder(); document.getElementById("q").focus(); }
 });
 document.getElementById("q-open").addEventListener("click", openSearch);
+document.getElementById("td-q").addEventListener("click", openSearch);   // 13 Dec: on the phone, from the To-dos page
+document.getElementById("q-close").addEventListener("click", closeSearch);
 
 // ---- a hit opens where the item lives: the to-do in its list with its edit form, a day in the record, and so on
 function flash(el){ if(!el) return false; el.classList.add("hit"); el.scrollIntoView({ block:"center" }); setTimeout(()=>el.classList.remove("hit"), 2600); return true; }
@@ -259,10 +261,11 @@ function openHit(h){
   if(h.kind==="todo" || (h.kind==="app" && h.open)){
     if(!h.open){ openDay(h.date); return; }
     if(h.kind==="app"){ appsOpen=true; ls.set("overblik.appsOpen",true); }
-    editing=h.id; showPage("todos");
-    afterRender(()=>{ const b=byData("data-edit", h.id), li=b&&b.closest("li");
+    editing=h.id; editWhere="list"; showPage("todos");
+    const inList=()=>document.querySelector(`[data-edit="${CSS.escape(String(h.id))}"]:not([data-where])`);   // 13 Dec: not the copy under a block on Today
+    afterRender(()=>{ const b=inList(), li=b&&b.closest("li");
       if(li && li.closest("#backlog") && !backlogOpen){ backlogOpen=true; ls.set("overblik.backlogOpen",true); render(); }
-      afterRender(()=>{ const b2=byData("data-edit", h.id); flash(b2&&b2.closest("li")); const e=document.getElementById("e-text"); if(e) e.focus(); }); });
+      afterRender(()=>{ const b2=inList(); flash(b2&&b2.closest("li")); const e=document.getElementById("e-text"); if(e) e.focus(); }); });
     return; }
   if(h.kind==="app"){ appsOpen=true; ls.set("overblik.appsOpen",true); showPage("todos");
     afterRender(()=>{ const d=document.querySelector("#apps details.built"); if(d) d.open=true;

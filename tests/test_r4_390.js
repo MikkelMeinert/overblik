@@ -1,5 +1,5 @@
 // R4 of the roadmap (12 Dec 2026), at 390 px: nothing changes under 900 px. The same made-up data is opened in the fixture
-// build (tests/fixtures/v39_index.html since R8, which adds the trends and People to the Week page on purpose; v38 since R7, which adds Focus at the top of the To-dos page on purpose; v37 since R6, v36 since R5, v35 before) and in this one; on every page the position, size and text of
+// build (tests/fixtures/v40_index.html since 13 Dec, which adds Search to-dos and Log early on purpose; v39 since R8, which adds the trends and People to the Week page on purpose; v38 since R7, which adds Focus at the top of the To-dos page on purpose; v37 since R6, v36 since R5, v35 before) and in this one; on every page the position, size and text of
 // every element with an id that is on screen must be the same. Then the parts R4 adds are checked to stay out of sight.
 // A later session that changes the phone layout on purpose replaces the fixture with the build it starts from and says so.
 // Run: node tests/test_r4_390.js   (exit code 0 = all passed)
@@ -8,7 +8,7 @@ const assert = require('assert');
 const path = require('path');
 const { mockRepos, CFG } = require('./_r4_data');
 const NEW = 'file://' + path.resolve(__dirname, '..', 'index.html');
-const OLD = 'file://' + path.resolve(__dirname, 'fixtures', 'v39_index.html');
+const OLD = 'file://' + path.resolve(__dirname, 'fixtures', 'v40_index.html');
 const PAGES = ['today', 'todos', 'tb', 'week'];
 
 async function open(browser, app, time){
@@ -27,13 +27,13 @@ async function open(browser, app, time){
   return { ctx, page, errs, repos };
 }
 // Every element with an id that is laid out (not display: none), its box and its own text; the page's height
-// R8 adds the trends (#wk-tr) and People (#pp-sec) to the Week page on purpose: in this build they are hidden while the page
-// is measured, so everything else must still sit where the fixture (the v39 build) has it; test_r8.js checks them itself.
-// (R7's Focus, hidden here until R8, is in the fixture now.)
-const ADDED = ['wk-tr', 'pp-sec'];
+// 13 Dec adds Search to-dos at the top of the To-dos page (#td-q) and Log early on rows later today (.early-l, and .early
+// once opened) on purpose: in this build they are hidden while the page is measured, so everything else must still sit
+// where the fixture (the v40 build) has it; test_dec13.js checks them itself. (R8's trends and People are in the fixture now.)
+const ADDED = ['#td-q', '.early-l', '.early'];
 async function fingerprint(page, hide){
   return page.evaluate(hide => {
-    const held = (hide || []).map(id => document.getElementById(id)).filter(Boolean).map(el => [el, el.style.display]);
+    const held = (hide || []).flatMap(sel => [...document.querySelectorAll(sel)]).map(el => [el, el.style.display]);
     held.forEach(([el]) => { el.style.display = 'none'; });
     const out = [];
     document.querySelectorAll('[id]').forEach(el => {

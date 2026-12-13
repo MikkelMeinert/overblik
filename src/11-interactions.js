@@ -29,7 +29,7 @@ function looksLikeApp(text){
 }
 let chipByHand=false;
 // Backlog folded by default, remembered per device. Tapping an item's text edits it (words and block); the box marks it done.
-let backlogOpen=ls.get("overblik.backlogOpen",false), appsOpen=ls.get("overblik.appsOpen",false), editing=null;
+let backlogOpen=ls.get("overblik.backlogOpen",false), appsOpen=ls.get("overblik.appsOpen",false), editing=null, editWhere="list";   // editWhere (13 Dec): "list" on the To-dos page, "day" under an agenda block on Today
 document.getElementById("a-toggle").addEventListener("click",()=>{ appsOpen=!appsOpen; ls.set("overblik.appsOpen",appsOpen); render(); });
 document.querySelector(".wrap").addEventListener("click",e=>{
   const c=e.target.closest("button[data-evcancel]"); if(!c) return;
@@ -40,7 +40,7 @@ document.getElementById("b-toggle").addEventListener("click",()=>{ backlogOpen=!
 document.querySelector(".wrap").addEventListener("click",e=>{ if(!e.target.closest("#i-stale")) return;   // open the backlog at the first stale item
   backlogOpen=true; ls.set("overblik.backlogOpen",true); render(); const t=document.querySelector("#backlog li.tri, #groups li.tri"); if(t) t.scrollIntoView({block:"center"}); });
 document.querySelector(".wrap").addEventListener("click",e=>{
-  const ed=e.target.closest("button[data-edit]"); if(ed){ editing=ed.dataset.edit; render(); const f=document.getElementById("e-text"); if(f) f.focus(); return; }
+  const ed=e.target.closest("button[data-edit]"); if(ed){ const w=ed.dataset.where||"list"; if(editing===ed.dataset.edit&&editWhere===w){ editing=null; render(); return; } editing=ed.dataset.edit; editWhere=w; render(); const f=document.getElementById("e-text"); if(f) f.focus(); return; }
   if(e.target.closest("#e-cancel")){ editing=null; render(); return; }
   const rc=e.target.closest("button[data-rc]");
   if(rc){   // a repeating item that keeps not getting done: keep it, halve how often, or drop it
@@ -122,14 +122,19 @@ document.querySelector(".wrap").addEventListener("click",e=>{
   it.updated=ts; meta.dirty=true; saveLocal();
   sessionTick(it, !!it.done || (it.repeat && it.last && it.last.slice(0,10)===today));   // a running session time-stamps the tick (5 Dec)
   const d=todayCard||templateDay(now()), nm=now().getHours()*60+now().getMinutes();   // an agenda block that has started logs its items
-  ((d&&d.events)||[]).filter(x=>x.kind==="block"&&x.block===it.block&&toMin(x.start)<=nm).forEach(x=>logAgenda(ymd(now()),x));
+  ((d&&d.events)||[]).filter(x=>x.kind==="block"&&x.block===it.block&&(toMin(x.start)<=nm||logEarly.has(ymd(now())+"|"+logKey(x)))).forEach(x=>logAgenda(ymd(now()),x));   // or one opened early (13 Dec)
   render(); sync(it.done?"done":"undo");
+});
+document.querySelector(".wrap").addEventListener("click",ev=>{   // Log early (13 Dec): open or close a later row's log
+  const b=ev.target.closest("button[data-early]"); if(!b) return; const k=b.dataset.early;
+  if(logEarly.has(k)) logEarly.delete(k); else logEarly.add(k); render();
 });
 const rowOf = k => { const date=k.slice(0,10), key=k.slice(11), d=withTraining(dayFor(date)||{events:[]}, date); return { date, e:(d.events||[]).find(x=>logKey(x)===key) }; };
 document.querySelector(".wrap").addEventListener("click",ev=>{   // log a block: Done, Partly or Skipped; the same tap again clears it
   const btn=ev.target.closest("button[data-log]"); if(!btn) return;
   const { date, e }=rowOf(btn.dataset.log); if(!e) return;
   const cur=((logBook.days[date]||{})[logKey(e)])||{}, st=btn.dataset.st;
+  logEarly.add(date+"|"+logKey(e));   // a row later today stays open when its choice is cleared (13 Dec)
   if(cur.status===st){ setLog(date, e, { status:null, why:null }); if(e.kind==="block") logAgenda(date,e); }
   else setLog(date, e, { status:st, why: st==="skipped" ? (cur.why||null) : null });
   render(); sync("log");

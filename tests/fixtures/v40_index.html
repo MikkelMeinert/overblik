@@ -20,6 +20,8 @@
   --accent: #C2470F; --accent-fg: #FFFFFF;
   --praktisk: #2F5FB3; --hus: #9A6A0E; --fremtid: #6B45A8; --body: #3A8B5C; --quiet: #7A7F7B; --work: #B9BDB8;
   --ok: #3A8B5C; --warn: #B8860B; --bad: #B2371F;
+  /* R8 charts: categorical slots in a fixed order, validated (dataviz validate_palette.js) against --surface in both modes */
+  --s1: #257DE0; --s2: #F47230; --s3: #00B894; --s4: #F2A600; --s0: #A3A8A4;
   --font-display: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
   --font-body: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
@@ -27,7 +29,8 @@
 @media (prefers-color-scheme: dark) { :root {
   --bg: #15181A; --surface: #1E2224; --surface-2: #272C2E; --fg: #ECEEEA; --fg-2: #A7ADA8; --fg-3: #767C77; --line: #333A3C;
   --accent: #E8773F; --accent-fg: #1A1D1B; --praktisk: #6E96DC; --hus: #D0A044; --fremtid: #A88BD8; --body: #67B585; --quiet: #9AA09B; --work: #4A5052;
-  --ok: #67B585; --warn: #D0A044; --bad: #E07A5F; color-scheme: dark; } }
+  --ok: #67B585; --warn: #D0A044; --bad: #E07A5F; color-scheme: dark;
+  --s1: #338CED; --s2: #E76624; --s3: #00A888; --s4: #D28E05; --s0: #6E7471; } }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.45 var(--font-body);
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
@@ -525,6 +528,55 @@ kbd { font: 500 11px/1 var(--font-mono); padding: 2px 5px; border: 1px solid var
 .fc-foot { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; font-size: 13px; }
 .fc-foot .link, .fc .fc-a .link { font: inherit; background: none; border: 0; color: var(--fg); text-decoration: underline; text-underline-offset: 2px; padding: 0; cursor: pointer; }
 .fc-q { flex-basis: 100%; display: grid; gap: 8px; }
+
+/* ---- R8 (12 Dec): trends on the Week page, People */
+.tr { display: grid; gap: 12px; margin-top: 12px; }
+.tr-main, .tr-row { display: grid; gap: 12px; }
+.tr.tr-wide .tr-row { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+.tr.tr-wide #tr-t { grid-column: 1 / -1; }
+.tr-card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: grid; gap: 8px; min-width: 0; }
+.tr-h { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; }
+.tr-h b { font-size: 14px; font-weight: 600; }
+.tr-h span { font-size: 12px; color: var(--fg-2); }
+.tr-grid { display: grid; gap: 12px; }
+.tr-p { min-width: 0; }
+.tr-pt { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; font-size: 12.5px; font-weight: 500; }
+.tr-pt .mono { font-size: 11px; font-weight: 400; color: var(--fg-2); white-space: nowrap; }
+.tr svg.trs { display: block; max-width: 100%; height: auto; overflow: visible; }
+.trs .grid { stroke: var(--line); stroke-width: 1; }
+.trs .axis { stroke: var(--fg-3); stroke-width: 1; }
+.trs .ref { stroke: var(--fg-2); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.trs text { font: 10px/1 var(--font-mono); font-variant-numeric: tabular-nums; fill: var(--fg-2); }
+.trs text.vl { fill: var(--fg); }
+.trs text.rt, .trs text.vl { paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }   /* a halo where a label crosses a bar */
+.trs .bar.dim { opacity: .35; }
+.trs .tr-hit { fill: var(--fg); fill-opacity: 0; cursor: pointer; outline: none; }
+.trs .tr-hit.on, .trs .tr-hit:focus-visible { fill-opacity: .07; }
+.tr-lg { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--fg-2); }
+.tr-lg i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+.tr-read { font-size: 11.5px; color: var(--fg); min-height: 1.4em; }
+.tr-few { margin: 0; font-size: 13px; color: var(--fg-2); line-height: 1.45; }
+.tr-scroll { overflow-x: auto; }
+.tr-tab table { margin-top: 6px; }
+.tr-tab tr.x td { color: var(--fg-3); }
+@media (forced-colors: active) { .trs .bar { fill: CanvasText !important; } .trs .bar.dim { opacity: .5; } }
+.pp-fold summary { cursor: pointer; font-size: 13px; color: var(--fg-2); }
+.pp-l { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 10px; }
+.pp-p { border-left: 3px solid var(--line); padding: 2px 0 2px 10px; display: grid; gap: 4px; }
+.pp-h { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; column-gap: 8px; font-size: 14px; }
+.pp-h .mono { font-size: 11.5px; color: var(--fg-3); }
+.pp-add input, .pp-f input { font: inherit; font-size: 16px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--fg); min-width: 0; width: 100%; box-sizing: border-box; }
+.pp-add input { font-size: 16px; padding: 4px 8px; border-style: dashed; }
+.pp-f { display: grid; gap: 8px; margin-top: 8px; } .pp-f .acts { display: flex; flex-wrap: wrap; gap: 8px; }
+#pp-sec .src { margin-top: 8px; }
+.bring { display: grid; gap: 2px; font-size: 12.5px; color: var(--fg-2); margin-top: 3px; }
+.bring .bh { font-weight: 500; color: var(--fg); margin-right: 6px; }
+.bring .bl { display: flex; align-items: baseline; gap: 6px; }
+.bring .tick { color: var(--fg-3); border: 1px solid var(--line); border-radius: 5px; width: 22px; height: 22px; line-height: 20px; text-align: center; font-size: 12px; flex: none; }
+.pw-people { margin-top: 8px; font-size: 13px; color: var(--fg-2); }
+.pw-people summary { cursor: pointer; }
+.pw-people ul { list-style: none; padding: 0; margin: 6px 0 0; display: grid; gap: 4px; }
+.pw-people .mono { font-size: 11.5px; color: var(--fg-3); }
 </style>
 </head>
 <body>
@@ -781,8 +833,13 @@ kbd { font: 500 11px/1 var(--font-mono); padding: 2px 5px; border: 1px solid var
     <div class="head"><h2>Last weeks</h2><span class="count mono" id="wk-count"></span></div>
     <div id="wk-th"></div>
     <div id="wk-g"></div>
+    <div id="wk-tr"></div>
     <details class="built" id="wk-areas"><summary>By area</summary><div id="wk"></div></details>
     <div class="src" id="wk-src"></div>
+  </section>
+  <section class="sec" id="pp-sec" aria-label="People">
+    <div class="head"><h2>People</h2><span class="count mono" id="pp-count"></span></div>
+    <details class="pp-fold" id="pp-det"><summary id="pp-sum"></summary><div id="pp"></div></details>
   </section>
   </div>
 
@@ -1095,7 +1152,7 @@ async function sync(reason){
     try{ await readArchive(); }catch(e){ console.warn(e); }
     await syncFile(HUB_FILES.inbox, reason);   // the inbox first: if it cannot be read or written, the sync failed
     try{ await archiveOld(); }catch(e){ console.warn(e); }   // an archive that could not be written leaves the inbox as it was
-    for(const k of ["choices","accepts","ooo","events","packing","packTicks","targets","log","sessions","weekPlan","projects"]){
+    for(const k of ["choices","accepts","ooo","events","packing","packTicks","targets","log","sessions","weekPlan","projects","people"]){
       try{ await syncFile(HUB_FILES[k]); }catch(e){ console.warn(e); }   // a change that could not be written stays queued; the inbox sync still counts
     }
     try{ await syncUsage(); }catch(e){ console.warn(e); }
@@ -1819,6 +1876,7 @@ async function loadCards(){
       training={ date, day:trainingDay(st, plan, date), off:offOn(st, date), prev:{ date:yd, day:trainingDay(st, plan, yd) } }; }catch(e){ /* no access or offline: keep what we had */ } })(),
     // beach.json: written by the cphbeach Action. Optional; the Beach card shows only when it exists and reads.
     (async()=>{ try{ const r=await ghGet("triage.json"); if(!r.missing){ triage=JSON.parse(r.text); ls.set("overblik.triage",triage); } }catch(e){} })(),
+    loadPeopleSeen(),   // R8: people_seen.json from the morning run
     (async()=>{ try{ const r=await ghGet("mentor.json"); mentorCard=r.missing?null:JSON.parse(r.text); ls.set("overblik.mentor",mentorCard); }catch(e){ /* offline or unreadable: keep the last card */ } })(),
     (async()=>{ try{ const r=await ghGet("beach.json"); beachCard = r.missing? null : JSON.parse(r.text); }catch(e){ beachCard=null; } })(),
     // weekly_log.jsonl: one line per ISO week from the Action (Sunday evening), with hours per area. In shadow mode it is under shadow/.
@@ -1994,7 +2052,7 @@ function renderWeek(){
     +(base.length?`Average of ${base.length} week${base.length===1?"":"s"}. `:"No ordinary week yet, so no average. ")+"From the calendar; overlaps are not netted out. Written each Sunday evening"+(weeklyFrom.startsWith("shadow/")?" (shadow run)":"")+".";
 }
 let renderHeld=false;   // a note being typed is not wiped by a re-render; the render waits until he leaves the field
-document.addEventListener("focusout",ev=>{ if(ev.target.matches&&ev.target.matches("input.ln, input.tg, input.pka, input.eod, input.wf, #s-from, #s-to, #e-text, #e-by, #tb-j-text, #tb-j-where, #tb-b-title, #tb-b-author, input.one, #tb-out-text")&&renderHeld){ renderHeld=false; setTimeout(render,0); } });
+document.addEventListener("focusout",ev=>{ if(ev.target.matches&&ev.target.matches("input.ln, input.tg, input.pka, input.eod, input.wf, #s-from, #s-to, #e-text, #e-by, #tb-j-text, #tb-j-where, #tb-b-title, #tb-b-author, input.one, #tb-out-text, input.pp")&&renderHeld){ renderHeld=false; setTimeout(render,0); } });
 function typing(){ const a=document.activeElement; return !!(a&&a.matches&&a.matches('input:not([type]), input[type="text"], input[type="search"], textarea')); }
 function render(){
   // While he types (any text field has focus), a redraw from a sync or the minute timer must not move the page: the page
@@ -2005,7 +2063,7 @@ function render(){
 }
 document.addEventListener("focusout",()=>setTimeout(()=>{ if(!typing()) document.body.style.minHeight=""; },0));
 function renderNow(){
-  const a=document.activeElement; if(a&&a.matches&&a.matches("input.ln, input.tg, input.pka, input.eod, input.wf, #s-from, #s-to, #e-text, #e-by, #tb-j-text, #tb-j-where, #tb-b-title, #tb-b-author, input.one, #tb-out-text, #pj-name, #pj-out, #pj-by, #pq-text")){ renderHeld=true; return; }
+  const a=document.activeElement; if(a&&a.matches&&a.matches("input.ln, input.tg, input.pka, input.eod, input.wf, #s-from, #s-to, #e-text, #e-by, #tb-j-text, #tb-j-where, #tb-b-title, #tb-b-author, input.one, #tb-out-text, #pj-name, #pj-out, #pj-by, #pq-text, input.pp")){ renderHeld=true; return; }
   if(logPractice() && !syncing) setTimeout(()=>sync("log"),0);
   const n=now(); closeStaleSession(n); const day = withBookings(withTraining(todayCard || templateDay(n) || { week:null, events:[], info:[] }, ymd(n)), ymd(n));   // R5: a session booked today is a row at once
   document.getElementById("h-date").textContent = n.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});
@@ -2104,9 +2162,10 @@ function renderNow(){
   renderBeach(n);
   renderEvents(); renderFocus(); renderComingUp(); renderYday(n); renderThisWeek(n); renderAhead(n); renderPlanWeek(n); renderSweep(n); renderNotes(); syncCap();
   renderDays(n); renderTb(n); renderWrite(n);
-  renderWeek(); renderThemeWeek(); renderGroups(); renderUnrec(day, n);
+  renderWeek(); renderThemeWeek(); renderGroups(); renderPeople(n); renderUnrec(day, n);
   renderPacking();
   renderTabs();
+  renderTrends();   // R8: after the tabs, so the Week page is shown and its width can be measured
 
   document.getElementById("f-note").textContent = configured()
     ? `${items.filter(i=>!i.done).length} open · ${cfg.owner}/${cfg.repo}` + (meta.dirty?" · changes waiting to sync":"")
@@ -2216,7 +2275,7 @@ function timeline(tl, day, date, nowMin){
     if(nowMin!=null && !opt && /^tankebænken/i.test(e.name)) log = mentorRowHTML() + `<div class="lg">${["journal","read","ideas"].map(t=>`<button type="button" data-tbgo="${t}">${t==="journal"?"Journal":t==="read"?"Read":"Work an idea"}</button>`).join("")}</div>` + log;   // a block can be logged once it has started
     else if(nowMin!=null && !opt && /^læsning/i.test(e.name)) log = readRowHTML(date, e, s<=nowMin) + log;   // the evening reading of 29 Nov: one way in to the reading log
     if(e.theme) log = bookedRowHTML(e, date, nowMin) + log;   // a booked session (R5): Start when its time comes
-    if(!opt) log += moveHTML(day, date, e, nowMin);
+    if(!opt) log += moveHTML(day, date, e, nowMin) + bringHTML(e, date, nowMin);   // R8: what to bring up with a person in the row
     li.innerHTML=`<span class="t">${esc(e.start)}<br>${esc(e.end)}</span><span class="bar"></span><div class="body${btn?" split":""}"><div><div class="name">${esc(e.name)}${e.session?` <span class="mono" style="font-weight:400;color:var(--fg-2)">${esc(sessionRest(e))}</span>`:""}</div><div class="meta">${esc(meta)}</div>${log}</div>${btn}</div>`;
     tl.appendChild(li);
   });
@@ -3169,7 +3228,8 @@ function renderPlanWeek(n){
       const btn=(v,l)=>`<button class="pick" type="button" data-pw="${s}" data-v="${v}" aria-pressed="${st===v}">${l}</button>`;
       return `<div class="pw-step${st?" "+st:""}"><div class="pw-sh"><span class="pw-n mono">${i+1}</span><b>${label}</b>`
         + (st?`<button type="button" class="link" data-pwopen="${s}">${st==="done"?"done":"skipped"}${open?"":" · open"}</button>`:"") + `</div>`
-        + (open?`<div class="pw-b">${pwBody(s,wk,n)}</div><div class="pw-acts">${btn("done","Done")}${btn("skipped","Skip")}</div>`:"") + `</div>`; }).join("");
+        + (open?`<div class="pw-b">${pwBody(s,wk,n)}</div><div class="pw-acts">${btn("done","Done")}${btn("skipped","Skip")}</div>`:"") + `</div>`; }).join("")
+    + peopleLineHTML(n);   // R8: one folded line, who he has not seen in four weeks or more
 }
 document.querySelector(".wrap").addEventListener("click",ev=>{
   const wk=sweepWeek();
@@ -3570,6 +3630,255 @@ document.querySelector(".wrap").addEventListener("click",ev=>{
 HUB_FILES.projects = { path:"projects.json", field:"items", store:"overblik.projects", get:()=>projects, set:v=>{ projects=v; },
   keep:l=>[...l].sort((x,y)=>(x.created||"").localeCompare(y.created||"")||x.id.localeCompare(y.id)),
   shape:(items,ts)=>({ version:1, updated:ts, items }), message:()=>"overblik: project" };
+// ---- R8 of the roadmap (12 Dec): trends on the Week page, and People.
+// Trends: under the groups table, from weekly_log.jsonl (one line a week, the Action) and log.json (this app):
+//  - hours per group (Work, Sport, People, Upkeep, Mind, Rest): twelve weeks as six small multiples on ONE scale, the target
+//    as a dashed line where one is set;
+//  - themes against their budget (Upkeep, Fremtid): two small multiples on one scale, the budget dashed;
+//  - to-dos in and done per week: two columns a week;
+//  - skips by weekday over the same twelve weeks, stacked by the reason he gave.
+// Inline SVG, no library. Axes labelled with units, direct labels (the last week, the target), a legend only where two or
+// more series share a plot, a colour-blind safe palette validated for light and dark (app.css, --s1 to --s4), the exact value
+// on tap, hover or keyboard focus in the line under each chart, and a table of every number. W47, the build week, is drawn
+// faint and left out of every average (his decision of 22 Nov). With fewer than four ordinary weeks a chart is a sentence
+// with the numbers instead of a trend.
+// People: people.json (this app writes; a name, the words that mean the person in his calendar titles, lines to bring up),
+// people_seen.json (the Action's morning run: per person the last date seen and the dates in the last eight weeks). Shown
+// as a folded People section on the Week page, one folded line in Plan the week ("Not seen in 4+ weeks"), and the lines to
+// bring up under a matching row on Today and Tomorrow. No push, no badge, no score. Real names live in the private hub only.
+const TREND_WEEKS=12, TREND_MIN=4, NOT_SEEN_DAYS=28, NEXT_SOON_DAYS=14;
+const SKIP_WHY=[["tired","Tired","s1"],["forgot","Forgot","s2"],["plans","Other plans","s3"],["ill","Sick","s4"],["","No reason","s0"]];
+const TR_DAYS=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+let trRead={};   // the value last tapped in each chart, kept through re-renders: { card: {key, text} }
+
+const r1 = v => Math.round(v*10)/10, f1 = v => r1(v).toFixed(1);
+const niceInt = v => { const m=Math.max(2,niceMax(v)); return m%2?m+1:m; };   // counts: whole numbers on every tick
+function niceMax(v){ if(!(v>0)) return 1; const p=Math.pow(10,Math.floor(Math.log10(v))); for(const m of [1,2,3,4,5,6,8,10]) if(m*p>=v) return m*p; return 10*p; }
+const tickText = (v, unit, top) => `${Number.isInteger(v)?v:r1(v)}${top&&unit?" "+unit:""}`;
+const wkLabel = key => "W"+key.slice(-2);
+const notBase = key => NOT_BASELINE.includes(key);
+
+// The twelve ISO weeks ending with the newest weekly line, each with its line (or null).
+function trendWeeks(){
+  const lines=(weekly||[]).filter(w=>w&&w.week&&w.from); if(!lines.length) return [];
+  const last=lines[lines.length-1], out=[];
+  for(let k=TREND_WEEKS-1;k>=0;k--){ const from=addDays(last.from,-7*k), key=isoWeekKey(new Date(from+"T12:00:00"));
+    out.push({ key, from, line:lines.find(l=>l.week===key)||null }); }
+  return out;
+}
+
+// One column chart: slots along x, each with parts drawn side by side (grouped) or on top of each other (stack). The scale
+// max comes from the caller, so small multiples share it. Every slot is one tap target over its whole band.
+function colSVG(o){
+  const ticks=[0,o.max/2,o.max], tl=Math.max(...ticks.map((t,i)=>tickText(t,o.unit,i===2).length));
+  const W=Math.max(120,Math.round(o.w)), H=o.h, ml=Math.ceil(tl*6.2)+7, mr=6, mt=12, mb=18, pw=W-ml-mr, ph=H-mt-mb, base=mt+ph;
+  const y=v=>base-(v/o.max)*ph, band=pw/o.slots.length;
+  let s=`<svg class="trs" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(o.label)}">`;
+  ticks.forEach((t,i)=>{ const yy=Math.round(y(t))+.5; s+=`<line class="${i?"grid":"axis"}" x1="${ml}" x2="${W-mr}" y1="${yy}" y2="${yy}"/>`
+    + `<text class="tk" x="${ml-4}" y="${yy+3}" text-anchor="end">${tickText(t,o.unit,i===2)}</text>`; });
+  o.slots.forEach((sl,i)=>{ const x0=ml+i*band, cx=x0+band/2, n=sl.parts.length;
+    if(o.stack){ const bw=Math.min(24,Math.max(3,band*.6)); let cum=0; const vis=sl.parts.filter(p=>p.v>0);
+      vis.forEach((p,j)=>{ const top=y(cum+p.v), bot=y(cum)-(j?2:0); cum+=p.v; if(bot-top<1) return;
+        s+=trBar(cx-bw/2, top, bw, bot-top, j===vis.length-1, `var(--${p.c})`, p.dim); }); }
+    else { const inner=band*.74, bw=Math.min(24,Math.max(3,(inner-2*(n-1))/n)), gw=n*bw+2*(n-1);
+      sl.parts.forEach((p,j)=>{ if(!(p.v>0)) return; const x=cx-gw/2+j*(bw+2), top=y(p.v); s+=trBar(x, top, bw, base-top, true, `var(--${p.c})`, p.dim); }); }
+    if(sl.top!=null) s+=`<text class="vl" x="${cx}" y="${Math.max(9,y(sl.topV)-3)}" text-anchor="middle">${esc(sl.top)}</text>`;   // a direct label
+    if(sl.xl) s+=`<text class="tk" x="${cx}" y="${H-5}" text-anchor="middle">${esc(sl.xl)}</text>`;
+    const on=trRead[o.card]&&trRead[o.card].key===sl.key;
+    s+=`<rect class="tr-hit${on?" on":""}" x="${x0}" y="${mt-6}" width="${band}" height="${ph+6}" tabindex="0" role="button" data-card="${esc(o.card)}" data-key="${esc(sl.key)}" data-read="${esc(sl.read)}" aria-label="${esc(sl.read)}"><title>${esc(sl.read)}</title></rect>`; });
+  if(o.ref&&o.ref.v>0){ const yy=Math.round(y(o.ref.v))+.5;
+    s+=`<line class="ref" x1="${ml}" x2="${W-mr}" y1="${yy}" y2="${yy}"/><text class="rt" x="${W-mr}" y="${yy-3}" text-anchor="end">${esc(o.ref.label)}</text>`; }
+  return s+"</svg>";
+}
+function trBar(x, top, w, h, round, fill, dim){   // a 3px rounded data end, square at the baseline
+  const r=round?Math.min(3,w/2,h):0, b=top+h;
+  const d=r?`M${x},${b}V${top+r}Q${x},${top} ${x+r},${top}H${x+w-r}Q${x+w},${top} ${x+w},${top+r}V${b}Z`:`M${x},${b}V${top}H${x+w}V${b}Z`;
+  return `<path class="bar${dim?" dim":""}" d="${d}" style="fill:${fill}"/>`;
+}
+function trendWidth(){
+  const sec=document.getElementById("wk-sec"), w=sec&&sec.clientWidth;
+  if(w>0) return w;
+  const vw=window.innerWidth||390; return Math.min(vw>=DESK_MIN?1560:520, vw-32);   // the Week page is hidden: the width it will have
+}
+const cardInner = w => w-26;   // .tr-card: 12 px padding and a 1 px border each side
+
+function trCard(id, title, sub, body, legend){
+  const r=trRead[id];
+  return `<div class="tr-card" id="tr-${id}"><div class="tr-h"><b>${esc(title)}</b><span>${esc(sub)}</span></div>`
+    + (legend?`<div class="tr-lg">${legend.map(([l,c])=>`<span><i style="background:var(--${c})"></i>${esc(l)}</span>`).join("")}</div>`:"")
+    + body + (body.includes("<svg")?`<div class="tr-read mono" aria-live="polite">${esc(r?r.text:"Tap a bar for the exact value.")}</div>`:"") + `</div>`;
+}
+const sentence = t => `<p class="tr-few">${esc(t)}</p>`;
+
+function renderTrends(){
+  const el=document.getElementById("wk-tr"); if(!el) return;
+  const weeks=trendWeeks();
+  if(!weeks.length){ el.innerHTML=""; return; }
+  const W=trendWidth(), desk=W>=700, lines=weeks.filter(w=>w.line), ord=lines.filter(w=>!notBase(w.key));
+  const tg=(targets&&targets.targets)||{}, ph=desk?118:104;
+  const xl=(i,key)=>i===0||i===weeks.length-1||i===Math.floor((weeks.length-1)/2)?wkLabel(key):"";   // first, middle and last week
+  const out=[];
+
+  // hours per group: small multiples on one scale
+  { const G=Object.keys(GROUPS), val=(w,k)=>w.line?(groupsOf(w.line)[k]||{}).done||0:null;
+    const avg=k=>{ const b=ord.filter(w=>w.line); return b.length?b.reduce((t,w)=>t+val(w,k),0)/b.length:null; };
+    let body;
+    if(ord.length<TREND_MIN){ const last=lines[lines.length-1];
+      body=sentence(`${ord.length} ordinary week${ord.length===1?"":"s"} so far${lines.some(w=>notBase(w.key))?" (W47, the build week, is not counted)":""}; the trend starts at ${TREND_MIN}. `
+        + `${wkLabel(last.key)}: ${G.map(k=>`${k} ${f1(val(last,k))} h${tg[k]?` of ${tg[k]}`:""}`).join(", ")}.`); }
+    else { const max=niceMax(Math.max(...G.map(k=>Math.max(tg[k]||0,...weeks.map(w=>val(w,k)||0))))), cols=W>=1100?6:W>=560?3:2;
+      const pw=(cardInner(W)-(cols-1)*12)/cols;
+      body=`<div class="tr-grid" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${G.map(k=>{ const last=lines[lines.length-1], a=avg(k);
+        return `<div class="tr-p"><div class="tr-pt"><span>${esc(k)}</span><span class="mono">${f1(val(last,k))} h${a!=null?` · avg ${f1(a)}`:""}</span></div>`
+          + colSVG({ card:"g", w:pw, h:ph, max, unit:"h", label:`${k}, hours done per week, last ${weeks.length} weeks`, ref:tg[k]?{v:tg[k],label:`target ${tg[k]}`}:null,
+              slots:weeks.map((w,i)=>{ const v=val(w,k); return { key:k+"|"+w.key, xl:xl(i,w.key), parts:[{v:v||0,c:"s1",dim:notBase(w.key)}],
+                read:`${wkLabel(w.key)} · ${k} · ${v==null?"no line":f1(v)+" h"}${tg[k]?` · target ${tg[k]} h`:""}${notBase(w.key)?" · build week, not in averages":""}` }; }) }) + `</div>`; }).join("")}</div>`; }
+    out.push(trCard("g","Hours per group", ord.length<TREND_MIN?"done per week":`done per week, h · ${weeks.length} weeks · one scale${Object.keys(tg).length?" · dashed: target":""}`, body)); }
+
+  // themes against budget
+  { const TH=Object.keys(THEMES), bud=budgets(), have=lines.filter(w=>w.line.themes), hord=have.filter(w=>!notBase(w.key));
+    const val=(w,t)=>w.line&&w.line.themes&&w.line.themes[t]?w.line.themes[t].hours||0:null, bfor=(w,t)=>(w&&w.line&&w.line.themes&&w.line.themes[t]&&w.line.themes[t].budget)||bud[t]||0;
+    let body;
+    if(!have.length) body=sentence("Themes are in the weekly line from W49; nothing logged yet.");
+    else if(hord.length<TREND_MIN){ const last=have[have.length-1];
+      body=sentence(`Themes are counted from ${wkLabel(have[0].key)}: ${hord.length} week${hord.length===1?"":"s"} so far; the trend starts at ${TREND_MIN}. `
+        + `${wkLabel(last.key)}: ${TH.map(t=>`${THEMES[t].name} ${f1(val(last,t))} of ${f1(bfor(last,t))} h`).join(", ")}.`); }
+    else { const max=niceMax(Math.max(...TH.map(t=>Math.max(bud[t]||0,...weeks.map(w=>val(w,t)||0))))), iw=cardInner(W), pw=(iw-12)/2;
+      body=`<div class="tr-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">${TH.map(t=>{ const last=have[have.length-1], b=bfor(last,t);
+        return `<div class="tr-p"><div class="tr-pt"><span>${esc(THEMES[t].name)}</span><span class="mono">${f1(val(last,t))} of ${f1(b)} h</span></div>`
+          + colSVG({ card:"t", w:pw, h:ph, max, unit:"h", label:`${THEMES[t].name}, hours per week against a budget of ${f1(b)}`, ref:b?{v:b,label:`budget ${f1(b)}`}:null,
+              slots:weeks.map((w,i)=>{ const v=val(w,t); return { key:t+"|"+w.key, xl:xl(i,w.key), parts:[{v:v||0,c:"s1",dim:notBase(w.key)}],
+                read:`${wkLabel(w.key)} · ${THEMES[t].name} · ${v==null?"not counted yet":f1(v)+" h of "+f1(bfor(w,t))}` }; }) }) + `</div>`; }).join("")}</div>`; }
+    out.push(trCard("t","Themes against budget", hord.length<TREND_MIN?"hours per week":"hours per week, h · one scale · dashed: budget", body)); }
+
+  // to-dos in and done
+  { const val=w=>w.line&&w.line.inbox?{ i:w.line.inbox.captured||0, d:w.line.inbox.done||0 }:null, have=lines.filter(w=>w.line.inbox), hord=have.filter(w=>!notBase(w.key));
+    let body, legend=null;
+    if(!have.length) body=sentence("No week logged yet.");
+    else if(hord.length<TREND_MIN) body=sentence(`${have.map(w=>{ const v=val(w); return `${wkLabel(w.key)} ${v.i} in, ${v.d} done`; }).join("; ")}. The trend starts at ${TREND_MIN} ordinary weeks.`);
+    else { legend=[["In","s1"],["Done","s2"]]; const max=niceInt(Math.max(...weeks.map(w=>{ const v=val(w); return v?Math.max(v.i,v.d):0; })));
+      const lastKey=have[have.length-1].key;
+      body=colSVG({ card:"d", w:desk?cardInner((W-12)/2):cardInner(W), h:ph+22, max, unit:"", label:"To-dos captured and done per week",
+        slots:weeks.map((w,i)=>{ const v=val(w)||{i:0,d:0}; return { key:w.key, xl:xl(i,w.key), parts:[{v:v.i,c:"s1",dim:notBase(w.key)},{v:v.d,c:"s2",dim:notBase(w.key)}],
+          ...(w.key===lastKey?{ top:`${v.i} / ${v.d}`, topV:Math.max(v.i,v.d) }:{}),
+          read:`${wkLabel(w.key)} · ${val(w)?`${v.i} in, ${v.d} done`:"no line"}${notBase(w.key)?" · build week":""}` }; }) }); }
+    out.push(trCard("d","To-dos in and done", hord.length<TREND_MIN?"per week":"per week, count · notes not counted", body, legend)); }
+
+  // skips by weekday, by the reason he gave
+  { const from=weeks[0].from, today=ymd(now()), cnt=TR_DAYS.map(()=>({})), dayWeeks=new Set(); let total=0, first=null;
+    Object.entries(logBook.days||{}).forEach(([d,rows])=>{ if(d<from||d>today) return; let any=false;
+      Object.values(rows||{}).forEach(r=>{ if(!r||r.cleared||r.added||!r.status) return; any=true; if(r.status!=="skipped") return;
+        const wd=(new Date(d+"T12:00:00").getDay()+6)%7, why=SKIP_WHY.some(([k])=>k&&k===r.why)?r.why:""; cnt[wd][why]=(cnt[wd][why]||0)+1; total++; });
+      if(any){ const k=isoWeekKey(new Date(d+"T12:00:00")); if(!notBase(k)) dayWeeks.add(k); if(!first||d<first) first=d; } });
+    const per=k=>cnt.reduce((t,c)=>t+(c[k]||0),0), dayTot=i=>Object.values(cnt[i]).reduce((a,b)=>a+b,0);
+    const most=TR_DAYS.map((_,i)=>i).sort((a,b)=>dayTot(b)-dayTot(a))[0];
+    let body, legend=null;
+    if(!first) body=sentence("Nothing logged on Today yet.");
+    else if(dayWeeks.size<TREND_MIN) body=sentence(`Since ${evLabel({date:first})}: ${total} row${total===1?"":"s"} skipped${total?` (${SKIP_WHY.filter(([k])=>per(k)).map(([k,l])=>`${l.toLowerCase()} ${per(k)}`).join(", ")})`:""}`
+      + `${total?`, most on ${TR_DAYS[most]} (${dayTot(most)})`:""}. By weekday from ${TREND_MIN} weeks of logging.`);
+    else { legend=SKIP_WHY.filter(([k])=>per(k)).map(([,l,c])=>[l,c]); const max=niceInt(Math.max(1,...TR_DAYS.map((_,i)=>dayTot(i))));
+      body=colSVG({ card:"s", w:desk?cardInner((W-12)/2):cardInner(W), h:ph+22, max, unit:"", stack:true, label:`Rows skipped by weekday since ${first}, by reason`,
+        slots:TR_DAYS.map((wd,i)=>({ key:wd, xl:wd, parts:SKIP_WHY.map(([k,,c])=>({v:cnt[i][k]||0,c})), top:dayTot(i)?String(dayTot(i)):null, topV:dayTot(i),
+          read:`${wd} · ${dayTot(i)} skipped${dayTot(i)?": "+SKIP_WHY.filter(([k])=>cnt[i][k]).map(([k,l])=>`${l.toLowerCase()} ${cnt[i][k]}`).join(", "):""}` })) }); }
+    out.push(trCard("s","Skipped, by weekday", dayWeeks.size<TREND_MIN?"rows on Today":`rows on Today since ${evLabel({date:first})}, count`, body, legend)); }
+
+  // every number as a table (the charts' second way in)
+  const G=Object.keys(GROUPS), TH=Object.keys(THEMES);
+  const table=lines.length?`<details class="built tr-tab"><summary>Numbers as a table</summary><div class="tr-scroll"><table class="wk"><thead><tr><th>week</th>${G.map(k=>`<th>${esc(k)}</th>`).join("")}${TH.map(t=>`<th>${esc(THEMES[t].name)}</th>`).join("")}<th>in</th><th>done</th></tr></thead><tbody>`
+    + lines.map(w=>{ const g=groupsOf(w.line), th=w.line.themes||{}, ib=w.line.inbox||{};
+      return `<tr class="${notBase(w.key)?"x":""}"><td>${wkLabel(w.key)}</td>${G.map(k=>`<td>${f1((g[k]||{}).done||0)}</td>`).join("")}${TH.map(t=>`<td>${th[t]?f1(th[t].hours||0):"·"}</td>`).join("")}<td>${ib.captured??"·"}</td><td>${ib.done??"·"}</td></tr>`; }).join("")
+    + `</tbody></table></div><div class="src">Hours: done per group and per theme; to-dos: captured and done that week. W47 is the build week, kept out of every average.</div></details>`:"";
+  const wasOpen=!!el.querySelector(".tr-tab[open]");
+  el.className="tr"+(desk?" tr-wide":"");
+  el.innerHTML=`<div class="tr-main">${out[0]}</div><div class="tr-row">${out.slice(1).join("")}</div>`+table;
+  if(wasOpen){ const t=el.querySelector(".tr-tab"); if(t) t.open=true; }
+}
+function trPick(t){ const c=t.dataset.card; trRead[c]={ key:t.dataset.key, text:t.dataset.read };
+  const cd=document.getElementById("tr-"+c); if(!cd) return;
+  cd.querySelectorAll(".tr-hit.on").forEach(x=>x.classList.remove("on")); t.classList.add("on");
+  const r=cd.querySelector(".tr-read"); if(r) r.textContent=t.dataset.read; }
+document.addEventListener("click",ev=>{ const t=ev.target.closest&&ev.target.closest(".tr-hit"); if(t) trPick(t); });
+document.addEventListener("focusin",ev=>{ const t=ev.target.closest&&ev.target.closest(".tr-hit"); if(t) trPick(t); });
+document.addEventListener("mouseover",ev=>{ const t=ev.target.closest&&ev.target.closest(".tr-hit"); if(t) trPick(t); });
+document.addEventListener("keydown",ev=>{ const t=ev.target.closest&&ev.target.closest(".tr-hit"); if(t&&(ev.key==="Enter"||ev.key===" ")){ ev.preventDefault(); trPick(t); } });
+let trW=0; window.addEventListener("resize",()=>{ clearTimeout(trW); trW=setTimeout(()=>{ if(!typing()) renderTrends(); },150); });
+
+// ---- People
+var people = ls.get("overblik.people", { items:[], dirty:false });
+let peopleSeen = ls.get("overblik.peopleSeen", null);
+let ppEditing=null, ppMsg="";
+// The same matching as planner/people.py: case and accents ignored, but å, æ and ø kept; a word also with an s after it; a
+// phrase matches its words in a row. His name stands for the words when he gave none.
+const ppFold = s => String(s||"").toLowerCase().normalize("NFD").replace(/[̀-̉̋-ͯ]/g,"").normalize("NFC");
+const ppWords = s => ppFold(s).match(/[\p{L}\p{N}]+/gu)||[];
+const ppTerms = p => ((p.words&&p.words.length)?p.words:[p.name]).map(ppWords).filter(t=>t.length);
+function ppMatch(title, p){ const ws=ppWords(title);
+  return ppTerms(p).some(t=>{ for(let i=0;i+t.length<=ws.length;i++) if(t.every((w,k)=>ws[i+k]===w||(k===t.length-1&&ws[i+k]===w+"s"))) return true; return false; }); }
+const ppAll = () => ((people&&people.items)||[]).filter(p=>!p.removed).sort((x,y)=>x.name.localeCompare(y.name,"da"));
+const ppSeen = p => peopleSeen&&peopleSeen.people?peopleSeen.people[p.id]||null:null;
+function ppSave(p, why){ p.updated=new Date().toISOString(); people.dirty=true; ls.set("overblik.people",people); render(); sync(why||"people"); }
+function ppParse(line){   // "Peter" or "Peter: peter, pete" (the words in his calendar titles, after a colon)
+  const m=String(line||"").match(/^([^:]+)(?::(.*))?$/); if(!m) return null; const name=m[1].trim(); if(!name) return null;
+  const words=(m[2]||"").split(",").map(w=>w.trim()).filter(Boolean); return { name, words };
+}
+function ppSeenText(p, n){ const s=ppSeen(p);
+  if(!s) return "seen: after the next morning run";
+  const parts=[s.last?`seen ${evLabel({date:s.last})}`:"not seen in the calendar", `${s.count||0} in 8 weeks`];
+  if(s.next&&s.next>=ymd(n)) parts.push(`next ${dayWord(new Date(s.next+"T12:00:00"),n)}`);
+  return parts.join(" · "); }
+function notSeen(n){ const cut=addDays(ymd(n),-NOT_SEEN_DAYS), soon=addDays(ymd(n),NEXT_SOON_DAYS);
+  return ppAll().filter(p=>{ const s=ppSeen(p); return s && (!s.last||s.last<cut); })
+    .map(p=>{ const s=ppSeen(p); return { p, s, soon:s.next&&s.next>=ymd(n)&&s.next<=soon?s.next:null }; }); }
+// One folded line in Plan the week (R5's flow): who he has not seen in four weeks or more. Nothing when everyone is seen.
+function peopleLineHTML(n){ const l=notSeen(n); if(!l.length) return "";
+  const name=x=>`${esc(x.p.name)}${x.soon?` (next ${esc(dayWord(new Date(x.soon+"T12:00:00"),n))})`:""}`;
+  return `<details class="pw-people"><summary>Not seen in 4+ weeks: ${l.map(name).join(", ")}</summary><ul>${l.map(x=>`<li><b>${esc(x.p.name)}</b> <span class="mono">${x.s.last?"last "+esc(evLabel({date:x.s.last})):"not in the calendar this year"}</span>`
+    + ((x.p.bring||[]).length?`<div class="meta">To bring up: ${(x.p.bring||[]).map(b=>esc(b.text)).join(" · ")}</div>`:"")+`</li>`).join("")}</ul></details>`; }
+// Under a row on Today or Tomorrow whose title names a person with lines to bring up. Gone once the row has ended.
+function bringHTML(e, date, nowMin){
+  if(!e||!e.name||e.kind==="work"||(nowMin!=null&&toMin(e.end)<=nowMin)) return "";
+  const hit=ppAll().filter(p=>(p.bring||[]).length&&ppMatch(e.name,p)); if(!hit.length) return "";
+  return `<div class="bring">${hit.map(p=>`<div><span class="bh">Bring up with ${esc(p.name)}</span>${p.bring.map(b=>`<span class="bl"><button type="button" class="tick" data-ppdone="${esc(p.id+"|"+b.id)}" aria-label="Brought up: remove">✓</button>${esc(b.text)}</span>`).join("")}</div>`).join("")}</div>`; }
+function renderPeople(n){
+  const el=document.getElementById("pp"); if(!el) return; const all=ppAll();
+  document.getElementById("pp-count").textContent=all.length?`${all.length}`:"";
+  const ns=notSeen(n).length;
+  document.getElementById("pp-sum").textContent=all.length?`${all.length} ${all.length===1?"person":"people"}${ns?` · ${ns} not seen in 4+ weeks`:""}`:"Add the people you want to keep in touch with";
+  const form=p=>`<form class="pp-f" data-ppform="${esc(p?p.id:"new")}"><input class="pp" id="pp-name" value="${esc(p?p.name:"")}" placeholder="Name" aria-label="Name" autocomplete="off">`
+    + `<input class="pp" id="pp-words" value="${esc(p?(p.words||[]).join(", "):"")}" placeholder="Words in your calendar titles, comma between (the name if empty)" aria-label="Words in calendar titles" autocomplete="off">`
+    + `<span class="acts"><button class="pick" type="submit">Save</button>${p?`<button class="pick" type="button" data-ppremove="${esc(p.id)}">Remove</button>`:""}<button class="pick" type="button" data-ppcancel>Cancel</button></span></form>`;
+  el.innerHTML=`<ul class="pp-l">${all.map(p=>ppEditing===p.id?`<li>${form(p)}</li>`:`<li class="pp-p"><div class="pp-h"><button type="button" class="fc-name" data-ppedit="${esc(p.id)}">${esc(p.name)}</button><span class="mono">${esc(ppSeenText(p,n))}</span></div>`
+      + ((p.bring||[]).length?`<div class="bring">${p.bring.map(b=>`<span class="bl"><button type="button" class="tick" data-ppdone="${esc(p.id+"|"+b.id)}" aria-label="Brought up: remove">✓</button>${esc(b.text)}</span>`).join("")}</div>`:"")
+      + `<form class="pp-add" data-ppbring="${esc(p.id)}"><input class="pp" placeholder="To bring up with ${esc(p.name)}" aria-label="To bring up with ${esc(p.name)}" autocomplete="off"></form></li>`).join("")}</ul>`
+    + (ppEditing==="new"?form(null):`<form class="pp-add" data-ppnew><input class="pp" id="pp-new" placeholder="Add a person: Name, or Name: words in your calendar" aria-label="Add a person" autocomplete="off"></form>`)
+    + `<div class="src">${esc(ppMsg||"Last seen is read from S&M, Transport and timed Hjem entries each morning; reminders in Hjem do not count. Names stay in your private hub.")}</div>`;
+}
+document.querySelector(".wrap").addEventListener("click",ev=>{
+  const t=ev.target;
+  const ed=t.closest("[data-ppedit]"); if(ed){ ppEditing=ed.dataset.ppedit; ppMsg=""; render(); afterRender(()=>{ const x=document.getElementById("pp-name"); if(x) x.focus(); }); return; }
+  if(t.closest("[data-ppcancel]")){ ppEditing=null; leaveField(); render(); return; }
+  const rm=t.closest("[data-ppremove]"); if(rm){ const p=people.items.find(x=>x.id===rm.dataset.ppremove); if(!p) return; p.removed=true; ppEditing=null; ppMsg=`Removed ${p.name}.`; leaveField(); ppSave(p,"people"); return; }
+  const dn=t.closest("[data-ppdone]"); if(dn){ const [pid,bid]=dn.dataset.ppdone.split("|"), p=people.items.find(x=>x.id===pid); if(!p) return;
+    p.bring=(p.bring||[]).filter(b=>b.id!==bid); ppSave(p,"people"); return; }
+});
+document.querySelector(".wrap").addEventListener("submit",ev=>{
+  const f=ev.target; if(!f.matches||!f.matches(".pp-add, .pp-f")) return; ev.preventDefault();
+  if(f.dataset.ppbring){ const p=people.items.find(x=>x.id===f.dataset.ppbring), v=(f.querySelector("input").value||"").trim(); if(!p||!v) return;
+    p.bring=(p.bring||[]).concat([{ id:uid(), text:v.slice(0,200), at:new Date().toISOString() }]); leaveField(); ppSave(p,"people"); return; }
+  if(f.dataset.ppnew!==undefined){ const x=ppParse(f.querySelector("input").value); if(!x) return;
+    const twin=ppAll().find(p=>ppFold(p.name)===ppFold(x.name)); if(twin){ ppMsg=`${twin.name} is already on the list.`; leaveField(); render(); return; }
+    const p={ id:"pp-"+uid(), name:x.name.slice(0,60), words:x.words, bring:[], created:ymd(now()) }; people.items.push(p);
+    ppMsg=`Added ${p.name}. Last seen shows after the next morning run.`; leaveField(); ppSave(p,"people"); return; }
+  if(f.dataset.ppform){ const name=(document.getElementById("pp-name").value||"").trim(); if(!name) return;
+    const words=(document.getElementById("pp-words").value||"").split(",").map(w=>w.trim()).filter(Boolean);
+    const p=people.items.find(x=>x.id===f.dataset.ppform); if(!p) return; p.name=name.slice(0,60); p.words=words; ppEditing=null; ppMsg=""; leaveField(); ppSave(p,"people"); }
+});
+TAPS.unshift(["[data-ppedit], [data-ppdone], [data-ppremove], .pp-add input","people"],[".tr-hit","trend"],[".pw-people summary","notseen"]);
+// HUB_FILES row: people.json (this app writes; merged by id, the newest `updated` wins; `removed` travels as a flag)
+HUB_FILES.people = { path:"people.json", field:"items", store:"overblik.people", get:()=>people, set:v=>{ people=v; },
+  keep:l=>[...l].sort((x,y)=>(x.created||"").localeCompare(y.created||"")||x.id.localeCompare(y.id)),
+  shape:(items,ts)=>({ version:1, updated:ts, items }), message:()=>"overblik: people" };
+async function loadPeopleSeen(){ try{ const r=await ghGet("people_seen.json"); peopleSeen=r.missing?null:JSON.parse(r.text); ls.set("overblik.peopleSeen",peopleSeen); }catch(e){ /* offline: keep the last copy */ } }
 // =====================================================================
 // 5. Interactions
 // =====================================================================

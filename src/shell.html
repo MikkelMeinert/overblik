@@ -146,6 +146,7 @@
   </div>
 
   <div class="page" data-page="todos" hidden>
+  <button type="button" class="td-q" id="td-q" aria-label="Search to-dos and everything you wrote"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="M11 11l3.5 3.5"/></svg>Search to-dos</button>
   <section class="sec" id="fc-sec" aria-label="Focus">
     <div class="head"><h2>Focus</h2><span class="count mono" id="fc-count"></span></div>
     <ul class="fc" id="fc"></ul>
@@ -291,7 +292,7 @@
 
 <div class="search" id="search" hidden role="dialog" aria-modal="true" aria-label="Search">
   <div class="search-box">
-    <input id="q" type="search" placeholder="Search everything you wrote" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search">
+    <div class="q-top"><input id="q" type="search" placeholder="Search everything you wrote" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search"><button type="button" class="link q-close" id="q-close">Close</button></div>
     <div class="q-res" id="q-res"></div>
     <div class="q-foot" id="q-foot"></div>
   </div>

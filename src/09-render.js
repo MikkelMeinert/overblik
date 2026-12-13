@@ -161,6 +161,19 @@ function renderWeek(){
 let renderHeld=false;   // a note being typed is not wiped by a re-render; the render waits until he leaves the field
 document.addEventListener("focusout",ev=>{ if(ev.target.matches&&ev.target.matches("input.ln, input.tg, input.pka, input.eod, input.wf, #s-from, #s-to, #e-text, #e-by, #tb-j-text, #tb-j-where, #tb-b-title, #tb-b-author, input.one, #tb-out-text, input.pp")&&renderHeld){ renderHeld=false; setTimeout(render,0); } });
 function typing(){ const a=document.activeElement; return !!(a&&a.matches&&a.matches('input:not([type]), input[type="text"], input[type="search"], textarea')); }
+// The edit form of a to-do (words, block, repeat, weekday, project, done by). Since 13 Dec also under an item in an agenda
+// block on Today (his wish of 13 Dec: change a to-do where the day shows it): `editWhere` says which list holds the form,
+// so it is drawn once and its ids stay unique on the desk, where Today and To-dos are on screen together.
+function editFormHTML(it){
+  const label=b=>b[0].toUpperCase()+b.slice(1);
+  return `<li class="edit"><input id="e-text" value="${esc(it.text)}" aria-label="Text">
+      <select id="e-block" aria-label="Block">${BLOCKS.concat("app","note").map(b=>`<option value="${b}"${it.block===b?" selected":""}>${b==="app"?"App idea":label(b)}</option>`).join("")}</select>
+      <select id="e-repeat" aria-label="Repeat">${(()=>{ const cur=!it.repeat?"":it.repeat===1?(it.on&&it.on.length===5?"wd":"1"):String(it.repeat);
+        return [["","No repeat"],["1","Every day"],["wd","Every workday"],["7","Every week"],["14","Every other week"],["30","Every month"]].map(([v,l])=>`<option value="${v}"${cur===v?" selected":""}>${l}</option>`).join(""); })()}</select>
+      <select id="e-on" aria-label="On">${[["","any day"],["mon","Monday"],["tue","Tuesday"],["wed","Wednesday"],["thu","Thursday"],["fri","Friday"],["sat","weekend"],["sun","Sunday"]].map(([v,l])=>`<option value="${v}"${(it.on&&it.on.length===1?it.on[0]:"")===v?" selected":""}>${l}</option>`).join("")}</select>
+      ${projSelect(it)}<label class="e-by">by <input id="e-by" type="date" value="${esc(it.by||((!it.noby&&(tri(it)||{}).deadline)||""))}" aria-label="Done by"></label>
+      <span class="acts"><button class="pick" id="e-save">Save</button><button class="pick" id="e-cancel">Cancel</button></span></li>`;
+}
 function render(){
   // While he types (any text field has focus), a redraw from a sync or the minute timer must not move the page: the page
   // may grow but never shrinks, and the scroll position is put back. Released when the field loses focus.
@@ -219,13 +232,7 @@ function renderNow(){
       <button class="box" aria-label="Mark done" data-id="${esc(it.id)}"><svg viewBox="0 0 12 12" fill="none" stroke-width="2"><path d="M2 6.5l2.5 2.5L10 3.5"/></svg></button>
       <button class="txt" data-edit="${esc(it.id)}" aria-label="Edit">${esc(it.text.replace(/\s*\(\d+\s*m\)/i,""))}<small>${it.created===today?"today":new Date(it.created).toLocaleDateString("en-GB",{day:"numeric",month:"short"})}${it.prep&&!it.done?` · for ${esc(it.prep.title)}`:""}${projTag(it)}</small></button>
       <span class="min">${byOf(it)&&!it.done?`<span class="rep by${byOf(it)<today?" late":urgent(it)?" soon":""}">${byOf(it)<today?"was due":"by"} ${esc(evLabel({date:byOf(it)}))}</span> `:""}${it.repeat?`<span class="rep">${esc(repeatLabel(it))}${it.due&&it.due>ymd(now())?` · ${esc(evLabel({date:it.due}))}`:""}</span> `:it.due&&it.due>ymd(now())?`<span class="rep">from ${esc(evLabel({date:it.due}))}</span> `:""}${m} m</span></li>${it.repeat&&it.due&&!it.done&&daysSince(it.due)>=Math.max(7,2*it.repeat)?`<li class="edit rc"><span>Not done for ${daysSince(it.due)<14?daysSince(it.due)+" days":Math.round(daysSince(it.due)/7)+" weeks"}. Still worth it?</span>
-      <span class="acts">${[["keep","Keep"],["less","Less often"],["drop","Drop"]].map(([v,l])=>`<button class="pick" data-rc="${esc(it.id)}" data-v="${v}">${l}</button>`).join("")}</span></li>`:""}${suggest(it)}${projSuggest(it)}${filedUndo(it)}${editing===it.id?`<li class="edit"><input id="e-text" value="${esc(it.text)}" aria-label="Text">
-      <select id="e-block" aria-label="Block">${BLOCKS.concat("app","note").map(b=>`<option value="${b}"${it.block===b?" selected":""}>${b==="app"?"App idea":label(b)}</option>`).join("")}</select>
-      <select id="e-repeat" aria-label="Repeat">${(()=>{ const cur=!it.repeat?"":it.repeat===1?(it.on&&it.on.length===5?"wd":"1"):String(it.repeat);
-        return [["","No repeat"],["1","Every day"],["wd","Every workday"],["7","Every week"],["14","Every other week"],["30","Every month"]].map(([v,l])=>`<option value="${v}"${cur===v?" selected":""}>${l}</option>`).join(""); })()}</select>
-      <select id="e-on" aria-label="On">${[["","any day"],["mon","Monday"],["tue","Tuesday"],["wed","Wednesday"],["thu","Thursday"],["fri","Friday"],["sat","weekend"],["sun","Sunday"]].map(([v,l])=>`<option value="${v}"${(it.on&&it.on.length===1?it.on[0]:"")===v?" selected":""}>${l}</option>`).join("")}</select>
-      ${projSelect(it)}<label class="e-by">by <input id="e-by" type="date" value="${esc(it.by||((!it.noby&&(tri(it)||{}).deadline)||""))}" aria-label="Done by"></label>
-      <span class="acts"><button class="pick" id="e-save">Save</button><button class="pick" id="e-cancel">Cancel</button></span></li>`:""}`;
+      <span class="acts">${[["keep","Keep"],["less","Less often"],["drop","Drop"]].map(([v,l])=>`<button class="pick" data-rc="${esc(it.id)}" data-v="${v}">${l}</button>`).join("")}</span></li>`:""}${suggest(it)}${projSuggest(it)}${filedUndo(it)}${editing===it.id&&editWhere==="list"?editFormHTML(it):""}`;
   BLOCKS.forEach(b=>{
     const open=items.filter(i=>i.block===b&&isDue(i)).sort(byImportance);
     const doneToday=items.filter(i=>i.block===b&&i.done&&!i.dropped&&(i.done.slice(0,10)===today));
@@ -347,6 +354,24 @@ function moveHTML(day, date, e, nowMin){
   return `<div class="mv slots">${sl.map(x=>`<button class="slot" type="button" data-mvto="${esc(k+"|"+x.start+"|"+x.end)}">${esc(x.start)}</button>`).join("")||`<span class="st">No free slot ${ahead?"that day":"later today"}</span>`}`
     + (training?`<button class="slot" type="button" data-mvdrop="${k}" style="--c:var(--bad)">${ahead?"Drop":"Drop today"}</button>`:"") + `<button type="button" class="link" data-mv="">Cancel</button></div>`;
 }
+// Log early (his wish of 13 Dec: "almost all blocks can happen earlier in the day, like meditation"). A row later today gets
+// "Log early" beside Move; a tap opens the same Done, Partly, Skipped (or the block's list) that the row gets at its start,
+// and a row logged ahead keeps showing its choice. Not for work, a booked session (Start covers it) or the evening Læsning
+// row (Log reading on it already marks the row). The open state is kept in memory only: it is one tap.
+const logEarly = new Set();
+const earlyOK = e => e.kind!=="work" && !e.theme && !/^læsning/i.test(e.name||"");
+function earlyState(date, e){
+  const k=date+"|"+logKey(e), r=((logBook.days[date]||{})[logKey(e)])||{};
+  return { k, logged:!!r.status, open:!!r.status||logEarly.has(k) };
+}
+function earlyMove(early, mv){
+  if(!early || early.logged) return mv;
+  const b=`<button type="button" class="link early-l" data-early="${esc(early.k)}">${early.open?"Close":"Log early"}</button>`;
+  if(!mv) return `<div class="mv early-l">${b}</div>`;
+  if(mv.startsWith('<div class="mv slots">')) return mv;   // while he picks a slot, the line is about the move
+  const plain='<div class="mv"><button type="button" class="link" data-mv=';
+  return mv.startsWith(plain) ? '<div class="mv">'+b+mv.slice('<div class="mv">'.length) : mv.replace(/<\/div>$/, b+"</div>");   // after "Moving to … Undo"
+}
 function timeline(tl, day, date, nowMin){
   // One day's rows. nowMin is null for a day that is not today (nothing is past, nothing is "now"). Returns minutes outside work.
   tl.innerHTML=""; let planned=0;
@@ -379,10 +404,12 @@ function timeline(tl, day, date, nowMin){
       : (e.pm && (nowMin==null || s>nowMin-30)) ? `<button class="pick" type="button" data-pm="${esc(date+"|"+e.start+"|"+e.name)}" aria-pressed="${pmOn}">${pmOn?"Moving to "+esc(e.pm.to.start):"Afternoon "+esc(e.pm.to.start)}</button>` : "";
     const meta = opt ? (picked ? "picked: the plan follows at the next planner run" : "option · blocks nothing until you pick it") : (e.source||"");
     let log = (nowMin!=null && !opt && s<=nowMin) ? logHTML(date,e) : "";
+    const early = nowMin!=null && !opt && s>nowMin && earlyOK(e) ? earlyState(date, e) : null;   // 13 Dec: log a row before its time
+    if(early && early.open) log = `<div class="early">${logHTML(date,e)}</div>`;
     if(nowMin!=null && !opt && /^tankebænken/i.test(e.name)) log = mentorRowHTML() + `<div class="lg">${["journal","read","ideas"].map(t=>`<button type="button" data-tbgo="${t}">${t==="journal"?"Journal":t==="read"?"Read":"Work an idea"}</button>`).join("")}</div>` + log;   // a block can be logged once it has started
     else if(nowMin!=null && !opt && /^læsning/i.test(e.name)) log = readRowHTML(date, e, s<=nowMin) + log;   // the evening reading of 29 Nov: one way in to the reading log
     if(e.theme) log = bookedRowHTML(e, date, nowMin) + log;   // a booked session (R5): Start when its time comes
-    if(!opt) log += moveHTML(day, date, e, nowMin) + bringHTML(e, date, nowMin);   // R8: what to bring up with a person in the row
+    if(!opt) log += earlyMove(early, moveHTML(day, date, e, nowMin)) + bringHTML(e, date, nowMin);   // R8: what to bring up with a person in the row
     li.innerHTML=`<span class="t">${esc(e.start)}<br>${esc(e.end)}</span><span class="bar"></span><div class="body${btn?" split":""}"><div><div class="name">${esc(e.name)}${e.session?` <span class="mono" style="font-weight:400;color:var(--fg-2)">${esc(sessionRest(e))}</span>`:""}</div><div class="meta">${esc(meta)}</div>${log}</div>${btn}</div>`;
     tl.appendChild(li);
   });

@@ -180,6 +180,9 @@ header .sub { color: var(--fg-2); font-size: 13px; margin-top: 2px; }
 .edit { display: grid; grid-template-columns: 1fr auto; gap: 8px; padding: 6px 0 10px 30px; }
 .edit input, .edit select { font: inherit; font-size: 16px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--fg); min-width: 0; }
 .edit .acts { grid-column: 1 / -1; display: flex; gap: 8px; }
+/* 13 Dec: the same form under an agenda block on Today, where the row is narrower: two even columns, the words across */
+#tl .edit { grid-template-columns: 1fr 1fr; padding-left: 0; }
+#tl .edit #e-text, #tl .edit .e-by { grid-column: 1 / -1; }
 .tl { list-style: none; margin: 0; padding: 0; display: grid; }
 .tl > li { display: grid; grid-template-columns: 52px 3px 1fr; column-gap: 12px; min-height: 34px; }
 .tl .t { font-family: var(--font-mono); font-size: 12.5px; color: var(--fg-2); font-variant-numeric: tabular-nums; padding-top: 7px; }
@@ -410,6 +413,12 @@ kbd { font: 500 11px/1 var(--font-mono); padding: 2px 5px; border: 1px solid var
 .search { position: fixed; inset: 0; z-index: 20; background: color-mix(in srgb, var(--bg) 55%, transparent); backdrop-filter: blur(2px); display: flex; justify-content: center; align-items: flex-start; padding: 8vh 16px 16px; }
 .search-box { width: min(720px, 100%); max-height: 80vh; display: grid; grid-template-rows: auto 1fr auto; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 18px 50px rgba(0,0,0,.18); overflow: hidden; }
 .search-box input { font: 17px/1.3 var(--font-body) !important; color: var(--fg); background: var(--surface); border: 0; border-bottom: 1px solid var(--line); padding: 14px 16px; outline: none; }
+/* 13 Dec: search on the phone too, from the To-dos page; Close for a screen with no Escape key */
+.q-top { display: flex; align-items: center; border-bottom: 1px solid var(--line); }
+.q-top input { flex: 1; min-width: 0; border-bottom: 0 !important; }
+.q-close { font-size: 14px; color: var(--fg-2); background: none; border: 0; padding: 0 16px; align-self: stretch; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.td-q { display: flex; align-items: center; gap: 8px; width: 100%; margin: 0 0 14px; padding: 10px 12px; font: 15px/1.2 var(--font-body); color: var(--fg-3); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; text-align: left; cursor: text; }
+.td-q svg { flex: none; }
 .q-res { overflow-y: auto; padding: 6px 8px 10px; }
 .q-g { margin-top: 8px; }
 .q-gh { font: 600 11px/1.2 var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--fg-3); padding: 4px 8px; }
@@ -425,6 +434,7 @@ kbd { font: 500 11px/1 var(--font-mono); padding: 2px 5px; border: 1px solid var
 .q-foot .link, .q-more { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
 @media (min-width: 900px) {
   .wrap { max-width: 1560px; }
+  .td-q { display: none; }   /* the desk has Search in the header */
   .qbtn { display: inline-flex; gap: 8px; align-items: center; margin-left: auto; font-size: 13px; color: var(--fg-2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
   .keys { display: inline; }
   .keys kbd { font-size: 10.5px; }
