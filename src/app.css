@@ -408,6 +408,10 @@ details.built .mono { color: var(--fg-3); font-size: 11.5px; margin-right: 4px; 
 .qbtn, .keys { display: none; }
 kbd { font: 500 11px/1 var(--font-mono); padding: 2px 5px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; color: var(--fg-2); background: var(--surface); }
 .hit { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+/* 13 Dec: on the desk, what a tab scrolled to is lit for a moment */
+.dlight { outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: 6px; border-radius: 8px; }
+@media (prefers-reduced-motion: no-preference) { .dlight { animation: dlight 1s ease-out forwards; } }
+@keyframes dlight { from { outline-color: color-mix(in srgb, var(--accent) 70%, transparent); } to { outline-color: transparent; } }
 @media (prefers-reduced-motion: no-preference) { .hit { transition: outline-color .3s; } }
 /* Search (Cmd-K): a box over the page, results grouped by kind */
 .search { position: fixed; inset: 0; z-index: 20; background: color-mix(in srgb, var(--bg) 55%, transparent); backdrop-filter: blur(2px); display: flex; justify-content: center; align-items: flex-start; padding: 8vh 16px 16px; }

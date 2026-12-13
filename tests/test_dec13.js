@@ -183,6 +183,37 @@ const INBOX = { version: 1, items: [
     assert.deepStrictEqual((await rowOf('Meditation, home')).log, ['Done', 'Partly', 'Skipped']);
   });
 
+  // the desk: a tab on the Mac (13 Dec, "switching to To-dos doesn't switch anything")
+  await page.setViewportSize({ width: 1280, height: 520 }); await page.waitForTimeout(150);
+  await page.keyboard.press('Escape');
+  const colTop = () => page.$eval('#col-plan', c => c.scrollTop);
+  const nuY = () => page.$eval('#col-plan', c => { const s = c.querySelector('section[aria-label="Next up"]'); return Math.round(s.getBoundingClientRect().top - c.getBoundingClientRect().top + c.scrollTop); });
+  const lit = sel => page.$eval(sel, e => e.classList.contains('dlight'));
+  await page.click('#tabs [data-tab="todos"]'); await page.waitForTimeout(50);
+  await check('on the desk the To-dos tab scrolls the middle column to Next up and lights it', async () => {
+    const t = await colTop(), y = await nuY();
+    assert.ok(t > 0 && Math.abs(t - (y - 8)) <= 2, `column at ${t}, Next up at ${y}`);
+    assert.ok(await lit('#col-plan section[aria-label="Next up"]'));
+  });
+  if (shots) await page.screenshot({ path: path.join(shots, 'dec13-desk-todos.png') });
+  await check('the light goes after a second', async () => {
+    await page.waitForTimeout(1150); assert.ok(!(await lit('#col-plan section[aria-label="Next up"]')));
+  });
+  await page.click('#tabs [data-tab="todos"]'); await page.waitForTimeout(50);
+  await check('a second tap goes back up to Focus and lights it', async () => {
+    assert.ok(Math.abs((await colTop()) - (await page.$eval('#col-plan', c => { const e = c.querySelector('.page[data-page="todos"]'); return Math.round(e.getBoundingClientRect().top - c.getBoundingClientRect().top + c.scrollTop); }))) <= 2);
+    assert.ok(await lit('#fc-sec'));
+  });
+  await page.keyboard.press('3'); await page.waitForTimeout(50);
+  await check('the number key does the same as the tab', async () => {
+    assert.ok(Math.abs((await colTop()) - ((await nuY()) - 8)) <= 2);
+  });
+  await page.click('#tabs [data-tab="today"]'); await page.waitForTimeout(50);
+  await check('a tab whose column needs no scrolling still lights its page', async () => {
+    assert.ok(await page.$eval('#col-day', c => !!c.querySelector('.dlight')));
+    assert.ok(Math.abs((await colTop()) - ((await nuY()) - 8)) <= 2, 'the middle column stays where it was');
+  });
+
   await check('no page errors', async () => { assert.deepStrictEqual(errs, []); });
   await browser.close();
   console.log(results.join('\n'));

@@ -8,8 +8,9 @@ let weekly=ls.get("overblik.weekly",[]), weeklyFrom="";
 // R4 (12 Dec): from DESK_MIN px the pages sit on a desk of three columns (src/10d-desk.js); a tab there scrolls its column.
 const DESK_MIN=900;
 function deskOn(){ return window.matchMedia("(min-width: "+DESK_MIN+"px)").matches; }
-function showPage(p){ if(!PAGES.includes(p)) return; if(p!==page) countUse("page",p); page=p; ls.set("overblik.page",p); if(location.hash!=="#"+p) history.replaceState(null,"","#"+p);
-  if(deskOn() && !DESK_FULL.includes(p)) lastDeskPage=p; render(); window.scrollTo(0,0); if(deskOn() && !DESK_FULL.includes(p)) deskFocus(p); }
+// nav: a tab or a number key (13 Dec), see deskFocus
+function showPage(p, nav){ if(!PAGES.includes(p)) return; if(p!==page) countUse("page",p); page=p; ls.set("overblik.page",p); if(location.hash!=="#"+p) history.replaceState(null,"","#"+p);
+  if(deskOn() && !DESK_FULL.includes(p)) lastDeskPage=p; render(); window.scrollTo(0,0); if(deskOn() && !DESK_FULL.includes(p)) deskFocus(p, nav); }
 function renderTabs(){
   const has={ tomorrow:!!(tomorrowCard||previewCard), beach:!!beachCard };
   const shown=p=>has[p]!==false;

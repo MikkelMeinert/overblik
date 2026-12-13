@@ -39,11 +39,21 @@ function deskPlace(cur){   // called by renderTabs; true when the desk is on scr
   desk.hidden=full;
   return !full;
 }
-// A tab on the desk scrolls its column to that page; the page stays where it is.
-function deskFocus(p){
+// A tab on the desk scrolls its column to that page; the page stays where it is. Since 13 Dec (his wish: "switching to
+// To-dos doesn't switch anything"), when he taps a tab or presses its number (nav): To-dos goes to Next up, the list itself,
+// below Focus, and a second tap goes back up to Focus; and whatever it scrolled to is lit for a moment, so a tab that
+// needs no scrolling still shows where its page is.
+const yIn = (col, x) => x.getBoundingClientRect().top - col.getBoundingClientRect().top + col.scrollTop;
+function deskFocus(p, nav){
   const el=pageEl(p), col=el&&el.closest(".col"); if(!col) return;
-  col.scrollTop = p==="tb" ? 0 : el.getBoundingClientRect().top - col.getBoundingClientRect().top + col.scrollTop;
+  let to=el, y = p==="tb" ? 0 : yIn(col, el);
+  const nu = nav && p==="todos" && el.querySelector('section[aria-label="Next up"]');
+  if(nu){ const ny=Math.max(0, yIn(col, nu)-8), max=col.scrollHeight-col.clientHeight;   // 8 px above, so the light is not cut off
+    if(Math.abs(col.scrollTop-Math.min(ny,max))>4){ to=nu; y=ny; } }   // already at Next up (or as far down as the column goes): back to Focus
+  col.scrollTop = y;
+  if(nav) deskLight(to===el ? ([...el.querySelectorAll(".sec")].find(x=>x.getClientRects().length)||el) : to);
 }
+function deskLight(x){ if(!x) return; x.classList.remove("dlight"); void x.offsetWidth; x.classList.add("dlight"); clearTimeout(x._dl); x._dl=setTimeout(()=>x.classList.remove("dlight"), 1000); }
 window.matchMedia(`(min-width: ${DESK_MIN}px)`).addEventListener("change", ()=>render());
 
 // ---- the writing pane: a day's record beside the editor, and the idea being worked
@@ -132,7 +142,7 @@ document.addEventListener("keydown", ev=>{
   if(k==="n"||k==="j"||/^[1-6]$/.test(k)) countUse("tap","key");
   if(k==="n"){ ev.preventDefault(); const c=document.getElementById("cap"); c.focus(); c.scrollIntoView({block:"nearest"}); return; }
   if(k==="j"){ ev.preventDefault(); openJournal(); return; }
-  if(/^[1-6]$/.test(k)){ const p=PAGES[+k-1], b=document.querySelector(`#tabs [data-tab="${p}"]`); if(b && !b.hidden){ ev.preventDefault(); showPage(p); } }
+  if(/^[1-6]$/.test(k)){ const p=PAGES[+k-1], b=document.querySelector(`#tabs [data-tab="${p}"]`); if(b && !b.hidden){ ev.preventDefault(); showPage(p, true); } }
 });
 
 // ---- search, on the device: to-dos (done and archived too), notes, ideas, journal, reading, books, events, day records

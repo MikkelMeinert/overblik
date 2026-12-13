@@ -132,7 +132,7 @@ document.querySelector(".wrap").addEventListener("click",e=>{ const b=e.target.c
   const r=packing.rules.find(x=>x.id===b.dataset.pkedit); if(!r) return; pkEditing=r.id; pkFill(r); document.getElementById("pk-item").focus(); });
 document.querySelector(".wrap").addEventListener("click",e=>{ const b=e.target.closest("button[data-pkdel]"); if(!b) return;
   const r=packing.rules.find(x=>x.id===b.dataset.pkdel); if(!r) return; r.removed=true; r.updated=new Date().toISOString(); packing.dirty=true; ls.set("overblik.packing",packing); render(); sync("packing"); });
-document.getElementById("tabs").addEventListener("click",e=>{ const b=e.target.closest("button[data-tab]"); if(b) showPage(b.dataset.tab); });
+document.getElementById("tabs").addEventListener("click",e=>{ const b=e.target.closest("button[data-tab]"); if(b) showPage(b.dataset.tab, true); });
 window.addEventListener("hashchange",()=>{ const h=location.hash.slice(1); if(PAGES.includes(h)&&h!==page) showPage(h); });
 // The page a push asks for (8 Dec). iOS brings the Home Screen app back where it was, so the service worker leaves the page in
 // the cache "overblik-nav" and posts it to an open window; the app takes it on start and each time it comes to the front.

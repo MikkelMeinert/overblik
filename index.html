@@ -424,6 +424,10 @@ details.built .mono { color: var(--fg-3); font-size: 11.5px; margin-right: 4px; 
 .qbtn, .keys { display: none; }
 kbd { font: 500 11px/1 var(--font-mono); padding: 2px 5px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; color: var(--fg-2); background: var(--surface); }
 .hit { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+/* 13 Dec: on the desk, what a tab scrolled to is lit for a moment */
+.dlight { outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: 6px; border-radius: 8px; }
+@media (prefers-reduced-motion: no-preference) { .dlight { animation: dlight 1s ease-out forwards; } }
+@keyframes dlight { from { outline-color: color-mix(in srgb, var(--accent) 70%, transparent); } to { outline-color: transparent; } }
 @media (prefers-reduced-motion: no-preference) { .hit { transition: outline-color .3s; } }
 /* Search (Cmd-K): a box over the page, results grouped by kind */
 .search { position: fixed; inset: 0; z-index: 20; background: color-mix(in srgb, var(--bg) 55%, transparent); backdrop-filter: blur(2px); display: flex; justify-content: center; align-items: flex-start; padding: 8vh 16px 16px; }
@@ -1912,8 +1916,9 @@ let weekly=ls.get("overblik.weekly",[]), weeklyFrom="";
 // R4 (12 Dec): from DESK_MIN px the pages sit on a desk of three columns (src/10d-desk.js); a tab there scrolls its column.
 const DESK_MIN=900;
 function deskOn(){ return window.matchMedia("(min-width: "+DESK_MIN+"px)").matches; }
-function showPage(p){ if(!PAGES.includes(p)) return; if(p!==page) countUse("page",p); page=p; ls.set("overblik.page",p); if(location.hash!=="#"+p) history.replaceState(null,"","#"+p);
-  if(deskOn() && !DESK_FULL.includes(p)) lastDeskPage=p; render(); window.scrollTo(0,0); if(deskOn() && !DESK_FULL.includes(p)) deskFocus(p); }
+// nav: a tab or a number key (13 Dec), see deskFocus
+function showPage(p, nav){ if(!PAGES.includes(p)) return; if(p!==page) countUse("page",p); page=p; ls.set("overblik.page",p); if(location.hash!=="#"+p) history.replaceState(null,"","#"+p);
+  if(deskOn() && !DESK_FULL.includes(p)) lastDeskPage=p; render(); window.scrollTo(0,0); if(deskOn() && !DESK_FULL.includes(p)) deskFocus(p, nav); }
 function renderTabs(){
   const has={ tomorrow:!!(tomorrowCard||previewCard), beach:!!beachCard };
   const shown=p=>has[p]!==false;
@@ -2914,11 +2919,21 @@ function deskPlace(cur){   // called by renderTabs; true when the desk is on scr
   desk.hidden=full;
   return !full;
 }
-// A tab on the desk scrolls its column to that page; the page stays where it is.
-function deskFocus(p){
+// A tab on the desk scrolls its column to that page; the page stays where it is. Since 13 Dec (his wish: "switching to
+// To-dos doesn't switch anything"), when he taps a tab or presses its number (nav): To-dos goes to Next up, the list itself,
+// below Focus, and a second tap goes back up to Focus; and whatever it scrolled to is lit for a moment, so a tab that
+// needs no scrolling still shows where its page is.
+const yIn = (col, x) => x.getBoundingClientRect().top - col.getBoundingClientRect().top + col.scrollTop;
+function deskFocus(p, nav){
   const el=pageEl(p), col=el&&el.closest(".col"); if(!col) return;
-  col.scrollTop = p==="tb" ? 0 : el.getBoundingClientRect().top - col.getBoundingClientRect().top + col.scrollTop;
+  let to=el, y = p==="tb" ? 0 : yIn(col, el);
+  const nu = nav && p==="todos" && el.querySelector('section[aria-label="Next up"]');
+  if(nu){ const ny=Math.max(0, yIn(col, nu)-8), max=col.scrollHeight-col.clientHeight;   // 8 px above, so the light is not cut off
+    if(Math.abs(col.scrollTop-Math.min(ny,max))>4){ to=nu; y=ny; } }   // already at Next up (or as far down as the column goes): back to Focus
+  col.scrollTop = y;
+  if(nav) deskLight(to===el ? ([...el.querySelectorAll(".sec")].find(x=>x.getClientRects().length)||el) : to);
 }
+function deskLight(x){ if(!x) return; x.classList.remove("dlight"); void x.offsetWidth; x.classList.add("dlight"); clearTimeout(x._dl); x._dl=setTimeout(()=>x.classList.remove("dlight"), 1000); }
 window.matchMedia(`(min-width: ${DESK_MIN}px)`).addEventListener("change", ()=>render());
 
 // ---- the writing pane: a day's record beside the editor, and the idea being worked
@@ -3007,7 +3022,7 @@ document.addEventListener("keydown", ev=>{
   if(k==="n"||k==="j"||/^[1-6]$/.test(k)) countUse("tap","key");
   if(k==="n"){ ev.preventDefault(); const c=document.getElementById("cap"); c.focus(); c.scrollIntoView({block:"nearest"}); return; }
   if(k==="j"){ ev.preventDefault(); openJournal(); return; }
-  if(/^[1-6]$/.test(k)){ const p=PAGES[+k-1], b=document.querySelector(`#tabs [data-tab="${p}"]`); if(b && !b.hidden){ ev.preventDefault(); showPage(p); } }
+  if(/^[1-6]$/.test(k)){ const p=PAGES[+k-1], b=document.querySelector(`#tabs [data-tab="${p}"]`); if(b && !b.hidden){ ev.preventDefault(); showPage(p, true); } }
 });
 
 // ---- search, on the device: to-dos (done and archived too), notes, ideas, journal, reading, books, events, day records
@@ -4311,7 +4326,7 @@ document.querySelector(".wrap").addEventListener("click",e=>{ const b=e.target.c
   const r=packing.rules.find(x=>x.id===b.dataset.pkedit); if(!r) return; pkEditing=r.id; pkFill(r); document.getElementById("pk-item").focus(); });
 document.querySelector(".wrap").addEventListener("click",e=>{ const b=e.target.closest("button[data-pkdel]"); if(!b) return;
   const r=packing.rules.find(x=>x.id===b.dataset.pkdel); if(!r) return; r.removed=true; r.updated=new Date().toISOString(); packing.dirty=true; ls.set("overblik.packing",packing); render(); sync("packing"); });
-document.getElementById("tabs").addEventListener("click",e=>{ const b=e.target.closest("button[data-tab]"); if(b) showPage(b.dataset.tab); });
+document.getElementById("tabs").addEventListener("click",e=>{ const b=e.target.closest("button[data-tab]"); if(b) showPage(b.dataset.tab, true); });
 window.addEventListener("hashchange",()=>{ const h=location.hash.slice(1); if(PAGES.includes(h)&&h!==page) showPage(h); });
 // The page a push asks for (8 Dec). iOS brings the Home Screen app back where it was, so the service worker leaves the page in
 // the cache "overblik-nav" and posts it to an open window; the app takes it on start and each time it comes to the front.
