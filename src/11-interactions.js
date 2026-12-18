@@ -55,9 +55,11 @@ document.querySelector(".wrap").addEventListener("click",e=>{
     const r=rv==="wd"?1:(+rv||null), on=rv==="wd"?WORKDAYS:((r===7||r===14)&&ov?[ov]:null), same=(x,y)=>JSON.stringify(x||null)===JSON.stringify(y||null);
     const pjEl=document.getElementById("e-project"), pv=pjEl?pjEl.value:((it&&it.project)||""), pjWas=(it&&it.project)||"";   // R7
     const bv=(document.getElementById("e-by")||{}).value||"", byWas=it?(it.by||((!it.noby&&(tri(it)||{}).deadline)||"")):"";
+    const rd=(document.getElementById("e-rd")||{}).value||"", rt=(document.getElementById("e-rt")||{}).value||"", rWas=it&&it.remind?it.remind.date+"|"+(it.remind.time||""):"|", rNow=rd?rd+"|"+rt:"|";   // 18 Dec
     editing=null;
-    if(it && text && (text!==it.text || b!==it.block || r!==(it.repeat||null) || !same(on,it.on) || bv!==byWas || pv!==pjWas)){
+    if(it && text && (rNow!==rWas || text!==it.text || b!==it.block || r!==(it.repeat||null) || !same(on,it.on) || bv!==byWas || pv!==pjWas)){
       it.text=text; it.block=b; if(b==="note"){ delete it.repeat; delete it.due; delete it.on; delete it.by; }
+      if(rNow!==rWas) setRemind(it, b==="note"||b==="app"?"":rd, rt); else if(it.remind && !BLOCKS.includes(b)) setRemind(it,"");
       if(pv!==pjWas){ if(pv){ it.project=pv; delete it.noproject; } else { delete it.project; it.noproject=true; } }
       if(bv!==byWas){ if(bv){ it.by=bv; delete it.noby; } else { delete it.by; it.noby=true; } }
       if(r!==(it.repeat||null) || !same(on,it.on)){ if(r){ it.repeat=r; if(on) it.on=on; else delete it.on; it.due=firstOn(it.due&&it.due>ymd(now())?it.due:ymd(now()),on); delete it.norepeat; } else { delete it.repeat; delete it.due; delete it.on; it.norepeat=true; } }
@@ -68,9 +70,9 @@ document.querySelector(".wrap").addEventListener("click",e=>{
 const showBlock = b => { block=b; document.querySelectorAll(".capture .chip").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.block===b))); renderCapKind(); renderEvents(); syncCap(); };
 document.getElementById("cap").addEventListener("input",e=>{   // R2: to-do, event, app idea or note; an emptied box starts over
   if(!e.target.value.trim() && chipByHand && !convertFrom) chipByHand=false;
-  if(!chipByHand) showBlock(capGuess(e.target.value)); renderEvents(); });
+  if(!chipByHand) block=capGuess(e.target.value); syncBell(e.target.value); showBlock(block); });
 Object.entries(EV_FIELDS).forEach(([k,id])=>document.getElementById(id).addEventListener("input",e=>{ evHand[k]=e.target.value||""; renderEvents(); }));
-const capDone = () => { const inp=document.getElementById("cap"); inp.value=""; evHand={}; document.getElementById("ev-cal").value="Transport"; chipByHand=false; capMenu=false; showBlock(capGuess("")); render(); inp.focus(); };
+const capDone = () => { const inp=document.getElementById("cap"); inp.value=""; evHand={}; syncBell(""); document.getElementById("ev-cal").value="Transport"; chipByHand=false; capMenu=false; showBlock(capGuess("")); render(); inp.focus(); };
 document.querySelector(".wrap").addEventListener("click",ev=>{   // + Prep: what he adds next is a to-do for that event, due the day before
   if(ev.target.closest("#prep-done")){ prepFor=null; renderEvents(); return; }
   const b=ev.target.closest("button[data-prep]"); if(!b) return; const e=events.items.find(x=>x.id===b.dataset.prep); if(!e) return;
@@ -88,14 +90,15 @@ document.getElementById("cap-kind").addEventListener("click",()=>{ capMenu=!capM
 document.addEventListener("click",e=>{ if(capMenu && !e.target.closest(".capture")){ capMenu=false; renderCapKind(); syncCap(); } });
 document.getElementById("cap-form").addEventListener("submit",e=>{
   e.preventDefault(); const inp=document.getElementById("cap"); const text=inp.value.trim(); if(!text) return;
-  const ts=new Date().toISOString();
+  const ts=new Date().toISOString(), bell=capBell&&BLOCKS.includes(block)?rmParts():null;
+  if(bell && isPast({ date:bell.date, time:bell.time||remindDefault(bell.date) })){ renderEvents(); document.getElementById("rm-time").focus(); return; }   // said in amber; the text stays
   if(block==="event"){
     const v=evParts(), miss=evMissing(v);
     if(miss){ renderEvents(); const f=EV_FIELDS[miss[0]]; if(f) document.getElementById(f).focus(); return; }   // the line says what is missing; the text stays
     const cal=document.getElementById("ev-cal");
     if(cal.value==="OOO"){ ooo.items.push({ id:uid(), date:v.date, start:v.start, end:v.end, why:v.title||null, created:ts, updated:ts }); ooo.dirty=true; ls.set("overblik.ooo",ooo);
       capDone(); sync("ooo"); return; }
-    events.items.push({ id:uid(), title:v.title, calendar:cal.value, date:v.date, start:v.start, end:v.end, created:ts, updated:ts }); events.dirty=true; ls.set("overblik.events",events); finishConvert();
+    events.items.push({ id:uid(), title:v.title, calendar:cal.value, date:v.date, start:v.start, end:v.end, ...(capBell?{ alert:true }:{}), created:ts, updated:ts }); events.dirty=true; ls.set("overblik.events",events); finishConvert();
     capDone(); sync("event"); return;
   }
   if(block==="idea"){ tbAddIdea(text, "Captured in Overblik"); inp.value=""; chipByHand=false; capMenu=false; showBlock(capGuess("")); render(); inp.focus(); tbSync(); return; }
@@ -105,19 +108,19 @@ document.getElementById("cap-form").addEventListener("submit",e=>{
   const every=parseRepeat(text), pf=prepFor&&BLOCKS.includes(block)&&now()<=new Date(prepFor.until)?prepFor:null;
   const sf=stepFor&&BLOCKS.includes(block)&&now()<=new Date(stepFor.until)&&projById(stepFor.id)?stepFor:null;   // R7: + Step
   const by=BLOCKS.includes(block)&&!every?(parseBy(text, ymd(now()))||(pf?prepBy(pf.date):null)):null;
-  items.push({ id:uid(), text, block, created:ymd(now()), updated:ts, done:null, ...(by?{by}:{}), ...(pf?{ prep:{ id:pf.id, title:pf.title, date:pf.date } }:{}), ...(sf?{ project:sf.id }:{}), ...(every?{ repeat:every.repeat, ...(every.on?{on:every.on}:{}), due:firstOn(ymd(now()),every.on) }:{}) }); meta.dirty=true; saveLocal(); inp.value=""; render();
+  items.push({ id:uid(), text:bell?rmText(text):text, ...(bell?{ remind:{ date:bell.date, time:bell.time, at:ts } }:{}), block, created:ymd(now()), updated:ts, done:null, ...(by?{by}:{}), ...(pf?{ prep:{ id:pf.id, title:pf.title, date:pf.date } }:{}), ...(sf?{ project:sf.id }:{}), ...(every?{ repeat:every.repeat, ...(every.on?{on:every.on}:{}), due:firstOn(ymd(now()),every.on) }:{}) }); meta.dirty=true; saveLocal(); inp.value=""; render();
   if(pf) prepFor.until=new Date(now().getTime()+10*60000).toISOString();
   if(sf) stepFor.until=new Date(now().getTime()+10*60000).toISOString();
-  chipByHand=false; capMenu=false; showBlock(capGuess("")); inp.focus();
-  sync("add");
+  chipByHand=false; capMenu=false; syncBell(""); showBlock(capGuess("")); inp.focus();
+  sync(bell?"reminder":"add");
 });
 document.querySelector(".wrap").addEventListener("click",e=>{
   const btn=e.target.closest("button[data-id]"); if(!btn) return;
   const it=items.find(i=>i.id===btn.dataset.id); if(!it) return;
   const ts=new Date().toISOString(), today=ymd(now());
   if(it.repeat && !it.done){
-    if(it.last && it.last.slice(0,10)===today && it.prevDue!==undefined){ it.due=it.prevDue; it.last=it.prevLast||null; it.count=Math.max(0,(it.count||1)-1); delete it.prevDue; delete it.prevLast; }
-    else { it.prevDue=it.due||today; it.prevLast=it.last||null; it.last=ts; it.count=(it.count||0)+1; it.due=nextDue(today,it.repeat,it.on); }
+    if(it.last && it.last.slice(0,10)===today && it.prevDue!==undefined){ it.due=it.prevDue; it.last=it.prevLast||null; it.count=Math.max(0,(it.count||1)-1); delete it.prevDue; delete it.prevLast; remindFollow(it,false); }
+    else { it.prevDue=it.due||today; it.prevLast=it.last||null; it.last=ts; it.count=(it.count||0)+1; it.due=nextDue(today,it.repeat,it.on); remindFollow(it,true); }
   } else it.done = it.done ? null : ts;
   it.updated=ts; meta.dirty=true; saveLocal();
   sessionTick(it, !!it.done || (it.repeat && it.last && it.last.slice(0,10)===today));   // a running session time-stamps the tick (5 Dec)

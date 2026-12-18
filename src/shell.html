@@ -45,7 +45,7 @@
       <button class="btn" type="button" id="p-toggle">Turn on evening push</button>
       <span class="msg" id="p-msg"></span>
     </div>
-    <p>A push only when there is something to react to or a reminder: from about 18:17 when tomorrow has a decision, an out of office to set or something to pack, again later only if something new comes up, and on Sunday evening while Plan the week has steps left. Nothing on an evening with none of these. Per device; on the iPhone it works in the Home Screen app only.</p>
+    <p>A push only when there is something to react to or a reminder: in the evening for a reminder you have not ticked, from about 18:17 when tomorrow has a decision or an out of office to set, again later only if something new comes up, and on Sunday evening while Plan the week has steps left. Reminders also go off from your calendar (Info) at their own time. Nothing on an evening with none of these. Per device; on the iPhone it works in the Home Screen app only.</p>
     <p>The token stays in this browser only. Items are written to <span class="mono">inbox.json</span> in the data repo on every change; the planner reads that file each morning and evening. The week under Today comes from <span class="mono">template.json</span> in the same repo.</p>
   </section>
 
@@ -56,6 +56,7 @@
     </form>
     <div class="chips" role="group" aria-label="Kind">
       <button class="kind" type="button" id="cap-kind" data-k="note" aria-expanded="false" aria-controls="cap-menu"><span id="cap-kind-l">Note</span><span class="hint">change</span></button>
+      <button class="bell" type="button" id="cap-bell" aria-pressed="false"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M8 2a4 4 0 0 0-4 4v3l-1.2 2.2h10.4L12 9V6a4 4 0 0 0-4-4zM6.5 13.2a1.6 1.6 0 0 0 3 0"/></svg>Remind me</button>
       <span class="menu" id="cap-menu" hidden>
         <span class="hint">To-do</span>
         <button class="chip praktisk" type="button" data-block="praktisk" aria-pressed="false">Praktisk</button>
@@ -73,6 +74,10 @@
       <label>From <input id="ev-start" type="time" step="300" aria-label="From"></label>
       <label>To <input id="ev-end" type="time" step="300" aria-label="To"></label>
       <select id="ev-cal" aria-label="Calendar" hidden><option>Transport</option><option>Hjem</option><option>S&amp;M</option><option value="OOO">Work: out of office</option></select>
+    </div>
+    <div class="evform" id="rm-form" hidden>
+      <label>Day <input id="rm-date" type="date" aria-label="Remind me on"></label>
+      <label>Time <input id="rm-time" type="time" step="300" aria-label="Remind me at"></label>
     </div>
     <div class="evrow"><span id="ev-prev"></span></div>
     <div class="prepbar" id="prep-bar" hidden></div>
@@ -105,6 +110,7 @@
   <div class="page" data-page="today">
   <section class="sec" aria-label="Today">
     <div class="head"><h2>Today</h2><span class="count mono" id="t-sum"></span></div>
+    <div class="rems" id="t-rem" hidden></div>
     <div class="yday" id="t-yday" hidden></div>
     <div class="off" id="t-off" hidden></div>
     <div class="themes" id="t-themes"></div>

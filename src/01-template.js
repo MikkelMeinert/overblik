@@ -26,9 +26,10 @@ function isoWeekKey(d){ const x=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d
 function isoWeek(d){ const x=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())); const n=x.getUTCDay()||7; x.setUTCDate(x.getUTCDate()+4-n); const y=new Date(Date.UTC(x.getUTCFullYear(),0,1)); return Math.ceil(((x-y)/864e5+1)/7); }
 function rulesFor(date){ // template rules that apply on this date: weekday matches, and the A/B week if the rule names one
   if(!template) return [];
-  const d=DAY[date.getDay()], wk=weekLetter(date);
-  return template.events.filter(r => r.days.includes(d) && (!r.weeks || r.weeks===wk));
+  const d=DAY[date.getDay()], wk=weekLetter(date), on=ymd(date);
+  return template.events.filter(r => r.days.includes(d) && (!r.weeks || r.weeks===wk) && ruleOn(r,on));
 }
+const ruleOn = (r, date) => (!r.from || r.from<=date) && (!r.until || date<=r.until);   // a rule may start and end on a date (18 Dec)
 function templateDay(date){
   if(!template) return null;
   const ev=rulesFor(date).map(r=>{ const e={start:r.start,end:r.end,name:r.name,kind:r.kind||"quiet",source:r.source||""}; if(r.block) e.block=r.block; return e; });

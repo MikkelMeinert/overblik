@@ -30,7 +30,7 @@ function honestLine(){
   // and the agenda blocks of the template week times the items a block holds
   const todo=items.filter(i=>BLOCKS.includes(i.block)), open=todo.filter(isDue), week=ymd(new Date(now().getTime()-7*864e5));
   const inN=todo.filter(i=>(i.created||"")>week).length, doneN=todo.filter(i=>i.done&&i.done.slice(0,10)>week&&!i.dropped&&!i.merged).length;
-  const blocks=((template&&template.events)||[]).filter(r=>r.kind==="block"&&BLOCKS.includes(r.block)).reduce((a,r)=>a+r.days.length*(r.weeks?0.5:1),0);
+  const blocks=((template&&template.events)||[]).filter(r=>r.kind==="block"&&BLOCKS.includes(r.block)&&ruleOn(r,ymd(now()))).reduce((a,r)=>a+r.days.length*(r.weeks?0.5:1),0);
   const per=maxItems()===Infinity?null:Math.round(blocks*maxItems()), h=open.reduce((a,i)=>a+itemMin(i),0)/60;
   if(!open.length&&!inN) return "";
   return `${open.length} open, about ${h<1?Math.round(h*60)+" min":h.toFixed(h<10?1:0)+" h"} · last 7 days ${inN} in, ${doneN} done`+(per?` · the blocks clear about ${per} a week`:"");

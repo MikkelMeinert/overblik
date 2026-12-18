@@ -44,7 +44,7 @@ function freeParts(date, w){   // a window less what is booked in it, parts of B
   return parts.filter(([a,z])=>z-a>=BOOK_MIN_LEN);
 }
 function bookHTML(date, w){
-  const th=Object.keys(THEMES).filter(t=>budgets()[t]); if(!th.length) return "";
+  const th=offered(); if(!th.length) return "";
   return freeParts(date, w).map(([a,z])=>th.map(t=>{ const e=Math.min(z, a+BOOK_MIN[t]);
     return `<button class="pick bk" type="button" data-book="${esc(`${date}|${t}|${hhmm(a)}|${hhmm(e)}`)}">Book ${THEMES[t].name} ${hhmm(a)}</button>`; }).join("")).join("");
 }

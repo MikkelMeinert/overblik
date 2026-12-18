@@ -160,7 +160,7 @@ function renderWeek(){
     +(base.length?`Average of ${base.length} week${base.length===1?"":"s"}. `:"No ordinary week yet, so no average. ")+"From the calendar; overlaps are not netted out. Written each Sunday evening"+(weeklyFrom.startsWith("shadow/")?" (shadow run)":"")+".";
 }
 let renderHeld=false;   // a note being typed is not wiped by a re-render; the render waits until he leaves the field
-document.addEventListener("focusout",ev=>{ if(ev.target.matches&&ev.target.matches("input.ln, input.tg, input.pka, input.eod, input.wf, #s-from, #s-to, #e-text, #e-by, #tb-j-text, #tb-j-where, #tb-b-title, #tb-b-author, input.one, #tb-out-text, input.pp")&&renderHeld){ renderHeld=false; setTimeout(render,0); } });
+document.addEventListener("focusout",ev=>{ if(ev.target.matches&&ev.target.matches("input.ln, input.tg, input.pka, input.eod, input.wf, #s-from, #s-to, #e-text, #e-by, #e-rd, #e-rt, #tb-j-text, #tb-j-where, #tb-b-title, #tb-b-author, input.one, #tb-out-text, input.pp")&&renderHeld){ renderHeld=false; setTimeout(render,0); } });
 function typing(){ const a=document.activeElement; return !!(a&&a.matches&&a.matches('input:not([type]), input[type="text"], input[type="search"], textarea')); }
 // The edit form of a to-do (words, block, repeat, weekday, project, done by). Since 13 Dec also under an item in an agenda
 // block on Today (his wish of 13 Dec: change a to-do where the day shows it): `editWhere` says which list holds the form,
@@ -173,6 +173,7 @@ function editFormHTML(it){
         return [["","No repeat"],["1","Every day"],["wd","Every workday"],["7","Every week"],["14","Every other week"],["30","Every month"]].map(([v,l])=>`<option value="${v}"${cur===v?" selected":""}>${l}</option>`).join(""); })()}</select>
       <select id="e-on" aria-label="On">${[["","any day"],["mon","Monday"],["tue","Tuesday"],["wed","Wednesday"],["thu","Thursday"],["fri","Friday"],["sat","weekend"],["sun","Sunday"]].map(([v,l])=>`<option value="${v}"${(it.on&&it.on.length===1?it.on[0]:"")===v?" selected":""}>${l}</option>`).join("")}</select>
       ${projSelect(it)}<label class="e-by">by <input id="e-by" type="date" value="${esc(it.by||((!it.noby&&(tri(it)||{}).deadline)||""))}" aria-label="Done by"></label>
+      <label class="e-by e-rm">remind <input id="e-rd" type="date" value="${esc((it.remind&&it.remind.date)||"")}" aria-label="Remind me on"><input id="e-rt" type="time" step="300" value="${esc((it.remind&&it.remind.time)||"")}" aria-label="Remind me at, empty for the usual time"></label>
       <span class="acts"><button class="pick" id="e-save">Save</button><button class="pick" id="e-cancel">Cancel</button></span></li>`;
 }
 function render(){
@@ -184,7 +185,7 @@ function render(){
 }
 document.addEventListener("focusout",()=>setTimeout(()=>{ if(!typing()) document.body.style.minHeight=""; },0));
 function renderNow(){
-  const a=document.activeElement; if(a&&a.matches&&a.matches("input.ln, input.tg, input.pka, input.eod, input.wf, #s-from, #s-to, #e-text, #e-by, #tb-j-text, #tb-j-where, #tb-b-title, #tb-b-author, input.one, #tb-out-text, #pj-name, #pj-out, #pj-by, #pq-text, input.pp")){ renderHeld=true; return; }
+  const a=document.activeElement; if(a&&a.matches&&a.matches("input.ln, input.tg, input.pka, input.eod, input.wf, #s-from, #s-to, #e-text, #e-by, #e-rd, #e-rt, #tb-j-text, #tb-j-where, #tb-b-title, #tb-b-author, input.one, #tb-out-text, #pj-name, #pj-out, #pj-by, #pq-text, input.pp")){ renderHeld=true; return; }
   if(logPractice() && !syncing) setTimeout(()=>sync("log"),0);
   const n=now(); closeStaleSession(n); const day = withBookings(withTraining(todayCard || templateDay(n) || { week:null, events:[], info:[] }, ymd(n)), ymd(n));   // R5: a session booked today is a row at once
   document.getElementById("h-date").textContent = n.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});
@@ -232,8 +233,8 @@ function renderNow(){
   const row=(it,m)=>`<li class="item${it.done?" done":""}${pending(it)?" pending":""}${imp(it)===3?" imp":""}">
       <button class="box" aria-label="Mark done" data-id="${esc(it.id)}"><svg viewBox="0 0 12 12" fill="none" stroke-width="2"><path d="M2 6.5l2.5 2.5L10 3.5"/></svg></button>
       <button class="txt" data-edit="${esc(it.id)}" aria-label="Edit">${esc(it.text.replace(/\s*\(\d+\s*m\)/i,""))}<small>${it.created===today?"today":new Date(it.created).toLocaleDateString("en-GB",{day:"numeric",month:"short"})}${it.prep&&!it.done?` · for ${esc(it.prep.title)}`:""}${projTag(it)}</small></button>
-      <span class="min">${byOf(it)&&!it.done?`<span class="rep by${byOf(it)<today?" late":urgent(it)?" soon":""}">${byOf(it)<today?"was due":"by"} ${esc(evLabel({date:byOf(it)}))}</span> `:""}${it.repeat?`<span class="rep">${esc(repeatLabel(it))}${it.due&&it.due>ymd(now())?` · ${esc(evLabel({date:it.due}))}`:""}</span> `:it.due&&it.due>ymd(now())?`<span class="rep">from ${esc(evLabel({date:it.due}))}</span> `:""}${m} m</span></li>${it.repeat&&it.due&&!it.done&&daysSince(it.due)>=Math.max(7,2*it.repeat)?`<li class="edit rc"><span>Not done for ${daysSince(it.due)<14?daysSince(it.due)+" days":Math.round(daysSince(it.due)/7)+" weeks"}. Still worth it?</span>
-      <span class="acts">${[["keep","Keep"],["less","Less often"],["drop","Drop"]].map(([v,l])=>`<button class="pick" data-rc="${esc(it.id)}" data-v="${v}">${l}</button>`).join("")}</span></li>`:""}${suggest(it)}${projSuggest(it)}${filedUndo(it)}${editing===it.id&&editWhere==="list"?editFormHTML(it):""}`;
+      <span class="min">${remindTag(it)}${byOf(it)&&!it.done?`<span class="rep by${byOf(it)<today?" late":urgent(it)?" soon":""}">${byOf(it)<today?"was due":"by"} ${esc(evLabel({date:byOf(it)}))}</span> `:""}${it.repeat?`<span class="rep">${esc(repeatLabel(it))}${it.due&&it.due>ymd(now())?` · ${esc(evLabel({date:it.due}))}`:""}</span> `:it.due&&it.due>ymd(now())?`<span class="rep">from ${esc(evLabel({date:it.due}))}</span> `:""}${m} m</span></li>${it.repeat&&it.due&&!it.done&&daysSince(it.due)>=Math.max(7,2*it.repeat)?`<li class="edit rc"><span>Not done for ${daysSince(it.due)<14?daysSince(it.due)+" days":Math.round(daysSince(it.due)/7)+" weeks"}. Still worth it?</span>
+      <span class="acts">${[["keep","Keep"],["less","Less often"],["drop","Drop"]].map(([v,l])=>`<button class="pick" data-rc="${esc(it.id)}" data-v="${v}">${l}</button>`).join("")}</span></li>`:""}${remindOffer(it)}${suggest(it)}${projSuggest(it)}${filedUndo(it)}${editing===it.id&&editWhere==="list"?editFormHTML(it):""}`;
   BLOCKS.forEach(b=>{
     const open=items.filter(i=>i.block===b&&isDue(i)).sort(byImportance);
     const doneToday=items.filter(i=>i.block===b&&i.done&&!i.dropped&&(i.done.slice(0,10)===today));
@@ -275,7 +276,7 @@ function renderNow(){
   document.getElementById("a-count").textContent=`${items.filter(i=>i.block==="app"&&!i.done).length} open`;
 
   renderBeach(n);
-  renderEvents(); renderFocus(); renderComingUp(); renderYday(n); renderThisWeek(n); renderAhead(n); renderPlanWeek(n); renderSweep(n); renderNotes(); syncCap();
+  renderEvents(); renderReminders(n); renderFocus(); renderComingUp(); renderYday(n); renderThisWeek(n); renderAhead(n); renderPlanWeek(n); renderSweep(n); renderNotes(); syncCap();
   renderDays(n); renderTb(n); renderWrite(n);
   renderWeek(); renderThemeWeek(); renderGroups(); renderPeople(n); renderUnrec(day, n);
   renderPacking();
@@ -388,7 +389,7 @@ function timeline(tl, day, date, nowMin){
       tl.appendChild(li); return; }
     if(win){
       const li=document.createElement("li"); li.className="gap win"; li.style.setProperty("--c",`var(--${win.theme==="fremtid"?"fremtid":"praktisk"})`);
-      li.innerHTML=`<span class="t">${esc(e.start)}<br>${esc(e.end)}</span><span class="bar"></span><div class="body split"><div><div class="name">Good window: ${esc(THEMES[win.theme].name)}</div><div class="meta">free at home · ${win.n} thing${win.n===1?"":"s"}, about ${win.used} min, if you have the energy</div></div><button class="pick" type="button" data-sstart="${esc(win.theme)}">Start</button></div>`;
+      li.innerHTML=`<span class="t">${esc(e.start)}<br>${esc(e.end)}</span><span class="bar"></span><div class="body split"><div><div class="name">Good window: ${esc(THEMES[win.theme].name)}</div><div class="meta">${win.why?`before its date: ${esc(win.why.text.replace(/\s*\(\d+\s*m\)/i,"").slice(0,60))}`:`free at home · ${win.n} thing${win.n===1?"":"s"}, about ${win.used} min, if you have the energy`}</div></div><button class="pick" type="button" data-sstart="${esc(win.theme)}">Start</button></div>`;
       tl.appendChild(li); return; }
     if(gap){   // free time at home with one quick to-do in it (26 Nov): a suggestion, never a block
       const it=items.find(i=>i.id===gap.id); if(!it) return; const li=document.createElement("li");

@@ -33,6 +33,14 @@ function behindTheme(n){   // the theme furthest behind its budget this week, or
   Object.entries(w).forEach(([t,v])=>{ if(!v.budget||v.hours>=v.budget) return; const r=v.hours/v.budget; if(!best||r<best.r) best={t,r}; });
   return best&&best.t;
 }
+// Since 18 Dec the to-do blocks have fixed days again (Praktisk Thursday, Hus Sunday, Fremtid Saturday) and no weekly budget.
+// Extra time is offered only for a to-do whose date comes before its block's next turn.
+function beforeBlock(i){ const by=byOf(i); if(!by||i.done||!isDue(i)||by>addDays(ymd(now()),URGENT_DAYS)) return false; const d=nextBlockDate(i.block); return !d || by<d; }
+function nextBlockDate(b){ const n=now(), t=ymd(n), cards=[todayCard,tomorrowCard].flatMap(c=>(c&&c.next)||[]).filter(x=>x.block===b&&x.end&&new Date(x.end)>n).map(x=>String(x.start).slice(0,10));
+  if(cards.length) return cards.sort()[0];
+  for(let k=0;k<15;k++){ const d=addDays(t,k); if(rulesFor(new Date(d+"T12:00")).some(r=>r.kind==="block"&&r.block===b&&(k||toMin(r.end)>n.getHours()*60+n.getMinutes()))) return d; } return null; }
+const pressing = t => items.filter(i=>THEMES[t].blocks.includes(i.block)&&beforeBlock(i)).sort(byImportance);
+const offered = () => Object.keys(THEMES).filter(t=>Object.keys(budgets()).length ? budgets()[t] : pressing(t).length);   // which themes may be offered extra time
 function themeItems(theme){ return items.filter(i=>THEMES[theme].blocks.includes(i.block)&&isDue(i)).sort(byImportance); }
 function closeStaleSession(n){
   const x=activeSession(); if(!x) return;
@@ -79,11 +87,11 @@ function renderThemes(n){
 }
 function windowRows(day, date, nowMin){
   // the planner's good windows (today.json `windows`), shown for the theme furthest behind while no session runs
-  const t=behindTheme(now()); if(!t||activeSession()||nowMin==null) return [];
+  const fixed=!Object.keys(budgets()).length, t=fixed?offered()[0]:behindTheme(now()); if(!t||activeSession()||nowMin==null) return [];
   return (day.windows||[]).filter(w=>HHMM.test(w.start||"")&&HHMM.test(w.end||"")&&toMin(w.end)-15>nowMin).map(w=>{
     const room=Math.max(0,toMin(w.end)-Math.max(toMin(w.start),nowMin)); let used=0; const list=[];
-    themeItems(t).forEach(i=>{ if(list.length<maxItems()&&used+itemMin(i)<=room){ used+=itemMin(i); list.push(i); } });
-    return { e:{ start:w.start, end:w.end, name:"Good window", kind:"window" }, win:{ theme:t, n:list.length, used } }; });
+    (fixed?pressing(t):themeItems(t)).forEach(i=>{ if(list.length<maxItems()&&used+itemMin(i)<=room){ used+=itemMin(i); list.push(i); } });
+    return { e:{ start:w.start, end:w.end, name:"Good window", kind:"window" }, win:{ theme:t, n:list.length, used, why:fixed&&list[0]?list[0]:null } }; });
 }
 // sessions.json syncs through HUB_FILES (03-sync.js) since 12 Dec.
 function renderThemeWeek(){

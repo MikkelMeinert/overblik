@@ -591,6 +591,24 @@ kbd { font: 500 11px/1 var(--font-mono); padding: 2px 5px; border: 1px solid var
 .pw-people summary { cursor: pointer; }
 .pw-people ul { list-style: none; padding: 0; margin: 6px 0 0; display: grid; gap: 4px; }
 .pw-people .mono { font-size: 11.5px; color: var(--fg-3); }
+/* reminders (18 Dec): the bell beside the kind, "Must be done" above everything on Today, its state on every row */
+.bell { font-size: 12.5px; font-weight: 500; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--fg-2); display: inline-flex; align-items: center; gap: 5px; background: none; }
+.bell[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--accent-fg); }
+.evform[hidden] { display: none; }
+.rems { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin: 0 0 12px; background: var(--surface); }
+.rems .rm-h { font-weight: 600; font-size: 13px; margin-bottom: 2px; }
+.rems .items { margin: 0; }
+.rems .rem .txt { font-weight: 500; }
+.rems .rem .txt small { display: block; font-weight: 400; }
+.rems .rem.ok .txt small { color: var(--fg-2); }
+.rems .rem.late .txt small, .rems .rem.wait .txt small, span.rep.rm.late, span.rep.rm.wait, .rm-l .wait { color: var(--warn); }
+.rems .rem.bad .txt small, span.rep.rm.bad, .rm-l .bad { color: var(--bad); }
+.rm-l { font-size: 12.5px; color: var(--fg-2); }
+.rm-l b { font-weight: 500; color: var(--fg); }
+.rems .items + .rm-l { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line); }
+span.rep.rm { white-space: nowrap; }
+.bell-i { vertical-align: -1px; margin-right: 2px; }
+.e-rm input[type="time"] { max-width: 7em; }
 </style>
 </head>
 <body>
@@ -621,7 +639,7 @@ kbd { font: 500 11px/1 var(--font-mono); padding: 2px 5px; border: 1px solid var
       <button class="btn" type="button" id="p-toggle">Turn on evening push</button>
       <span class="msg" id="p-msg"></span>
     </div>
-    <p>A push only when there is something to react to or a reminder: from about 18:17 when tomorrow has a decision, an out of office to set or something to pack, again later only if something new comes up, and on Sunday evening while Plan the week has steps left. Nothing on an evening with none of these. Per device; on the iPhone it works in the Home Screen app only.</p>
+    <p>A push only when there is something to react to or a reminder: in the evening for a reminder you have not ticked, from about 18:17 when tomorrow has a decision or an out of office to set, again later only if something new comes up, and on Sunday evening while Plan the week has steps left. Reminders also go off from your calendar (Info) at their own time. Nothing on an evening with none of these. Per device; on the iPhone it works in the Home Screen app only.</p>
     <p>The token stays in this browser only. Items are written to <span class="mono">inbox.json</span> in the data repo on every change; the planner reads that file each morning and evening. The week under Today comes from <span class="mono">template.json</span> in the same repo.</p>
   </section>
 
@@ -632,6 +650,7 @@ kbd { font: 500 11px/1 var(--font-mono); padding: 2px 5px; border: 1px solid var
     </form>
     <div class="chips" role="group" aria-label="Kind">
       <button class="kind" type="button" id="cap-kind" data-k="note" aria-expanded="false" aria-controls="cap-menu"><span id="cap-kind-l">Note</span><span class="hint">change</span></button>
+      <button class="bell" type="button" id="cap-bell" aria-pressed="false"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M8 2a4 4 0 0 0-4 4v3l-1.2 2.2h10.4L12 9V6a4 4 0 0 0-4-4zM6.5 13.2a1.6 1.6 0 0 0 3 0"/></svg>Remind me</button>
       <span class="menu" id="cap-menu" hidden>
         <span class="hint">To-do</span>
         <button class="chip praktisk" type="button" data-block="praktisk" aria-pressed="false">Praktisk</button>
@@ -649,6 +668,10 @@ kbd { font: 500 11px/1 var(--font-mono); padding: 2px 5px; border: 1px solid var
       <label>From <input id="ev-start" type="time" step="300" aria-label="From"></label>
       <label>To <input id="ev-end" type="time" step="300" aria-label="To"></label>
       <select id="ev-cal" aria-label="Calendar" hidden><option>Transport</option><option>Hjem</option><option>S&amp;M</option><option value="OOO">Work: out of office</option></select>
+    </div>
+    <div class="evform" id="rm-form" hidden>
+      <label>Day <input id="rm-date" type="date" aria-label="Remind me on"></label>
+      <label>Time <input id="rm-time" type="time" step="300" aria-label="Remind me at"></label>
     </div>
     <div class="evrow"><span id="ev-prev"></span></div>
     <div class="prepbar" id="prep-bar" hidden></div>
@@ -681,6 +704,7 @@ kbd { font: 500 11px/1 var(--font-mono); padding: 2px 5px; border: 1px solid var
   <div class="page" data-page="today">
   <section class="sec" aria-label="Today">
     <div class="head"><h2>Today</h2><span class="count mono" id="t-sum"></span></div>
+    <div class="rems" id="t-rem" hidden></div>
     <div class="yday" id="t-yday" hidden></div>
     <div class="off" id="t-off" hidden></div>
     <div class="themes" id="t-themes"></div>
@@ -903,9 +927,10 @@ function isoWeekKey(d){ const x=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d
 function isoWeek(d){ const x=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())); const n=x.getUTCDay()||7; x.setUTCDate(x.getUTCDate()+4-n); const y=new Date(Date.UTC(x.getUTCFullYear(),0,1)); return Math.ceil(((x-y)/864e5+1)/7); }
 function rulesFor(date){ // template rules that apply on this date: weekday matches, and the A/B week if the rule names one
   if(!template) return [];
-  const d=DAY[date.getDay()], wk=weekLetter(date);
-  return template.events.filter(r => r.days.includes(d) && (!r.weeks || r.weeks===wk));
+  const d=DAY[date.getDay()], wk=weekLetter(date), on=ymd(date);
+  return template.events.filter(r => r.days.includes(d) && (!r.weeks || r.weeks===wk) && ruleOn(r,on));
 }
+const ruleOn = (r, date) => (!r.from || r.from<=date) && (!r.until || date<=r.until);   // a rule may start and end on a date (18 Dec)
 function templateDay(date){
   if(!template) return null;
   const ev=rulesFor(date).map(r=>{ const e={start:r.start,end:r.end,name:r.name,kind:r.kind||"quiet",source:r.source||""}; if(r.block) e.block=r.block; return e; });
@@ -1279,14 +1304,14 @@ function evMissing(v){
   if(v.date<ymd(now())) return ["date","That day has passed"];
   return null;
 }
-// The calendar writer runs at :32 from 06 to 16 and at :02 and :32 from 17 to 23 (cron-job.org); the work-calendar task at 04:31
+// The calendar writer runs at :02 and :32 from 06 to 23 (cron-job.org); the work-calendar task at 04:31
 // and 16:31. An item counts as sent until the run after it was saved has had a few minutes.
 function nextRun(fromIso, slots){   // the first run after fromIso, plus a few minutes for the run itself
   const t=new Date(fromIso), d=new Date(t); d.setSeconds(0,0); d.setMinutes(d.getMinutes()+1);
   for(let k=0;k<2*24*60;k++){ if(slots(d.getHours(),d.getMinutes())) return new Date(d.getTime()+3*60000); d.setMinutes(d.getMinutes()+1); }
   return new Date(t.getTime()+60*60000);
 }
-const writerAt = iso => nextRun(iso, (h,m)=>(h>=6&&h<=16&&m===32)||(h>=17&&h<=23&&(m===2||m===32)));
+const writerAt = iso => nextRun(iso, (h,m)=>h>=6&&h<=23&&(m===2||m===32));
 const workTaskAt = iso => nextRun(iso, (h,m)=>(h===4||h===16)&&m===31);
 const justSent = (x, at) => !x.cancelled && now() < new Date(Math.min(at(x.created||x.updated).getTime(), new Date(x.created||x.updated).getTime()+5*60000));
 const prepBy = date => { const d=addDays(date,-1); return d<ymd(now())?ymd(now()):d; };
@@ -1300,6 +1325,7 @@ function renderEvents(){
     else if(miss){ prev.textContent=miss[1]; prev.classList.add("miss"); }
     else prev.textContent=`${evLabel(v)} · ${v.start} to ${v.end} · ${v.title}`;
   } else prev.textContent="";
+  renderBell();   // 18 Dec: the reminder's day and time, and what will happen
   const bar=document.getElementById("prep-bar");
   if(prepFor && now()>new Date(prepFor.until)) prepFor=null;
   if(stepFor && now()>new Date(stepFor.until)) stepFor=null;   // R7: + Step on a project
@@ -1362,7 +1388,7 @@ function honestLine(){
   // and the agenda blocks of the template week times the items a block holds
   const todo=items.filter(i=>BLOCKS.includes(i.block)), open=todo.filter(isDue), week=ymd(new Date(now().getTime()-7*864e5));
   const inN=todo.filter(i=>(i.created||"")>week).length, doneN=todo.filter(i=>i.done&&i.done.slice(0,10)>week&&!i.dropped&&!i.merged).length;
-  const blocks=((template&&template.events)||[]).filter(r=>r.kind==="block"&&BLOCKS.includes(r.block)).reduce((a,r)=>a+r.days.length*(r.weeks?0.5:1),0);
+  const blocks=((template&&template.events)||[]).filter(r=>r.kind==="block"&&BLOCKS.includes(r.block)&&ruleOn(r,ymd(now()))).reduce((a,r)=>a+r.days.length*(r.weeks?0.5:1),0);
   const per=maxItems()===Infinity?null:Math.round(blocks*maxItems()), h=open.reduce((a,i)=>a+itemMin(i),0)/60;
   if(!open.length&&!inN) return "";
   return `${open.length} open, about ${h<1?Math.round(h*60)+" min":h.toFixed(h<10?1:0)+" h"} · last 7 days ${inN} in, ${doneN} done`+(per?` · the blocks clear about ${per} a week`:"");
@@ -1402,6 +1428,14 @@ function behindTheme(n){   // the theme furthest behind its budget this week, or
   Object.entries(w).forEach(([t,v])=>{ if(!v.budget||v.hours>=v.budget) return; const r=v.hours/v.budget; if(!best||r<best.r) best={t,r}; });
   return best&&best.t;
 }
+// Since 18 Dec the to-do blocks have fixed days again (Praktisk Thursday, Hus Sunday, Fremtid Saturday) and no weekly budget.
+// Extra time is offered only for a to-do whose date comes before its block's next turn.
+function beforeBlock(i){ const by=byOf(i); if(!by||i.done||!isDue(i)||by>addDays(ymd(now()),URGENT_DAYS)) return false; const d=nextBlockDate(i.block); return !d || by<d; }
+function nextBlockDate(b){ const n=now(), t=ymd(n), cards=[todayCard,tomorrowCard].flatMap(c=>(c&&c.next)||[]).filter(x=>x.block===b&&x.end&&new Date(x.end)>n).map(x=>String(x.start).slice(0,10));
+  if(cards.length) return cards.sort()[0];
+  for(let k=0;k<15;k++){ const d=addDays(t,k); if(rulesFor(new Date(d+"T12:00")).some(r=>r.kind==="block"&&r.block===b&&(k||toMin(r.end)>n.getHours()*60+n.getMinutes()))) return d; } return null; }
+const pressing = t => items.filter(i=>THEMES[t].blocks.includes(i.block)&&beforeBlock(i)).sort(byImportance);
+const offered = () => Object.keys(THEMES).filter(t=>Object.keys(budgets()).length ? budgets()[t] : pressing(t).length);   // which themes may be offered extra time
 function themeItems(theme){ return items.filter(i=>THEMES[theme].blocks.includes(i.block)&&isDue(i)).sort(byImportance); }
 function closeStaleSession(n){
   const x=activeSession(); if(!x) return;
@@ -1448,11 +1482,11 @@ function renderThemes(n){
 }
 function windowRows(day, date, nowMin){
   // the planner's good windows (today.json `windows`), shown for the theme furthest behind while no session runs
-  const t=behindTheme(now()); if(!t||activeSession()||nowMin==null) return [];
+  const fixed=!Object.keys(budgets()).length, t=fixed?offered()[0]:behindTheme(now()); if(!t||activeSession()||nowMin==null) return [];
   return (day.windows||[]).filter(w=>HHMM.test(w.start||"")&&HHMM.test(w.end||"")&&toMin(w.end)-15>nowMin).map(w=>{
     const room=Math.max(0,toMin(w.end)-Math.max(toMin(w.start),nowMin)); let used=0; const list=[];
-    themeItems(t).forEach(i=>{ if(list.length<maxItems()&&used+itemMin(i)<=room){ used+=itemMin(i); list.push(i); } });
-    return { e:{ start:w.start, end:w.end, name:"Good window", kind:"window" }, win:{ theme:t, n:list.length, used } }; });
+    (fixed?pressing(t):themeItems(t)).forEach(i=>{ if(list.length<maxItems()&&used+itemMin(i)<=room){ used+=itemMin(i); list.push(i); } });
+    return { e:{ start:w.start, end:w.end, name:"Good window", kind:"window" }, win:{ theme:t, n:list.length, used, why:fixed&&list[0]?list[0]:null } }; });
 }
 // sessions.json syncs through HUB_FILES (03-sync.js) since 12 Dec.
 function renderThemeWeek(){
@@ -1891,6 +1925,7 @@ async function loadCards(){
       training={ date, day:trainingDay(st, plan, date), off:offOn(st, date), prev:{ date:yd, day:trainingDay(st, plan, yd) } }; }catch(e){ /* no access or offline: keep what we had */ } })(),
     // beach.json: written by the cphbeach Action. Optional; the Beach card shows only when it exists and reads.
     (async()=>{ try{ const r=await ghGet("triage.json"); if(!r.missing){ triage=JSON.parse(r.text); ls.set("overblik.triage",triage); } }catch(e){} })(),
+    loadReminders(),   // 18 Dec: what the calendar really holds
     loadPeopleSeen(),   // R8: people_seen.json from the morning run
     (async()=>{ try{ const r=await ghGet("mentor.json"); mentorCard=r.missing?null:JSON.parse(r.text); ls.set("overblik.mentor",mentorCard); }catch(e){ /* offline or unreadable: keep the last card */ } })(),
     (async()=>{ try{ const r=await ghGet("beach.json"); beachCard = r.missing? null : JSON.parse(r.text); }catch(e){ beachCard=null; } })(),
@@ -2068,7 +2103,7 @@ function renderWeek(){
     +(base.length?`Average of ${base.length} week${base.length===1?"":"s"}. `:"No ordinary week yet, so no average. ")+"From the calendar; overlaps are not netted out. Written each Sunday evening"+(weeklyFrom.startsWith("shadow/")?" (shadow run)":"")+".";
 }
 let renderHeld=false;   // a note being typed is not wiped by a re-render; the render waits until he leaves the field
-document.addEventListener("focusout",ev=>{ if(ev.target.matches&&ev.target.matches("input.ln, input.tg, input.pka, input.eod, input.wf, #s-from, #s-to, #e-text, #e-by, #tb-j-text, #tb-j-where, #tb-b-title, #tb-b-author, input.one, #tb-out-text, input.pp")&&renderHeld){ renderHeld=false; setTimeout(render,0); } });
+document.addEventListener("focusout",ev=>{ if(ev.target.matches&&ev.target.matches("input.ln, input.tg, input.pka, input.eod, input.wf, #s-from, #s-to, #e-text, #e-by, #e-rd, #e-rt, #tb-j-text, #tb-j-where, #tb-b-title, #tb-b-author, input.one, #tb-out-text, input.pp")&&renderHeld){ renderHeld=false; setTimeout(render,0); } });
 function typing(){ const a=document.activeElement; return !!(a&&a.matches&&a.matches('input:not([type]), input[type="text"], input[type="search"], textarea')); }
 // The edit form of a to-do (words, block, repeat, weekday, project, done by). Since 13 Dec also under an item in an agenda
 // block on Today (his wish of 13 Dec: change a to-do where the day shows it): `editWhere` says which list holds the form,
@@ -2081,6 +2116,7 @@ function editFormHTML(it){
         return [["","No repeat"],["1","Every day"],["wd","Every workday"],["7","Every week"],["14","Every other week"],["30","Every month"]].map(([v,l])=>`<option value="${v}"${cur===v?" selected":""}>${l}</option>`).join(""); })()}</select>
       <select id="e-on" aria-label="On">${[["","any day"],["mon","Monday"],["tue","Tuesday"],["wed","Wednesday"],["thu","Thursday"],["fri","Friday"],["sat","weekend"],["sun","Sunday"]].map(([v,l])=>`<option value="${v}"${(it.on&&it.on.length===1?it.on[0]:"")===v?" selected":""}>${l}</option>`).join("")}</select>
       ${projSelect(it)}<label class="e-by">by <input id="e-by" type="date" value="${esc(it.by||((!it.noby&&(tri(it)||{}).deadline)||""))}" aria-label="Done by"></label>
+      <label class="e-by e-rm">remind <input id="e-rd" type="date" value="${esc((it.remind&&it.remind.date)||"")}" aria-label="Remind me on"><input id="e-rt" type="time" step="300" value="${esc((it.remind&&it.remind.time)||"")}" aria-label="Remind me at, empty for the usual time"></label>
       <span class="acts"><button class="pick" id="e-save">Save</button><button class="pick" id="e-cancel">Cancel</button></span></li>`;
 }
 function render(){
@@ -2092,7 +2128,7 @@ function render(){
 }
 document.addEventListener("focusout",()=>setTimeout(()=>{ if(!typing()) document.body.style.minHeight=""; },0));
 function renderNow(){
-  const a=document.activeElement; if(a&&a.matches&&a.matches("input.ln, input.tg, input.pka, input.eod, input.wf, #s-from, #s-to, #e-text, #e-by, #tb-j-text, #tb-j-where, #tb-b-title, #tb-b-author, input.one, #tb-out-text, #pj-name, #pj-out, #pj-by, #pq-text, input.pp")){ renderHeld=true; return; }
+  const a=document.activeElement; if(a&&a.matches&&a.matches("input.ln, input.tg, input.pka, input.eod, input.wf, #s-from, #s-to, #e-text, #e-by, #e-rd, #e-rt, #tb-j-text, #tb-j-where, #tb-b-title, #tb-b-author, input.one, #tb-out-text, #pj-name, #pj-out, #pj-by, #pq-text, input.pp")){ renderHeld=true; return; }
   if(logPractice() && !syncing) setTimeout(()=>sync("log"),0);
   const n=now(); closeStaleSession(n); const day = withBookings(withTraining(todayCard || templateDay(n) || { week:null, events:[], info:[] }, ymd(n)), ymd(n));   // R5: a session booked today is a row at once
   document.getElementById("h-date").textContent = n.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});
@@ -2140,8 +2176,8 @@ function renderNow(){
   const row=(it,m)=>`<li class="item${it.done?" done":""}${pending(it)?" pending":""}${imp(it)===3?" imp":""}">
       <button class="box" aria-label="Mark done" data-id="${esc(it.id)}"><svg viewBox="0 0 12 12" fill="none" stroke-width="2"><path d="M2 6.5l2.5 2.5L10 3.5"/></svg></button>
       <button class="txt" data-edit="${esc(it.id)}" aria-label="Edit">${esc(it.text.replace(/\s*\(\d+\s*m\)/i,""))}<small>${it.created===today?"today":new Date(it.created).toLocaleDateString("en-GB",{day:"numeric",month:"short"})}${it.prep&&!it.done?` · for ${esc(it.prep.title)}`:""}${projTag(it)}</small></button>
-      <span class="min">${byOf(it)&&!it.done?`<span class="rep by${byOf(it)<today?" late":urgent(it)?" soon":""}">${byOf(it)<today?"was due":"by"} ${esc(evLabel({date:byOf(it)}))}</span> `:""}${it.repeat?`<span class="rep">${esc(repeatLabel(it))}${it.due&&it.due>ymd(now())?` · ${esc(evLabel({date:it.due}))}`:""}</span> `:it.due&&it.due>ymd(now())?`<span class="rep">from ${esc(evLabel({date:it.due}))}</span> `:""}${m} m</span></li>${it.repeat&&it.due&&!it.done&&daysSince(it.due)>=Math.max(7,2*it.repeat)?`<li class="edit rc"><span>Not done for ${daysSince(it.due)<14?daysSince(it.due)+" days":Math.round(daysSince(it.due)/7)+" weeks"}. Still worth it?</span>
-      <span class="acts">${[["keep","Keep"],["less","Less often"],["drop","Drop"]].map(([v,l])=>`<button class="pick" data-rc="${esc(it.id)}" data-v="${v}">${l}</button>`).join("")}</span></li>`:""}${suggest(it)}${projSuggest(it)}${filedUndo(it)}${editing===it.id&&editWhere==="list"?editFormHTML(it):""}`;
+      <span class="min">${remindTag(it)}${byOf(it)&&!it.done?`<span class="rep by${byOf(it)<today?" late":urgent(it)?" soon":""}">${byOf(it)<today?"was due":"by"} ${esc(evLabel({date:byOf(it)}))}</span> `:""}${it.repeat?`<span class="rep">${esc(repeatLabel(it))}${it.due&&it.due>ymd(now())?` · ${esc(evLabel({date:it.due}))}`:""}</span> `:it.due&&it.due>ymd(now())?`<span class="rep">from ${esc(evLabel({date:it.due}))}</span> `:""}${m} m</span></li>${it.repeat&&it.due&&!it.done&&daysSince(it.due)>=Math.max(7,2*it.repeat)?`<li class="edit rc"><span>Not done for ${daysSince(it.due)<14?daysSince(it.due)+" days":Math.round(daysSince(it.due)/7)+" weeks"}. Still worth it?</span>
+      <span class="acts">${[["keep","Keep"],["less","Less often"],["drop","Drop"]].map(([v,l])=>`<button class="pick" data-rc="${esc(it.id)}" data-v="${v}">${l}</button>`).join("")}</span></li>`:""}${remindOffer(it)}${suggest(it)}${projSuggest(it)}${filedUndo(it)}${editing===it.id&&editWhere==="list"?editFormHTML(it):""}`;
   BLOCKS.forEach(b=>{
     const open=items.filter(i=>i.block===b&&isDue(i)).sort(byImportance);
     const doneToday=items.filter(i=>i.block===b&&i.done&&!i.dropped&&(i.done.slice(0,10)===today));
@@ -2183,7 +2219,7 @@ function renderNow(){
   document.getElementById("a-count").textContent=`${items.filter(i=>i.block==="app"&&!i.done).length} open`;
 
   renderBeach(n);
-  renderEvents(); renderFocus(); renderComingUp(); renderYday(n); renderThisWeek(n); renderAhead(n); renderPlanWeek(n); renderSweep(n); renderNotes(); syncCap();
+  renderEvents(); renderReminders(n); renderFocus(); renderComingUp(); renderYday(n); renderThisWeek(n); renderAhead(n); renderPlanWeek(n); renderSweep(n); renderNotes(); syncCap();
   renderDays(n); renderTb(n); renderWrite(n);
   renderWeek(); renderThemeWeek(); renderGroups(); renderPeople(n); renderUnrec(day, n);
   renderPacking();
@@ -2296,7 +2332,7 @@ function timeline(tl, day, date, nowMin){
       tl.appendChild(li); return; }
     if(win){
       const li=document.createElement("li"); li.className="gap win"; li.style.setProperty("--c",`var(--${win.theme==="fremtid"?"fremtid":"praktisk"})`);
-      li.innerHTML=`<span class="t">${esc(e.start)}<br>${esc(e.end)}</span><span class="bar"></span><div class="body split"><div><div class="name">Good window: ${esc(THEMES[win.theme].name)}</div><div class="meta">free at home · ${win.n} thing${win.n===1?"":"s"}, about ${win.used} min, if you have the energy</div></div><button class="pick" type="button" data-sstart="${esc(win.theme)}">Start</button></div>`;
+      li.innerHTML=`<span class="t">${esc(e.start)}<br>${esc(e.end)}</span><span class="bar"></span><div class="body split"><div><div class="name">Good window: ${esc(THEMES[win.theme].name)}</div><div class="meta">${win.why?`before its date: ${esc(win.why.text.replace(/\s*\(\d+\s*m\)/i,"").slice(0,60))}`:`free at home · ${win.n} thing${win.n===1?"":"s"}, about ${win.used} min, if you have the energy`}</div></div><button class="pick" type="button" data-sstart="${esc(win.theme)}">Start</button></div>`;
       tl.appendChild(li); return; }
     if(gap){   // free time at home with one quick to-do in it (26 Nov): a suggestion, never a block
       const it=items.find(i=>i.id===gap.id); if(!it) return; const li=document.createElement("li");
@@ -2539,7 +2575,7 @@ function renderAhead(n){
 // page the box with six chips took a quarter of the first screen.
 let capHold=0;
 function syncCap(){ const inp=document.getElementById("cap"), c=document.querySelector(".capture");
-  c.classList.toggle("active", document.activeElement===inp || !!inp.value.trim() || chipByHand || capMenu || block==="event" || !!prepFor || !!stepFor || Date.now()<capHold); }
+  c.classList.toggle("active", document.activeElement===inp || !!inp.value.trim() || chipByHand || capMenu || block==="event" || capBell || !!prepFor || !!stepFor || Date.now()<capHold); }
 document.getElementById("cap").addEventListener("focus",syncCap);
 document.getElementById("cap").addEventListener("blur",()=>setTimeout(syncCap,Math.max(350,capHold-Date.now()+50)));
 document.querySelector(".capture").addEventListener("pointerdown",ev=>{ if(ev.target.closest(".chips, .evform, .evrow")) capHold=Date.now()+1500; });
@@ -2552,7 +2588,7 @@ function countUse(kind, name){ const d=ymd(now()), u=usage.days[d]=usage.days[d]
   if(kind==="open") u.opens++; else if(kind==="push") u.push++; else if(kind==="page") u.pages[name]=(u.pages[name]||0)+1; else u.taps[name]=(u.taps[name]||0)+1;
   ls.set("overblik.usage",usage); }
 const TAPS=[["#t-yday [data-log], #t-yday [data-curead]","catchup"],["[data-log]","log"],["[data-why]","why"],["[data-mv], [data-mvto]","move"],["[data-mvdrop]","drop"],["[data-sstart]","session"],
-  ["[data-opt]","option"],["[data-acc], #acc-all","accept"],["[data-tri]","triage"],["[data-prep]","prep"],["#what-open","what"],["#off-skip","offskip"],["[data-tbgo]","tankebaenken"],
+  ["#cap-bell","bell"],["[data-rmset], [data-rmto]","remind"],["[data-opt]","option"],["[data-acc], #acc-all","accept"],["[data-tri]","triage"],["[data-prep]","prep"],["#what-open","what"],["#off-skip","offskip"],["[data-tbgo]","tankebaenken"],
   ["[data-id]","tick"],["[data-pack]","pack"],["[data-sweep]","sweep"],["[data-ooo]","ooo"],["[data-evcancel]","evcancel"],["[data-tbtoapp]","toapp"],["#tb-r-log","reading"],
   ["[data-whyday]","notes"],["[data-book]","book"],["[data-unbook]","unbook"],["[data-pw], [data-pwno], [data-pwopen]","planweek"],["[data-pkdaily]","packdaily"],["[data-edit]","edit"],["[data-early]","early"],[".capture .chip","chip"],["#cap-kind","kind"],["[data-note]","note"],["[data-unfile]","unfile"],["#tabs [data-tab]",null]];
 document.addEventListener("click",ev=>{ for(const [sel,name] of TAPS){ if(ev.target.closest(sel)){ if(name) countUse("tap",name); return; } } },true);
@@ -3217,7 +3253,7 @@ function freeParts(date, w){   // a window less what is booked in it, parts of B
   return parts.filter(([a,z])=>z-a>=BOOK_MIN_LEN);
 }
 function bookHTML(date, w){
-  const th=Object.keys(THEMES).filter(t=>budgets()[t]); if(!th.length) return "";
+  const th=offered(); if(!th.length) return "";
   return freeParts(date, w).map(([a,z])=>th.map(t=>{ const e=Math.min(z, a+BOOK_MIN[t]);
     return `<button class="pick bk" type="button" data-book="${esc(`${date}|${t}|${hhmm(a)}|${hhmm(e)}`)}">Book ${THEMES[t].name} ${hhmm(a)}</button>`; }).join("")).join("");
 }
@@ -3936,6 +3972,106 @@ HUB_FILES.people = { path:"people.json", field:"items", store:"overblik.people",
   shape:(items,ts)=>({ version:1, updated:ts, items }), message:()=>"overblik: people" };
 async function loadPeopleSeen(){ try{ const r=await ghGet("people_seen.json"); peopleSeen=r.missing?null:JSON.parse(r.text); ls.set("overblik.peopleSeen",peopleSeen); }catch(e){ /* offline: keep the last copy */ } }
 // =====================================================================
+// Reminders (18 Dec 2026; his words: "if I log something I really need to do, it needs to be something I can trust to show
+// up AND push a reminder to me", only for what is important). The bell is a flag on a to-do, never a kind of its own:
+//   item.remind = { date, time, at }     time null: the day's `remind_at` in week_ahead.json (17:00, or after sport)
+// Two systems act on it. The calendar writer makes an event in Info with an alert, so the phone itself goes off; unticked, it
+// comes back the next day. The planner's evening runs push what is still open ten minutes after its time.
+// reminders.json, written by the calendar writer alone, says what is really in the calendar; only that makes a reminder
+// read "Set" here. An event he captures can carry the bell too (`alert`): the alert is at its start.
+// =====================================================================
+let remindCard = ls.get("overblik.reminders", null);
+const REMIND_AT = "17:00", REMIND_MORNING = "07:30", REMIND_EVENING = "19:00";
+async function loadReminders(){ try{ const r=await ghGet("reminders.json"); remindCard=r.missing?null:JSON.parse(r.text); ls.set("overblik.reminders",remindCard); }catch(e){ /* offline: keep the last */ } }
+const remindDefault = date => { const d=((aheadCard&&aheadCard.days)||[]).find(x=>x.date===date); return d&&HHMM.test(d.remind_at||"") ? d.remind_at : REMIND_AT; };
+const hasRemind = i => !!(i.remind && i.remind.date) && !i.done;
+// What the calendar holds for this to-do: null until the writer has confirmed exactly this setting
+function remindReal(i){ const c=remindCard&&remindCard.items&&remindCard.items[i.id]; return c&&c.for&&c.for.at===i.remind.at ? c : null; }
+function remindWhen(i){ const c=remindReal(i); return c&&!c.gone ? { date:c.date, time:c.time } : { date:i.remind.date, time:i.remind.time||remindDefault(i.remind.date) }; }
+const remindLabel = w => `${w.date===ymd(now())?"today":w.date===addDays(ymd(now()),1)?"tomorrow":evLabel(w)} ${w.time}`;
+const isPast = w => new Date(`${w.date}T${w.time}:00`)<=now();
+function remindState(i){
+  const c=remindReal(i), w=remindWhen(i);
+  if(c&&c.gone) return { cls:"bad", text:"You removed it from the calendar: no alert. Set it again to get one" };
+  if(c) return isPast(w) ? { cls:"late", text:`Went off ${remindLabel(w)} · again tomorrow until you tick it` } : { cls:"ok", text:`Set · ${remindLabel(w)}` };
+  const by=writerAt(i.remind.at||i.updated);
+  if(now()<new Date(by.getTime()+15*60000)) return { cls:"wait", text:`${remindLabel(w)} · in your calendar by ${clock(by.toISOString())}` };
+  return { cls:"bad", text:`${remindLabel(w)} · NOT confirmed in your calendar${navigator.onLine&&!meta.dirty?"":", this device is not synced"}. Set an alarm yourself if it matters` };
+}
+function setRemind(it, date, time){ const ts=new Date().toISOString();
+  if(date){ it.remind={ date, time:time||null, at:ts }; delete it.noremind; } else { delete it.remind; it.noremind=true; }
+  it.updated=ts; meta.dirty=true; saveLocal(); }
+function remindFollow(it, ticked){   // a repeating to-do: its reminder goes to the next date with it, and back with an undo
+  if(ticked && it.remind){ it.prevRemind=it.remind; it.remind={ date:it.due, time:it.remind.time||null, at:new Date().toISOString() }; }
+  else if(!ticked && it.prevRemind){ it.remind={ ...it.prevRemind, at:new Date().toISOString() }; delete it.prevRemind; }
+}
+// ---- capture. The bell turns itself on for words that ask for it, and for something to do at a clock time on a day
+// ("Ring til farmor i morgen kl 19"); a tap on it overrules the guess either way until the box is emptied.
+let capBell=false, bellByHand=false, rmHand={};
+const ASKS = /^\s*!|!!|!\s*$|\b(remind me|reminder|don'?t forget|must not forget|alarm)\b|(^|[^a-zæøå])(husk|påmind|påmindelse|glem ikke|må ikke glemme)(?![a-zæøå])/i;
+const REL = /(^|[\s,])(?:i\s?overmorgen|day after tomorrow|i\s?morgen(?:\s+(?:tidlig|formiddag|eftermiddag|aften))?|tomorrow(?:\s+(?:morning|afternoon|evening|night))?|i\s?dag|i\s?aften|today|tonight|this evening)(?=$|[\s,.!])/i;
+const CLOCK = /(^|[\s,])(?:kl\.?\s*|klokken\s+|at\s+)(\d{1,2})(?:[:.](\d{2}))?(?=$|[\s,.!])|(^|[\s,])(\d{1,2}):(\d{2})(?=$|[\s,.!])/i;
+const WEIGHS = /(^|[^a-zæøå])(important|urgent|asap|vigtigt?|haster)(?![a-zæøå])/i;   // counts only on something to do: a thought may call things important too
+const asksRemind = t => ASKS.test(t.replace(/[’]/g,"'")) || (WEIGHS.test(t) && capWords(t).length<=WEAK_MAX && hasAction(t.replace(WEIGHS," ").replace(/^[\s:,.-]+/,"")));
+function oneTime(text){   // a verb first, a day and one clock time, not a span: something to do then, not a place to be
+  const p=parseEvent(text); return !!(p && p.dated && VERBS.has(firstWord(text)) && !/\d\s*(?:-|–|til|to)\s*(?:kl\.?\s*)?\d/i.test(text)); }
+const bellGuess = t => !looksLikeApp(t) && (asksRemind(t) || oneTime(t));
+function rmParts(){   // the day and time the words give; a field he changed keeps his value
+  const text=document.getElementById("cap").value, t=text.toLowerCase(), p=parseEventParts(text)||{}, rep=parseRepeat(text);
+  let time=p.start||null;
+  if(!time && /\b(morning|om morgenen|morgen tidlig|i morgen formiddag)\b/.test(t)) time=REMIND_MORNING;
+  if(!time && /\b(i\s?aften|aften|tonight|evening)\b/.test(t)) time=REMIND_EVENING;
+  let date=(p.dated||p.date?p.date:null) || (rep?firstOn(ymd(now()),rep.on):null) || parseBy(text, ymd(now())) || (prepFor?prepBy(prepFor.date):null);
+  if(rmHand.date) date=rmHand.date; if(rmHand.time!==undefined) time=rmHand.time||null;
+  if(!date || (date===ymd(now()) && !rmHand.date && !p.dated && isPast({ date, time:time||remindDefault(date) }))){ const d=ymd(now()); date=isPast({ date:d, time:time||remindDefault(d) })?addDays(d,1):d; }
+  return { date, time };
+}
+const bellWhen = () => { const v=rmParts(); return { date:v.date, time:v.time||remindDefault(v.date) }; };
+// "Move e bike tomorrow morning" would still say tomorrow when it goes off: the day and clock words live in the fields instead
+const rmText = text => { const s=text.replace(/^\s*!+\s*/,"").replace(/\s*!+\s*$/,"").replace(REL,"$1").replace(CLOCK,"$1").replace(/\s+/g," ").replace(/\s+([,.])/g,"$1").replace(/^[\s,.]+|[\s,]+$/g,""); return s||text.trim(); };
+function syncBell(text){   // called on each keystroke, after the kind was guessed
+  if(!text.trim()){ capBell=false; bellByHand=false; rmHand={}; return; }
+  if(!bellByHand){ capBell=bellGuess(text); if(capBell && !chipByHand && !BLOCKS.includes(block)) block=todoBlock(text); }
+}
+const todoBlock = t => { const b=guessBlock(t); return BLOCKS.includes(b)?b:"praktisk"; };
+function renderBell(){
+  const b=document.getElementById("cap-bell"), f=document.getElementById("rm-form"), prev=document.getElementById("ev-prev"); if(!b) return;
+  b.setAttribute("aria-pressed",String(capBell)); const on=capBell && BLOCKS.includes(block); f.hidden=!on;
+  if(capBell && block==="event" && !prev.classList.contains("miss") && document.getElementById("cap").value.trim()) prev.textContent+=" · alert at the start";
+  if(!on) return; const v=rmParts(), w=bellWhen(), past=isPast(w), next=writerAt(now().toISOString());
+  const de=document.getElementById("rm-date"), te=document.getElementById("rm-time"); if(document.activeElement!==de) de.value=w.date; if(document.activeElement!==te) te.value=w.time;
+  const soon=!past && new Date(`${w.date}T${w.time}:00`)<next;
+  prev.classList.toggle("miss", past||soon);
+  prev.textContent = past ? "That time has passed" : soon ? `Too soon: the calendar takes it at ${clock(next.toISOString())}, so it goes off just after that`
+    : `Alert ${remindLabel(w)}${!v.time&&w.time!==REMIND_AT?" (after sport)":""}, then daily until you tick it`;
+}
+document.getElementById("cap-bell").addEventListener("click",()=>{ bellByHand=true; capBell=!capBell; const inp=document.getElementById("cap");
+  if(capBell && block!=="event" && !BLOCKS.includes(block)){ chipByHand=true; showBlock(todoBlock(inp.value)); } else { renderEvents(); syncCap(); }
+  inp.focus(); });
+["date","time"].forEach(k=>document.getElementById("rm-"+k).addEventListener("input",e=>{ rmHand[k]=e.target.value; renderEvents(); }));
+// ---- on Today, above everything: what must be done today or is overdue, then the next ones in a line
+function renderReminders(n){
+  const el=document.getElementById("t-rem"); if(!el) return; const today=ymd(n);
+  const all=items.filter(hasRemind).map(i=>({ i, w:remindWhen(i), s:remindState(i) })).sort((x,y)=>(x.w.date+x.w.time).localeCompare(y.w.date+y.w.time));
+  const must=all.filter(x=>x.i.remind.date<=today||x.s.cls==="bad"), later=all.filter(x=>!must.includes(x));
+  el.hidden=!all.length; if(!all.length){ el.innerHTML=""; return; }
+  el.innerHTML=(must.length?`<div class="rm-h">Must be done</div><ul class="items">${must.map(({i,s})=>`<li class="item rem ${s.cls}"><button class="box" aria-label="Mark done" data-id="${esc(i.id)}"><svg viewBox="0 0 12 12" fill="none" stroke-width="2"><path d="M2 6.5l2.5 2.5L10 3.5"/></svg></button><button class="txt" data-edit="${esc(i.id)}" data-where="rem" aria-label="Edit">${esc(i.text.replace(/\s*\(\d+\s*m\)/i,""))}<small>${esc(s.text)}</small></button><button class="pick" type="button" data-rmto="${esc(i.id)}">Tomorrow</button></li>${editing===i.id&&editWhere==="rem"?editFormHTML(i):""}`).join("")}</ul>`:"")
+    + (later.length?`<div class="rm-l"><b>Later</b> ${later.slice(0,3).map(({i,w,s})=>`<span class="${s.cls}">${esc(i.text.replace(/\s*\(\d+\s*m\)/i,"").slice(0,48))}, ${esc(remindLabel(w))}${s.cls==="ok"?"":" (not set yet)"}</span>`).join(" · ")}${later.length>3?` · ${later.length-3} more`:""}</div>`:"");
+}
+const remindTag = i => { if(!hasRemind(i)) return ""; const s=remindState(i); return `<span class="rep rm ${s.cls}" title="${esc(s.text)}">${BELL}${esc(remindLabel(remindWhen(i)))}</span> `; };
+const BELL = '<svg class="bell-i" viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M8 2a4 4 0 0 0-4 4v3l-1.2 2.2h10.4L12 9V6a4 4 0 0 0-4-4zM6.5 13.2a1.6 1.6 0 0 0 3 0"/></svg>';
+// A to-do with a date and no bell is offered one, in one tap
+function remindOffer(it){
+  if(it.done||it.remind||it.noremind||it.repeat||!BLOCKS.includes(it.block)||!urgent(it)) return "";
+  const t=ymd(now()), d=byOf(it)<t?(isPast({date:t,time:remindDefault(t)})?addDays(t,1):t):byOf(it), w={ date:d, time:remindDefault(d) }; if(isPast(w)) w.date=addDays(d,1), w.time=remindDefault(w.date);
+  return `<li class="edit tri"><span>${byOf(it)<t?"Past its date":"Has a date"}, no reminder</span><span class="acts"><button class="pick" type="button" data-rmset="${esc(it.id)}" data-v="${w.date}">Remind me ${esc(remindLabel(w))}</button><button class="pick" type="button" data-rmset="${esc(it.id)}" data-v="">No</button></span></li>`;
+}
+document.querySelector(".wrap").addEventListener("click",ev=>{
+  const b=ev.target.closest("button[data-rmset],button[data-rmto]"); if(!b) return; const it=items.find(i=>i.id===(b.dataset.rmset||b.dataset.rmto)); if(!it) return;
+  if(b.dataset.rmto) setRemind(it, addDays(ymd(now()),1), it.remind&&it.remind.time); else setRemind(it, b.dataset.v, null);
+  render(); sync("remind");
+});
+// =====================================================================
 // 5. Interactions
 // =====================================================================
 // Capture that sorts itself: the block is guessed while he types, from the words of what he filed before (his own items,
@@ -3992,9 +4128,11 @@ document.querySelector(".wrap").addEventListener("click",e=>{
     const r=rv==="wd"?1:(+rv||null), on=rv==="wd"?WORKDAYS:((r===7||r===14)&&ov?[ov]:null), same=(x,y)=>JSON.stringify(x||null)===JSON.stringify(y||null);
     const pjEl=document.getElementById("e-project"), pv=pjEl?pjEl.value:((it&&it.project)||""), pjWas=(it&&it.project)||"";   // R7
     const bv=(document.getElementById("e-by")||{}).value||"", byWas=it?(it.by||((!it.noby&&(tri(it)||{}).deadline)||"")):"";
+    const rd=(document.getElementById("e-rd")||{}).value||"", rt=(document.getElementById("e-rt")||{}).value||"", rWas=it&&it.remind?it.remind.date+"|"+(it.remind.time||""):"|", rNow=rd?rd+"|"+rt:"|";   // 18 Dec
     editing=null;
-    if(it && text && (text!==it.text || b!==it.block || r!==(it.repeat||null) || !same(on,it.on) || bv!==byWas || pv!==pjWas)){
+    if(it && text && (rNow!==rWas || text!==it.text || b!==it.block || r!==(it.repeat||null) || !same(on,it.on) || bv!==byWas || pv!==pjWas)){
       it.text=text; it.block=b; if(b==="note"){ delete it.repeat; delete it.due; delete it.on; delete it.by; }
+      if(rNow!==rWas) setRemind(it, b==="note"||b==="app"?"":rd, rt); else if(it.remind && !BLOCKS.includes(b)) setRemind(it,"");
       if(pv!==pjWas){ if(pv){ it.project=pv; delete it.noproject; } else { delete it.project; it.noproject=true; } }
       if(bv!==byWas){ if(bv){ it.by=bv; delete it.noby; } else { delete it.by; it.noby=true; } }
       if(r!==(it.repeat||null) || !same(on,it.on)){ if(r){ it.repeat=r; if(on) it.on=on; else delete it.on; it.due=firstOn(it.due&&it.due>ymd(now())?it.due:ymd(now()),on); delete it.norepeat; } else { delete it.repeat; delete it.due; delete it.on; it.norepeat=true; } }
@@ -4005,9 +4143,9 @@ document.querySelector(".wrap").addEventListener("click",e=>{
 const showBlock = b => { block=b; document.querySelectorAll(".capture .chip").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.block===b))); renderCapKind(); renderEvents(); syncCap(); };
 document.getElementById("cap").addEventListener("input",e=>{   // R2: to-do, event, app idea or note; an emptied box starts over
   if(!e.target.value.trim() && chipByHand && !convertFrom) chipByHand=false;
-  if(!chipByHand) showBlock(capGuess(e.target.value)); renderEvents(); });
+  if(!chipByHand) block=capGuess(e.target.value); syncBell(e.target.value); showBlock(block); });
 Object.entries(EV_FIELDS).forEach(([k,id])=>document.getElementById(id).addEventListener("input",e=>{ evHand[k]=e.target.value||""; renderEvents(); }));
-const capDone = () => { const inp=document.getElementById("cap"); inp.value=""; evHand={}; document.getElementById("ev-cal").value="Transport"; chipByHand=false; capMenu=false; showBlock(capGuess("")); render(); inp.focus(); };
+const capDone = () => { const inp=document.getElementById("cap"); inp.value=""; evHand={}; syncBell(""); document.getElementById("ev-cal").value="Transport"; chipByHand=false; capMenu=false; showBlock(capGuess("")); render(); inp.focus(); };
 document.querySelector(".wrap").addEventListener("click",ev=>{   // + Prep: what he adds next is a to-do for that event, due the day before
   if(ev.target.closest("#prep-done")){ prepFor=null; renderEvents(); return; }
   const b=ev.target.closest("button[data-prep]"); if(!b) return; const e=events.items.find(x=>x.id===b.dataset.prep); if(!e) return;
@@ -4025,14 +4163,15 @@ document.getElementById("cap-kind").addEventListener("click",()=>{ capMenu=!capM
 document.addEventListener("click",e=>{ if(capMenu && !e.target.closest(".capture")){ capMenu=false; renderCapKind(); syncCap(); } });
 document.getElementById("cap-form").addEventListener("submit",e=>{
   e.preventDefault(); const inp=document.getElementById("cap"); const text=inp.value.trim(); if(!text) return;
-  const ts=new Date().toISOString();
+  const ts=new Date().toISOString(), bell=capBell&&BLOCKS.includes(block)?rmParts():null;
+  if(bell && isPast({ date:bell.date, time:bell.time||remindDefault(bell.date) })){ renderEvents(); document.getElementById("rm-time").focus(); return; }   // said in amber; the text stays
   if(block==="event"){
     const v=evParts(), miss=evMissing(v);
     if(miss){ renderEvents(); const f=EV_FIELDS[miss[0]]; if(f) document.getElementById(f).focus(); return; }   // the line says what is missing; the text stays
     const cal=document.getElementById("ev-cal");
     if(cal.value==="OOO"){ ooo.items.push({ id:uid(), date:v.date, start:v.start, end:v.end, why:v.title||null, created:ts, updated:ts }); ooo.dirty=true; ls.set("overblik.ooo",ooo);
       capDone(); sync("ooo"); return; }
-    events.items.push({ id:uid(), title:v.title, calendar:cal.value, date:v.date, start:v.start, end:v.end, created:ts, updated:ts }); events.dirty=true; ls.set("overblik.events",events); finishConvert();
+    events.items.push({ id:uid(), title:v.title, calendar:cal.value, date:v.date, start:v.start, end:v.end, ...(capBell?{ alert:true }:{}), created:ts, updated:ts }); events.dirty=true; ls.set("overblik.events",events); finishConvert();
     capDone(); sync("event"); return;
   }
   if(block==="idea"){ tbAddIdea(text, "Captured in Overblik"); inp.value=""; chipByHand=false; capMenu=false; showBlock(capGuess("")); render(); inp.focus(); tbSync(); return; }
@@ -4042,19 +4181,19 @@ document.getElementById("cap-form").addEventListener("submit",e=>{
   const every=parseRepeat(text), pf=prepFor&&BLOCKS.includes(block)&&now()<=new Date(prepFor.until)?prepFor:null;
   const sf=stepFor&&BLOCKS.includes(block)&&now()<=new Date(stepFor.until)&&projById(stepFor.id)?stepFor:null;   // R7: + Step
   const by=BLOCKS.includes(block)&&!every?(parseBy(text, ymd(now()))||(pf?prepBy(pf.date):null)):null;
-  items.push({ id:uid(), text, block, created:ymd(now()), updated:ts, done:null, ...(by?{by}:{}), ...(pf?{ prep:{ id:pf.id, title:pf.title, date:pf.date } }:{}), ...(sf?{ project:sf.id }:{}), ...(every?{ repeat:every.repeat, ...(every.on?{on:every.on}:{}), due:firstOn(ymd(now()),every.on) }:{}) }); meta.dirty=true; saveLocal(); inp.value=""; render();
+  items.push({ id:uid(), text:bell?rmText(text):text, ...(bell?{ remind:{ date:bell.date, time:bell.time, at:ts } }:{}), block, created:ymd(now()), updated:ts, done:null, ...(by?{by}:{}), ...(pf?{ prep:{ id:pf.id, title:pf.title, date:pf.date } }:{}), ...(sf?{ project:sf.id }:{}), ...(every?{ repeat:every.repeat, ...(every.on?{on:every.on}:{}), due:firstOn(ymd(now()),every.on) }:{}) }); meta.dirty=true; saveLocal(); inp.value=""; render();
   if(pf) prepFor.until=new Date(now().getTime()+10*60000).toISOString();
   if(sf) stepFor.until=new Date(now().getTime()+10*60000).toISOString();
-  chipByHand=false; capMenu=false; showBlock(capGuess("")); inp.focus();
-  sync("add");
+  chipByHand=false; capMenu=false; syncBell(""); showBlock(capGuess("")); inp.focus();
+  sync(bell?"reminder":"add");
 });
 document.querySelector(".wrap").addEventListener("click",e=>{
   const btn=e.target.closest("button[data-id]"); if(!btn) return;
   const it=items.find(i=>i.id===btn.dataset.id); if(!it) return;
   const ts=new Date().toISOString(), today=ymd(now());
   if(it.repeat && !it.done){
-    if(it.last && it.last.slice(0,10)===today && it.prevDue!==undefined){ it.due=it.prevDue; it.last=it.prevLast||null; it.count=Math.max(0,(it.count||1)-1); delete it.prevDue; delete it.prevLast; }
-    else { it.prevDue=it.due||today; it.prevLast=it.last||null; it.last=ts; it.count=(it.count||0)+1; it.due=nextDue(today,it.repeat,it.on); }
+    if(it.last && it.last.slice(0,10)===today && it.prevDue!==undefined){ it.due=it.prevDue; it.last=it.prevLast||null; it.count=Math.max(0,(it.count||1)-1); delete it.prevDue; delete it.prevLast; remindFollow(it,false); }
+    else { it.prevDue=it.due||today; it.prevLast=it.last||null; it.last=ts; it.count=(it.count||0)+1; it.due=nextDue(today,it.repeat,it.on); remindFollow(it,true); }
   } else it.done = it.done ? null : ts;
   it.updated=ts; meta.dirty=true; saveLocal();
   sessionTick(it, !!it.done || (it.repeat && it.last && it.last.slice(0,10)===today));   // a running session time-stamps the tick (5 Dec)

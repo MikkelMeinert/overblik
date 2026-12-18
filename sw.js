@@ -1,7 +1,7 @@
 // Overblik service worker: opens the app offline, and shows the evening push.
 // Bump CACHE on every deploy (SHARED-RULES): the new name makes the browser fetch the shell again and drop the old copy.
 // It caches only the shell from this origin. Calls to api.github.com are never cached here; the app keeps its own copy.
-const CACHE = "overblik-v42";
+const CACHE = "overblik-v43";
 const NAV = "overblik-nav", NAV_KEY = "./__nav";   // the page a push asks for (8 Dec); kept apart from the shell cache
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-180.png", "icon-512.png"];
 
@@ -25,13 +25,14 @@ self.addEventListener("fetch", e => {
   }).catch(() => caches.match(req, { ignoreSearch: true }).then(hit => hit || caches.match("index.html"))));
 });
 
-// Payload from planner/action.py: { title, body, url, date }. One notification per evening: a later one replaces it.
+// Payload from planner/action.py: { title, body, url, date, tag? }. One notification per evening: a later one replaces it.
 self.addEventListener("push", e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (err) { d = { body: e.data ? e.data.text() : "" }; }
   e.waitUntil(self.registration.showNotification(d.title || "Overblik", {
     body: d.body || "Tomorrow is planned. Open Overblik.",
-    tag: "overblik-evening", renotify: true, icon: "icon-180.png", data: { url: d.url || "./" },
+    tag: d.tag || "overblik-evening",   // a reminder has its own tag (18 Dec), so the evening push never replaces it
+    renotify: true, icon: "icon-180.png", data: { url: d.url || "./" },
   }));
 });
 
