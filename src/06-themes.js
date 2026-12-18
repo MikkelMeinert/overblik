@@ -130,7 +130,7 @@ function logHTML(date, e){
   const r=((logBook.days[date]||{})[logKey(e)])||{}, k=esc(date+"/"+logKey(e));
   if(e.kind==="block" && BLOCKS.includes(e.block)){
     const list=agendaItems(e,date), done=list.filter(i=>doneOn(i,date)).length;
-    const rows=list.map(it=>`<li class="item${doneOn(it,date)?" done":""}"><button class="box" aria-label="Mark done" data-id="${esc(it.id)}"><svg viewBox="0 0 12 12" fill="none" stroke-width="2"><path d="M2 6.5l2.5 2.5L10 3.5"/></svg></button><button class="txt" data-edit="${esc(it.id)}" data-where="day" aria-label="Edit">${esc(it.text.replace(/\s*\(\d+\s*m\)/i,""))}</button><span class="min">${itemMin(it)} m</span></li>${editing===it.id&&editWhere==="day"?editFormHTML(it):""}`).join("");   // 13 Dec: the text opens the edit form here, the box marks it done
+    const rows=list.map(it=>`<li class="item${doneOn(it,date)?" done":""}"><button class="box" aria-label="Mark done" data-id="${esc(it.id)}"><svg viewBox="0 0 12 12" fill="none" stroke-width="2"><path d="M2 6.5l2.5 2.5L10 3.5"/></svg></button><button class="txt" data-edit="${esc(it.id)}" data-where="day" aria-label="Edit">${esc(it.text.replace(/\s*\(\d+\s*m\)/i,""))}</button><span class="min">${itemMin(it)} m</span></li>${editing===it.id&&editWhere==="day"?editFormHTML(it):""}${it.auto&&!doneOn(it,date)?grInline(it):""}`).join("");   // 13 Dec: the text opens the edit form here, the box marks it done
     return `<ul class="items">${rows}</ul><div class="lg"><span class="st">${list.length?`${done} of ${list.length} done; the rest moves on`:"nothing planned"}</span>`
       + `<button type="button" data-log="${k}" data-st="skipped" aria-pressed="${r.status==="skipped"}" style="--c:var(--bad)">Skipped</button>${whyHTML(r,k)}</div>`;
   }

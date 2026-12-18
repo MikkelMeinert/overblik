@@ -67,6 +67,7 @@
         <button class="chip idea" type="button" data-block="idea" aria-pressed="false">Idea</button>
         <button class="chip app" type="button" data-block="app" aria-pressed="false">App idea</button>
         <button class="chip event" type="button" data-block="event" aria-pressed="false">Event</button>
+        <button class="chip grocery" type="button" data-block="grocery" aria-pressed="false">Groceries</button>
       </span>
     </div>
     <div class="evform" id="ev-form" hidden>
@@ -115,6 +116,7 @@
     <div class="off" id="t-off" hidden></div>
     <div class="themes" id="t-themes"></div>
     <ul class="tl" id="tl"></ul>
+    <div class="t-gro" id="t-gro" hidden></div>
     <div class="fyi" id="fyi"></div>
     <ul class="notes" id="t-notes"></ul>
     <div class="whyday" id="t-why"></div>
@@ -162,6 +164,11 @@
   <section class="sec" id="cu-sec" aria-label="Coming up" hidden>
     <div class="head"><h2>Coming up</h2><span class="count mono" id="cu-count"></span></div>
     <ul class="cu" id="cu"></ul>
+  </section>
+
+  <section class="sec backlog" id="gr-sec" aria-label="Groceries" hidden>
+    <div class="head"><h2><button class="fold" type="button" id="gr-toggle" aria-expanded="true" aria-controls="gr">Groceries</button></h2><span class="count mono" id="gr-count"></span></div>
+    <div id="gr"></div>
   </section>
 
   <section class="sec" aria-label="Next up">

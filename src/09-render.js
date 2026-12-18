@@ -276,7 +276,7 @@ function renderNow(){
   document.getElementById("a-count").textContent=`${items.filter(i=>i.block==="app"&&!i.done).length} open`;
 
   renderBeach(n);
-  renderEvents(); renderReminders(n); renderFocus(); renderComingUp(); renderYday(n); renderThisWeek(n); renderAhead(n); renderPlanWeek(n); renderSweep(n); renderNotes(); syncCap();
+  renderEvents(); renderReminders(n); renderGroceries(n); renderFocus(); renderComingUp(); renderYday(n); renderThisWeek(n); renderAhead(n); renderPlanWeek(n); renderSweep(n); renderNotes(); syncCap();
   renderDays(n); renderTb(n); renderWrite(n);
   renderWeek(); renderThemeWeek(); renderGroups(); renderPeople(n); renderUnrec(day, n);
   renderPacking();

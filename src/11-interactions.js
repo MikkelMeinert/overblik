@@ -102,6 +102,7 @@ document.getElementById("cap-form").addEventListener("submit",e=>{
     capDone(); sync("event"); return;
   }
   if(block==="idea"){ tbAddIdea(text, "Captured in Overblik"); inp.value=""; chipByHand=false; capMenu=false; showBlock(capGuess("")); render(); inp.focus(); tbSync(); return; }
+  if(block==="grocery"){ grAdd(text); inp.value=""; chipByHand=false; capMenu=false; showBlock(capGuess("")); render(); inp.focus(); sync("groceries"); return; }
   if(block==="note"){   // R2: kept as it was typed; Claude's triage or a tap in Notes may file it later
     items.push({ id:uid(), text, block:"note", created:ymd(now()), updated:ts, done:null }); meta.dirty=true; saveLocal(); inp.value="";
     chipByHand=false; capMenu=false; showBlock(capGuess("")); render(); inp.focus(); sync("note"); return; }

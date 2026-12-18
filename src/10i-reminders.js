@@ -42,7 +42,7 @@ const WEIGHS = /(^|[^a-zæøå])(important|urgent|asap|vigtigt?|haster)(?![a-zæ
 const asksRemind = t => ASKS.test(t.replace(/[’]/g,"'")) || (WEIGHS.test(t) && capWords(t).length<=WEAK_MAX && hasAction(t.replace(WEIGHS," ").replace(/^[\s:,.-]+/,"")));
 function oneTime(text){   // a verb first, a day and one clock time, not a span: something to do then, not a place to be
   const p=parseEvent(text); return !!(p && p.dated && VERBS.has(firstWord(text)) && !/\d\s*(?:-|–|til|to)\s*(?:kl\.?\s*)?\d/i.test(text)); }
-const bellGuess = t => !looksLikeApp(t) && (asksRemind(t) || oneTime(t));
+const bellGuess = t => !looksLikeApp(t) && !(looksLikeGrocery(t) && !asksRemind(t)) && (asksRemind(t) || oneTime(t));
 function rmParts(){   // the day and time the words give; a field he changed keeps his value
   const text=document.getElementById("cap").value, t=text.toLowerCase(), p=parseEventParts(text)||{}, rep=parseRepeat(text);
   let time=p.start||null;
@@ -89,7 +89,7 @@ const remindTag = i => { if(!hasRemind(i)) return ""; const s=remindState(i); re
 const BELL = '<svg class="bell-i" viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M8 2a4 4 0 0 0-4 4v3l-1.2 2.2h10.4L12 9V6a4 4 0 0 0-4-4zM6.5 13.2a1.6 1.6 0 0 0 3 0"/></svg>';
 // A to-do with a date and no bell is offered one, in one tap
 function remindOffer(it){
-  if(it.done||it.remind||it.noremind||it.repeat||!BLOCKS.includes(it.block)||!urgent(it)) return "";
+  if(it.done||it.auto||it.remind||it.noremind||it.repeat||!BLOCKS.includes(it.block)||!urgent(it)) return "";
   const t=ymd(now()), d=byOf(it)<t?(isPast({date:t,time:remindDefault(t)})?addDays(t,1):t):byOf(it), w={ date:d, time:remindDefault(d) }; if(isPast(w)) w.date=addDays(d,1), w.time=remindDefault(w.date);
   return `<li class="edit tri"><span>${byOf(it)<t?"Past its date":"Has a date"}, no reminder</span><span class="acts"><button class="pick" type="button" data-rmset="${esc(it.id)}" data-v="${w.date}">Remind me ${esc(remindLabel(w))}</button><button class="pick" type="button" data-rmset="${esc(it.id)}" data-v="">No</button></span></li>`;
 }

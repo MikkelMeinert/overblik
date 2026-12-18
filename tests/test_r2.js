@@ -70,7 +70,7 @@ const ITEMS = [   // his past filing, made up: the words his to-dos open with an
   await check('the guess: an action is a to-do, a thought a note, a day and a time an event, app feedback an app idea', async () => {
     await page.focus('#cap'); assert.strictEqual(await label(), 'Note', 'the empty box starts on Note');
     await type('Odd light in the stairwell this morning'); assert.strictEqual(await label(), 'Note');
-    await type('Køb pærer'); assert.strictEqual(await label(), 'To-do · Praktisk', 'a verb first');
+    await type('Køb skruer'); assert.strictEqual(await label(), 'To-do · Praktisk', 'a verb first');
     await type('Få lavet en nøgle mere'); assert.strictEqual(await label(), 'To-do · Praktisk', 'a two-letter verb counts');
     await type('Put up the shelf in the hall'); assert.strictEqual(await label(), 'To-do · Hus', 'English, and a seed word decides the block');
     await type('Skattekortet inden fredag'); assert.match(await label(), /^To-do/, 'a deadline');
@@ -84,7 +84,7 @@ const ITEMS = [   // his past filing, made up: the words his to-dos open with an
   await check('the choices sit behind the label; a pick wins until the item is saved', async () => {
     await type('Odd light in the stairwell'); assert.ok(!(await page.isVisible('#cap-menu')));
     await page.click('#cap-kind'); assert.ok(await page.isVisible('#cap-menu'));
-    assert.deepStrictEqual(await page.$$eval('#cap-menu .chip', els => els.map(e => e.textContent)), ['Praktisk', 'Hus', 'Fremtid', 'Note', 'Idea', 'App idea', 'Event']);
+    assert.deepStrictEqual(await page.$$eval('#cap-menu .chip', els => els.map(e => e.textContent)), ['Praktisk', 'Hus', 'Fremtid', 'Note', 'Idea', 'App idea', 'Event', 'Groceries']);
     await page.click('.capture .chip.hus'); assert.strictEqual(await label(), 'To-do · Hus'); assert.ok(!(await page.isVisible('#cap-menu')));
     await page.type('#cap', ' again'); assert.strictEqual(await label(), 'To-do · Hus', 'typing does not undo his pick');
     await page.fill('#cap', '');

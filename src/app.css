@@ -593,3 +593,15 @@ kbd { font: 500 11px/1 var(--font-mono); padding: 2px 5px; border: 1px solid var
 span.rep.rm { white-space: nowrap; }
 .bell-i { vertical-align: -1px; margin-right: 2px; }
 .e-rm input[type="time"] { max-width: 7em; }
+/* groceries and food prep (18 Dec) */
+.chip.grocery, .kind[data-k="grocery"] { --c: var(--hus); }
+#gr .gr-c { font-size: 12px; font-weight: 600; color: var(--fg-2); margin: 12px 0 0; }
+#gr .items .txt, .gr-in .items .txt { text-align: left; }
+.gr-x, .gr-s .link, .gr-rr .link, .t-gro .link { font: inherit; font-size: 12px; background: none; border: 0; color: var(--fg-2); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; padding: 4px 0; }
+.t-gro .link, .gr-rr > .link { font-size: 14px; color: var(--fg); }
+.t-gro { margin: 8px 0; } .t-gro[hidden] { display: none; }
+.gr-n { margin-top: 14px; font-size: 13.5px; } .gr-n select { font: inherit; font-size: 16px; max-width: 100%; margin-top: 4px; }
+.gr-f { margin-top: 12px; } .gr-f .fold { font: inherit; font-size: 13.5px; font-weight: 500; }
+.gr-s { list-style: none; margin: 4px 0; padding: 0; } .gr-s li { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.gr-r { font-size: 13.5px; } .gr-r ul, .gr-r ol { margin: 6px 0; padding-left: 20px; } .gr-r li { margin: 3px 0; list-style: inherit; } .gr-r .meta { color: var(--fg-2); }
+li.edit.gr-in { display: block; } 

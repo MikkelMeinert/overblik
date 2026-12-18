@@ -152,7 +152,7 @@ async function sync(reason){
     try{ await readArchive(); }catch(e){ console.warn(e); }
     await syncFile(HUB_FILES.inbox, reason);   // the inbox first: if it cannot be read or written, the sync failed
     try{ await archiveOld(); }catch(e){ console.warn(e); }   // an archive that could not be written leaves the inbox as it was
-    for(const k of ["choices","accepts","ooo","events","packing","packTicks","targets","log","sessions","weekPlan","projects","people"]){
+    for(const k of ["choices","accepts","ooo","events","packing","packTicks","targets","log","sessions","weekPlan","projects","people","groceries"]){
       try{ await syncFile(HUB_FILES[k]); }catch(e){ console.warn(e); }   // a change that could not be written stays queued; the inbox sync still counts
     }
     try{ await syncUsage(); }catch(e){ console.warn(e); }
@@ -163,6 +163,9 @@ async function sync(reason){
     logTraining(); if(logBook.dirty){ try{ await syncFile(HUB_FILES.log); }catch(e){ console.warn(e); } }
     if(fileFromTriage()){ try{ await syncFile(HUB_FILES.inbox, "filed"); }catch(e){ console.warn(e); } }   // R2: notes Claude filed, after the inbox merge
 
+    const wk=fillWeek(now());   // 18 Dec: this week's groceries and their to-dos, once, after both files were read
+    if(wk.list){ try{ await syncFile(HUB_FILES.groceries); }catch(e){ console.warn(e); } }
+    if(wk.todo){ try{ await syncFile(HUB_FILES.inbox, "groceries"); }catch(e){ console.warn(e); } }
     setStatus("synced "+clock(meta.lastSync),"ok");
   }catch(e){
     meta.dirty=true; saveLocal();

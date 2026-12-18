@@ -156,7 +156,7 @@ function countUse(kind, name){ const d=ymd(now()), u=usage.days[d]=usage.days[d]
   if(kind==="open") u.opens++; else if(kind==="push") u.push++; else if(kind==="page") u.pages[name]=(u.pages[name]||0)+1; else u.taps[name]=(u.taps[name]||0)+1;
   ls.set("overblik.usage",usage); }
 const TAPS=[["#t-yday [data-log], #t-yday [data-curead]","catchup"],["[data-log]","log"],["[data-why]","why"],["[data-mv], [data-mvto]","move"],["[data-mvdrop]","drop"],["[data-sstart]","session"],
-  ["#cap-bell","bell"],["[data-rmset], [data-rmto]","remind"],["[data-opt]","option"],["[data-acc], #acc-all","accept"],["[data-tri]","triage"],["[data-prep]","prep"],["#what-open","what"],["#off-skip","offskip"],["[data-tbgo]","tankebaenken"],
+  ["#cap-bell","bell"],["[data-gr], [data-grrm], #gr-go, [data-grfold], #gr-toggle, [data-grrec]","groceries"],["[data-rmset], [data-rmto]","remind"],["[data-opt]","option"],["[data-acc], #acc-all","accept"],["[data-tri]","triage"],["[data-prep]","prep"],["#what-open","what"],["#off-skip","offskip"],["[data-tbgo]","tankebaenken"],
   ["[data-id]","tick"],["[data-pack]","pack"],["[data-sweep]","sweep"],["[data-ooo]","ooo"],["[data-evcancel]","evcancel"],["[data-tbtoapp]","toapp"],["#tb-r-log","reading"],
   ["[data-whyday]","notes"],["[data-book]","book"],["[data-unbook]","unbook"],["[data-pw], [data-pwno], [data-pwopen]","planweek"],["[data-pkdaily]","packdaily"],["[data-edit]","edit"],["[data-early]","early"],[".capture .chip","chip"],["#cap-kind","kind"],["[data-note]","note"],["[data-unfile]","unfile"],["#tabs [data-tab]",null]];
 document.addEventListener("click",ev=>{ for(const [sel,name] of TAPS){ if(ev.target.closest(sel)){ if(name) countUse("tap",name); return; } } },true);

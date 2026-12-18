@@ -59,11 +59,12 @@ function capGuess(text, except){
   const t=String(text||"").trim();
   if(!t) return prepFor||stepFor ? "praktisk" : (NOTE_DEFAULT ? "note" : "praktisk");
   const ev=parseEvent(t); if(ev&&ev.dated) return "event";   // a day and a time first, as before R2
+  if(!prepFor && !stepFor && looksLikeGrocery(t)) return "grocery";   // 18 Dec
   if(looksLikeApp(t)) return "app";
   if(prepFor || stepFor || hasAction(t, except) || !NOTE_DEFAULT) return guessBlock(t);
   return "note";
 }
-const KIND_LABEL = { praktisk:"To-do · Praktisk", hus:"To-do · Hus", fremtid:"To-do · Fremtid", note:"Note", idea:"Idea", app:"App idea", event:"Event" };
+const KIND_LABEL = { praktisk:"To-do · Praktisk", hus:"To-do · Hus", fremtid:"To-do · Fremtid", note:"Note", idea:"Idea", app:"App idea", event:"Event", grocery:"Groceries" };
 let capMenu=false;
 function renderCapKind(){
   const l=document.getElementById("cap-kind"); if(!l) return;

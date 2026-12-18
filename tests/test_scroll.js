@@ -70,9 +70,9 @@ const CFG = { owner: 'someone', repo: 'overblik-data', branch: 'main', token: 'g
     assert.strictEqual(await page.evaluate(() => document.body.style.minHeight), '');
   });
   await check('a capture still redraws the lists while the box keeps focus (the freeze of 26 Nov)', async () => {
-    await page.evaluate(() => window.scrollTo(0, 0)); await page.click('#cap'); await page.fill('#cap', 'køb pærer'); await page.press('#cap', 'Enter');
+    await page.evaluate(() => window.scrollTo(0, 0)); await page.click('#cap'); await page.fill('#cap', 'køb skruer'); await page.press('#cap', 'Enter');
     await page.waitForTimeout(300);
-    assert.ok((await page.textContent('#groups') + await page.textContent('#backlog')).includes('køb pærer'));
+    assert.ok((await page.textContent('#groups') + await page.textContent('#backlog')).includes('køb skruer'));
     assert.strictEqual(await page.evaluate(() => document.activeElement.id), 'cap');
   });
   await check('without a text field in focus a redraw lets the page shrink as before', async () => {
