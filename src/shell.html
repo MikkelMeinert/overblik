@@ -38,6 +38,7 @@
     <div class="row">
       <button class="btn primary" type="button" id="s-save">Save and sync</button>
       <button class="btn" type="button" id="s-close">Close</button>
+      <button class="btn" type="button" id="view-t"></button>
       <span class="msg" id="s-msg"></span>
     </div>
     <h2>Evening push</h2>
@@ -74,6 +75,7 @@
       <label>Day <input id="ev-date" type="date" aria-label="Day"></label>
       <label>From <input id="ev-start" type="time" step="300" aria-label="From"></label>
       <label>To <input id="ev-end" type="time" step="300" aria-label="To"></label>
+      <label>Last day <input id="ev-until" type="date" aria-label="Last day, for something over several days"></label>
       <select id="ev-cal" aria-label="Calendar" hidden><option>Transport</option><option>Hjem</option><option>S&amp;M</option><option value="OOO">Work: out of office</option></select>
     </div>
     <div class="evform" id="rm-form" hidden>
@@ -85,6 +87,7 @@
     <ul id="ev-list" aria-label="Just sent to the calendar"></ul>
   </section>
 
+  <div class="cap-said" id="cap-said" aria-live="polite" hidden></div>
   <nav class="tabs" id="tabs" aria-label="Pages">
     <button type="button" data-tab="today">Today</button>
     <button type="button" data-tab="tomorrow">Tomorrow<span class="badge" id="tab-tm-n"></span></button>
@@ -93,6 +96,8 @@
     <button type="button" data-tab="week">Week</button>
     <button type="button" data-tab="beach">Beach</button>
   </nav>
+
+  <div class="seg" id="seg" role="group" aria-label="Day" hidden><button type="button" data-seg="today">Today</button><button type="button" data-seg="tomorrow">Tomorrow</button></div>
 
   <div class="desk" id="desk" hidden>
     <div class="col" id="col-day" aria-label="Today and tomorrow"></div>
@@ -112,6 +117,7 @@
   <section class="sec" aria-label="Today">
     <div class="head"><h2>Today</h2><span class="count mono" id="t-sum"></span></div>
     <div class="rems" id="t-rem" hidden></div>
+    <div id="t-trip" hidden></div>
     <div class="yday" id="t-yday" hidden></div>
     <div class="off" id="t-off" hidden></div>
     <div class="themes" id="t-themes"></div>
@@ -124,6 +130,7 @@
     <div class="whatw" id="t-what"></div>
     <div class="pack" id="t-pack"></div>
     <div class="unrec" id="t-unrec" hidden></div>
+    <div class="cline" id="t-line" hidden></div>
     <div class="src" id="t-src"></div>
   </section>
 
@@ -156,7 +163,7 @@
   <div class="page" data-page="todos" hidden>
   <button type="button" class="td-q" id="td-q" aria-label="Search to-dos and everything you wrote"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="M11 11l3.5 3.5"/></svg>Search to-dos</button>
   <section class="sec" id="fc-sec" aria-label="Focus">
-    <div class="head"><h2>Focus</h2><span class="count mono" id="fc-count"></span></div>
+    <div class="head"><h2 class="fc-full">Focus</h2><h2 class="fc-calm"><button class="fold" type="button" id="fc-t" aria-expanded="false">Projects</button></h2><span class="count mono" id="fc-count"></span></div>
     <ul class="fc" id="fc"></ul>
     <div id="fc-more"></div>
     <div class="fc-foot" id="fc-foot"></div>
@@ -171,19 +178,21 @@
     <div id="gr"></div>
   </section>
 
-  <section class="sec" aria-label="Next up">
+  <section class="sec nu-sec" aria-label="Next up">
     <div class="head"><h2>Next up</h2><span class="count mono" id="i-count"></span></div>
     <div class="honest mono" id="i-honest"></div>
     <div class="themes" id="td-themes"></div>
     <div id="groups"></div>
   </section>
 
-  <section class="sec backlog" aria-label="Backlog">
+  <section class="sec backlog bl-sec" aria-label="Backlog">
     <div class="head"><h2><button class="fold" id="b-toggle" aria-expanded="false" aria-controls="backlog">Backlog</button></h2><span class="count mono" id="b-count"></span></div>
     <div id="backlog"></div>
   </section>
 
-  <section class="sec backlog" aria-label="App ideas">
+  <section class="sec" id="tp-sec" aria-label="Packing lists"><div class="head"><h2>Packing lists</h2></div><div id="tp"></div></section>
+
+  <section class="sec backlog ai-sec" aria-label="App ideas">
     <div class="head"><h2><button class="fold" id="a-toggle" aria-expanded="false" aria-controls="apps">App ideas</button></h2><span class="count mono" id="a-count"></span></div>
     <div id="apps" hidden></div>
   </section>
@@ -205,6 +214,7 @@
     </div>
   </section>
 
+  <section class="sec" id="tq-sec" aria-label="To-dos by block"><div id="tq"></div></section>
   </div>
 
   <div class="page" data-page="tb" hidden>
@@ -221,6 +231,7 @@
   </section>
   <section class="sec" id="tb-sec" aria-label="Tankebænken">
     <div class="head"><h2>Tankebænken</h2><span class="count mono" id="tb-count"></span></div>
+    <div class="mentor" id="tb-mtop" hidden></div>
     <div class="chips tb-tabs" role="group" aria-label="Tankebænken">
       <button class="chip" type="button" data-tb="journal" aria-pressed="true">Write</button>
       <button class="chip" type="button" data-tb="read" aria-pressed="false">Read</button>
@@ -281,6 +292,10 @@
     <ul class="wa" id="wa"></ul>
     <div class="src" id="wa-src"></div>
   </section>
+  <section class="sec" id="hb-sec" aria-label="Habits" hidden>
+    <div class="head"><h2>Habits</h2><span class="count mono">4 weeks</span></div>
+    <div id="hb"></div>
+  </section>
   <section class="sec" id="wk-sec" aria-label="Last weeks">
     <div class="head"><h2>Last weeks</h2><span class="count mono" id="wk-count"></span></div>
     <div id="wk-th"></div>
@@ -289,6 +304,7 @@
     <details class="built" id="wk-areas"><summary>By area</summary><div id="wk"></div></details>
     <div class="src" id="wk-src"></div>
   </section>
+  <button type="button" class="link" id="more-t">More charts and people</button>
   <section class="sec" id="pp-sec" aria-label="People">
     <div class="head"><h2>People</h2><span class="count mono" id="pp-count"></span></div>
     <details class="pp-fold" id="pp-det"><summary id="pp-sum"></summary><div id="pp"></div></details>

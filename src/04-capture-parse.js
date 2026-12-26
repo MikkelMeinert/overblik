@@ -3,6 +3,21 @@ const DOW = { søndag:0, sunday:0, mandag:1, monday:1, tirsdag:2, tuesday:2, ons
 const MON = { jan:0, feb:1, mar:2, apr:3, maj:4, may:4, jun:5, jul:6, aug:7, sep:8, okt:9, oct:9, nov:10, dec:11 };
 function parseEvent(text, ref){ const p=parseEventParts(text, ref); return p&&p.start&&p.end&&p.date ? { ...p, title:p.title||"Event" } : null; }
 const MONRE="(?:jan(?:uar|uary)?|feb(?:ruar|ruary)?|mar(?:ts|ch)?|apr(?:il)?|maj|may|jun(?:i|e)?|jul(?:i|y)?|aug(?:ust)?|sep(?:t|tember)?|okt(?:ober)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)(?![a-zæøå])";   // a month, not julefrokost
+// Several days (26 Dec): "skovtur 3-9 maj", "fra 28. december til 2. januar", "3/5 til 9/5". Returns the parts with `until`, the last day; an all-day event from date to until.
+function parseSpan(text, ref){
+  const D="(\\d{1,2})", Y="(?:\\s+(\\d{4}))?", TO="\\s*(?:-|til|to|until)\\s*(?:den\\s+|d\\.\\s*)?", PRE="\\s(?:fra\\s+|from\\s+)?(?:den\\s+|d\\.\\s*)?", END="(?=[\\s,.;!?])";
+  const t=" "+String(text||"").replace(/[–—]/g,"-")+" ", mon=s=>MON[String(s).toLowerCase().slice(0,3)];
+  let m, a;
+  if((m=t.match(new RegExp(`${PRE}${D}\\.?(?:\\s*(${MONRE})\\.?${Y})?${TO}${D}\\.?\\s*(${MONRE})\\.?${Y}${END}`,"i")))) a=[+m[1], m[2]?mon(m[2]):mon(m[5]), m[3], +m[4], mon(m[5]), m[6]];
+  else if((m=t.match(new RegExp(`${PRE}${D}/(\\d{1,2})(?:/(\\d{4}))?${TO}${D}/(\\d{1,2})(?:/(\\d{4}))?${END}`,"i")))) a=[+m[1], m[2]-1, m[3], +m[4], m[5]-1, m[6]];
+  else return null;
+  const [d1,m1,y1,d2,m2,y2]=a, make=(y,mo,d)=>{ const x=new Date(y,mo,d,12); return x.getMonth()===mo?x:null; };
+  let ye=y2?+y2:y1?+y1+(m2<m1?1:0):ref.getFullYear(), e=make(ye,m2,d2), s=make(y1?+y1:m1>m2?ye-1:ye,m1,d1); if(!e||!s) return null;
+  if(!y1&&!y2&&ymd(e)<ymd(ref)){ e=make(ye+1,m2,d2); s=make(s.getFullYear()+1,m1,d1); if(!e||!s) return null; }
+  if(ymd(e)<=ymd(s) || (e-s)/864e5>60) return null;
+  const title=t.replace(m[0]," ").replace(/\s+/g," ").trim().replace(/^[,.:;\-\s]+|[,.:;\-\s]+$/g,"").trim();
+  return { date:ymd(s), until:ymd(e), start:"00:00", end:"23:59", title:title?title[0].toUpperCase()+title.slice(1):"", dated:true };
+}
 function parseEventParts(text, ref){
   // Returns {date, start, end, title, dated} with any part it could not read left null, or null for empty text.
   // A time needs a word before it (kl, kl., klokken, fra, from, at) unless it is HH:MM or a range; one time alone lasts an
@@ -11,6 +26,7 @@ function parseEventParts(text, ref){
   // and a comma was not read): "klokken", a time followed by a comma or a full stop, "fra 13" alone, "den"/"d." before a
   // date, "i aften", a number before a month is never a time, and "på <Place>" goes to the end of the title.
   ref=ref||now(); if(!String(text||"").trim()) return null;
+  const span=parseSpan(text, ref); if(span) return span;
   let t=" "+String(text).replace(/[–—]/g,"-").replace(/[’]/g,"'")+" ";
   const take=re=>{ const m=t.match(re); if(m) t=t.replace(m[0]," "); return m; };
   const END=`(?![./]?\\s*${MONRE})(?=[\\s,;!?]|\\.(?:\\s))`, PRE="(?:kl\\.?\\s*|klokken\\s+)";
@@ -75,12 +91,14 @@ const evLabel = e => `${new Date(e.date+"T12:00").toLocaleDateString("en-GB",{we
 // said in amber and Add puts the cursor there. A sent event stays under the box only until the calendar writer has run
 // (or five minutes), so it does not linger: the To-dos page lists what is coming up, with its prep.
 let evHand = {}, prepFor = null;   // fields set by hand; the event to-dos are being added for {id,title,date,until}
-const EV_FIELDS = { date:"ev-date", start:"ev-start", end:"ev-end" };
+const EV_FIELDS = { date:"ev-date", start:"ev-start", end:"ev-end", until:"ev-until" };
 function evParts(){
   const text=document.getElementById("cap").value, p=parseEventParts(text)||{ date:null, start:null, end:null, title:"", dated:false };
-  const v={ date:p.date, start:p.start, end:p.end, title:p.title };
+  const v={ date:p.date, start:p.start, end:p.end, title:p.title, until:p.until||null };
   Object.keys(EV_FIELDS).forEach(k=>{ if(evHand[k]!==undefined) v[k]=evHand[k]||null; });
   if(v.start && !v.end && evHand.end===undefined){ const e=Math.min(toMin(v.start)+60,23*60+59); v.end=hhmm(e); }
+  if(v.until && v.date && v.until<=v.date) v.until=null;
+  if(v.until){ v.start="00:00"; v.end="23:59"; }   // several days: all day
   if(v.start && !v.date){ v.date=toMin(v.start)>now().getHours()*60+now().getMinutes()?ymd(now()):ymd(tomorrowOf(now())); }
   return v;
 }
@@ -92,17 +110,18 @@ function evMissing(v){
   if(v.date<ymd(now())) return ["date","That day has passed"];
   return null;
 }
-// The calendar writer runs at :02 and :32 from 06 to 23 (cron-job.org); the work-calendar task at 04:31
+// The calendar writer runs at :32 from 06 to 23 (cron-job.org; hourly since 26 Dec, an extra run at :02 does no harm); the work-calendar task at 04:31
 // and 16:31. An item counts as sent until the run after it was saved has had a few minutes.
 function nextRun(fromIso, slots){   // the first run after fromIso, plus a few minutes for the run itself
   const t=new Date(fromIso), d=new Date(t); d.setSeconds(0,0); d.setMinutes(d.getMinutes()+1);
   for(let k=0;k<2*24*60;k++){ if(slots(d.getHours(),d.getMinutes())) return new Date(d.getTime()+3*60000); d.setMinutes(d.getMinutes()+1); }
   return new Date(t.getTime()+60*60000);
 }
-const writerAt = iso => nextRun(iso, (h,m)=>h>=6&&h<=23&&(m===2||m===32));
+const writerAt = iso => nextRun(iso, (h,m)=>h>=6&&h<=23&&m===32);
 const workTaskAt = iso => nextRun(iso, (h,m)=>(h===4||h===16)&&m===31);
 const justSent = (x, at) => !x.cancelled && now() < new Date(Math.min(at(x.created||x.updated).getTime(), new Date(x.created||x.updated).getTime()+5*60000));
 const prepBy = date => { const d=addDays(date,-1); return d<ymd(now())?ymd(now()):d; };
+const evWhen = e => e.until ? `to ${evLabel({date:e.until})}, all day` : `${e.start} to ${e.end}`;
 function renderEvents(){
   const form=document.getElementById("ev-form"), sel=document.getElementById("ev-cal"), prev=document.getElementById("ev-prev"), text=document.getElementById("cap").value;
   const on=block==="event"; form.hidden=!on; sel.hidden=!on; prev.classList.remove("miss");
@@ -111,7 +130,7 @@ function renderEvents(){
     Object.entries(EV_FIELDS).forEach(([k,id])=>{ const el=document.getElementById(id); if(document.activeElement!==el) el.value=v[k]||""; el.classList.toggle("miss", !!miss&&miss[0]===k); });
     if(!text.trim()) prev.textContent="A day and a time, like “i morgen 10-21 forældre”";
     else if(miss){ prev.textContent=miss[1]; prev.classList.add("miss"); }
-    else prev.textContent=`${evLabel(v)} · ${v.start} to ${v.end} · ${v.title}`;
+    else prev.textContent=`${evLabel(v)} ${v.until?"":"· "}${evWhen(v)} · ${v.title}`;
   } else prev.textContent="";
   renderBell();   // 18 Dec: the reminder's day and time, and what will happen
   const bar=document.getElementById("prep-bar");
@@ -120,7 +139,7 @@ function renderEvents(){
   bar.hidden=!prepFor&&!stepFor;
   if(stepFor&&!prepFor) bar.innerHTML=`<span><b>Step for ${esc(stepFor.name)}</b>: what you add now is a to-do of this project</span><button type="button" id="step-done">Done</button>`;
   if(prepFor) bar.innerHTML=`<span><b>Prep for ${esc(prepFor.title)}</b> · ${esc(evLabel(prepFor))}: what you add now is due ${esc(evLabel({date:prepBy(prepFor.date)}))}</span><button type="button" id="prep-done">Done</button>`;
-  const sent=(events.items||[]).filter(e=>!e.theme&&justSent(e,writerAt)).map(e=>({ key:e.date+e.start, html:`<li><span>Sent: ${esc(evLabel(e))} ${esc(e.start)} to ${esc(e.end)} ${esc(e.title)} · ${esc(e.calendar)}, in your calendar by ${esc(clock(writerAt(e.created).toISOString()))}</span><span class="acts"><button type="button" class="link" data-prep="${esc(e.id)}">+ Prep</button><button type="button" class="link" data-evcancel="${esc(e.id)}">Cancel</button></span></li>` }))
+  const sent=(events.items||[]).filter(e=>!e.theme&&justSent(e,writerAt)).map(e=>({ key:e.date+e.start, html:`<li><span>Sent: ${esc(evLabel(e))} ${esc(evWhen(e))} ${esc(e.title)} · ${esc(e.calendar)}, in your calendar by ${esc(clock(writerAt(e.created).toISOString()))}</span><span class="acts"><button type="button" class="link" data-prep="${esc(e.id)}">+ Prep</button><button type="button" class="link" data-evcancel="${esc(e.id)}">Cancel</button></span></li>` }))
     .concat((ooo.items||[]).filter(o=>justSent(o,workTaskAt)).map(o=>({ key:o.date+o.start, html:`<li><span>Sent: ${esc(evLabel(o))} ${esc(o.start)} to ${esc(o.end)} out of office · work calendar</span><span class="acts"><button type="button" class="link" data-ooocancel="${esc(o.id)}">Cancel</button></span></li>` })));
   document.getElementById("ev-list").innerHTML=sent.sort((x,y)=>x.key.localeCompare(y.key)).map(x=>x.html).join("");
 }
@@ -137,7 +156,7 @@ function renderComingUp(){
   document.getElementById("cu-count").textContent=`${list.length}`;
   el.innerHTML=list.map(e=>{
     const prep=items.filter(i=>i.prep&&i.prep.id===e.id), open=prep.filter(i=>!i.done), pend=e.kind==="event"?justSent(e,writerAt)||now()<writerAt(e.created):now()<workTaskAt(e.created);
-    return `<li><div class="cu-h"><b>${esc(e.title)}</b><span class="mono">${esc(evLabel(e))} ${esc(e.start)}</span></div>`
+    return `<li><div class="cu-h"><b>${esc(e.title)}</b><span class="mono">${esc(evLabel(e))} ${esc(e.until?"to "+evLabel({date:e.until}):e.start)}${e.date.slice(0,4)===ymd(now()).slice(0,4)?"":" "+esc(e.date.slice(0,4))}</span></div>`
       + `<div class="cu-m"><span>${e.kind==="ooo"?"work calendar":esc(e.calendar)}${pend?" · on its way to the calendar":""}</span>`
       + (e.kind==="event"?`<button type="button" class="link" data-prep="${esc(e.id)}">+ Prep to-do</button>`:"")
       + (pend?`<button type="button" class="link" data-${e.kind==="ooo"?"ooocancel":"evcancel"}="${esc(e.id)}">Cancel</button>`:"") + `</div>`

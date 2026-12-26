@@ -9,7 +9,8 @@ let weekly=ls.get("overblik.weekly",[]), weeklyFrom="";
 const DESK_MIN=900;
 function deskOn(){ return window.matchMedia("(min-width: "+DESK_MIN+"px)").matches; }
 // nav: a tab or a number key (13 Dec), see deskFocus
-function showPage(p, nav){ if(!PAGES.includes(p)) return; if(p!==page) countUse("page",p); page=p; ls.set("overblik.page",p); if(location.hash!=="#"+p) history.replaceState(null,"","#"+p);
+function showPage(p, nav){ if(!PAGES.includes(p)) return; if(p!==page){ countUse("page",p); const a=document.activeElement; if(CALM&&a&&a.id!=="cap"&&a.matches("input,textarea,select")) a.blur(); }   // an open field holds the redraw, so a tab did nothing (26 Dec)
+  page=p; ls.set("overblik.page",p); if(location.hash!=="#"+p) history.replaceState(null,"","#"+p);
   if(deskOn() && !DESK_FULL.includes(p)) lastDeskPage=p; render(); window.scrollTo(0,0); if(deskOn() && !DESK_FULL.includes(p)) deskFocus(p, nav); }
 function renderTabs(){
   const has={ tomorrow:!!(tomorrowCard||previewCard), beach:!!beachCard };
@@ -160,7 +161,7 @@ function renderWeek(){
     +(base.length?`Average of ${base.length} week${base.length===1?"":"s"}. `:"No ordinary week yet, so no average. ")+"From the calendar; overlaps are not netted out. Written each Sunday evening"+(weeklyFrom.startsWith("shadow/")?" (shadow run)":"")+".";
 }
 let renderHeld=false;   // a note being typed is not wiped by a re-render; the render waits until he leaves the field
-document.addEventListener("focusout",ev=>{ if(ev.target.matches&&ev.target.matches("input.ln, input.tg, input.pka, input.eod, input.wf, #s-from, #s-to, #e-text, #e-by, #e-rd, #e-rt, #tb-j-text, #tb-j-where, #tb-b-title, #tb-b-author, input.one, #tb-out-text, input.pp")&&renderHeld){ renderHeld=false; setTimeout(render,0); } });
+document.addEventListener("focusout",ev=>{ if(ev.target.matches&&ev.target.matches("input.ln, input.tg, input.pka, input.eod, input.wf, #s-from, #s-to, #e-text, #e-by, #e-rd, #e-rt, #tb-j-text, #tb-j-where, #tb-b-title, #tb-b-author, input.one, #tb-out-text, input.pp, #cl-in, .trip input, #tp-f input")&&renderHeld){ renderHeld=false; setTimeout(render,0); } });
 function typing(){ const a=document.activeElement; return !!(a&&a.matches&&a.matches('input:not([type]), input[type="text"], input[type="search"], textarea')); }
 // The edit form of a to-do (words, block, repeat, weekday, project, done by). Since 13 Dec also under an item in an agenda
 // block on Today (his wish of 13 Dec: change a to-do where the day shows it): `editWhere` says which list holds the form,
@@ -185,7 +186,7 @@ function render(){
 }
 document.addEventListener("focusout",()=>setTimeout(()=>{ if(!typing()) document.body.style.minHeight=""; },0));
 function renderNow(){
-  const a=document.activeElement; if(a&&a.matches&&a.matches("input.ln, input.tg, input.pka, input.eod, input.wf, #s-from, #s-to, #e-text, #e-by, #e-rd, #e-rt, #tb-j-text, #tb-j-where, #tb-b-title, #tb-b-author, input.one, #tb-out-text, #pj-name, #pj-out, #pj-by, #pq-text, input.pp")){ renderHeld=true; return; }
+  const a=document.activeElement; if(a&&a.matches&&a.matches("input.ln, input.tg, input.pka, input.eod, input.wf, #s-from, #s-to, #e-text, #e-by, #e-rd, #e-rt, #tb-j-text, #tb-j-where, #tb-b-title, #tb-b-author, input.one, #tb-out-text, #pj-name, #pj-out, #pj-by, #pq-text, input.pp, #cl-in, .trip input, #tp-f input")){ renderHeld=true; return; }
   if(logPractice() && !syncing) setTimeout(()=>sync("log"),0);
   const n=now(); closeStaleSession(n); const day = withBookings(withTraining(todayCard || templateDay(n) || { week:null, events:[], info:[] }, ymd(n)), ymd(n));   // R5: a session booked today is a row at once
   document.getElementById("h-date").textContent = n.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});
@@ -228,6 +229,7 @@ function renderNow(){
     if(stale(it)){ why.push(`open ${Math.round(daysSince(it.created.slice(0,10))/7)} weeks, low importance`); acts.push(["drop","Drop"],["later","In 4 weeks"]); }   // the honest backlog (30 Nov)
     if(!why.length) return "";
     return `<li class="edit tri"><span>Claude: ${esc(why.join("; "))}</span><span class="acts">${acts.map(([v,l])=>`<button class="pick" type="button" data-tri="${esc(it.id)}" data-v="${esc(v)}">${l}</button>`).join("")}<button class="pick" type="button" data-tri="${esc(it.id)}" data-v="no">Keep as is</button></span></li>`; };
+  rowSuggest=suggest;
   const filedUndo=it=>it.filed&&it.filed.by==="claude"&&!it.done&&now()-new Date(it.filed.at)<FILED_DAYS*864e5   // R2: a note Claude filed as a to-do or app idea
     ? `<li class="edit tri"><span>Claude filed this from a note</span><span class="acts"><button class="pick" type="button" data-unfile="${esc(it.id)}">Undo</button></span></li>` : "";
   const row=(it,m)=>`<li class="item${it.done?" done":""}${pending(it)?" pending":""}${imp(it)===3?" imp":""}">
@@ -281,6 +283,7 @@ function renderNow(){
   renderWeek(); renderThemeWeek(); renderGroups(); renderPeople(n); renderUnrec(day, n);
   renderPacking();
   renderTabs();
+  renderTrips(n); renderCalm(n);   // 26 Dec: after the tabs, which say which page is on screen
   renderTrends();   // R8: after the tabs, so the Week page is shown and its width can be measured
 
   document.getElementById("f-note").textContent = configured()
@@ -376,6 +379,7 @@ function earlyMove(early, mv){
 }
 function timeline(tl, day, date, nowMin){
   // One day's rows. nowMin is null for a day that is not today (nothing is past, nothing is "now"). Returns minutes outside work.
+  if(CALM) return calmTimeline(tl, day, date, nowMin);
   tl.innerHTML=""; let planned=0;
   const wins=windowRows(day, date, nowMin);   // a good window for a theme (5 Dec) replaces the quick gaps it overlaps
   const gaps=(day.gaps||[]).filter(g=>!wins.some(w=>g.start<w.e.end&&w.e.start<g.end)).map(g=>({e:{start:g.start,end:g.end,name:g.text,kind:"gap"},gap:g})).concat(wins);
@@ -425,7 +429,7 @@ function packHTML(card, date){
   // The packing lists of a plan as tick boxes. Ticks are kept per date on this device; they carry from the evening into the day.
   // Since 1 Dec he can add a thing for this one date (packing.json, `date`): it shows at once under Extra, and the next
   // re-plan puts it in the plan's own Extra list too.
-  date=date||(card&&card.date); if(!date) return "";
+  date=date||(card&&card.date); if(!date) return ""; if(CALM) return dayPackHTML(card, date);
   const extra=(packing.rules||[]).filter(r=>!r.removed&&r.date===date).map(r=>r.item);
   const lists=((card&&card.date===date&&card.pack)||[]).map(p=>({...p, items:p.items.slice()}));
   if(extra.length){ const x=lists.find(p=>p.for==="Extra"); if(x) extra.forEach(i=>{ if(!x.items.includes(i)) x.items.push(i); }); else lists.push({ for:"Extra", items:extra }); }

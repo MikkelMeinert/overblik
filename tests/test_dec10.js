@@ -148,7 +148,7 @@ const TRAIN = { sessions: {}, logs: {}, acts: [], off: [ { from: '2026-01-05', t
     await page.fill('#cap', ''); await page.type('#cap', '14. Marts fra klokken 15, på Nørrebro, fødselsdag.');
     assert.strictEqual(await pressed(), 'event');
     assert.ok(!(await page.$eval('#ev-form', e => e.hidden)));
-    assert.deepStrictEqual(await page.$$eval('#ev-form input', els => els.map(e => e.value)), ['2026-03-14', '15:00', '16:00']);
+    assert.deepStrictEqual(await page.$$eval('#ev-form input', els => els.map(e => e.value)), ['2026-03-14', '15:00', '16:00', '']);   // the last is Last day (26 Dec)
     assert.strictEqual(await page.textContent('#ev-prev'), 'Sat 14 Mar · 15:00 to 16:00 · Fødselsdag · Nørrebro');
     await page.fill('#ev-end', '18:00');
     await page.type('#cap', ' ');   // typing on does not undo his end time
@@ -162,7 +162,7 @@ const TRAIN = { sessions: {}, logs: {}, acts: [], off: [ { from: '2026-01-05', t
     assert.deepStrictEqual(ev.map(e => [e.title, e.calendar, e.date, e.start, e.end]), [['Fødselsdag · Nørrebro', 'Transport', '2026-03-14', '15:00', '18:00']]);
     assert.strictEqual(await page.inputValue('#cap'), '');
     assert.ok(await page.$eval('#ev-form', e => e.hidden), 'the fields go with the chip');
-    assert.match(await page.textContent('#ev-list'), /^Sent: Sat 14 Mar 15:00 to 18:00 Fødselsdag · Nørrebro · Transport, in your calendar by 12:05/);
+    assert.match(await page.textContent('#ev-list'), /^Sent: Sat 14 Mar 15:00 to 18:00 Fødselsdag · Nørrebro · Transport, in your calendar by 12:35/);
     assert.ok(await page.$('#ev-list [data-prep]') && await page.$('#ev-list [data-evcancel]'));
   });
   await check('a missing time is said in amber, Add puts the cursor there and keeps the text', async () => {

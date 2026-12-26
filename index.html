@@ -621,6 +621,85 @@ span.rep.rm { white-space: nowrap; }
 .gr-s { list-style: none; margin: 4px 0; padding: 0; } .gr-s li { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
 .gr-r { font-size: 13.5px; } .gr-r ul, .gr-r ol { margin: 6px 0; padding-left: 20px; } .gr-r li { margin: 3px 0; list-style: inherit; } .gr-r .meta { color: var(--fg-2); }
 li.edit.gr-in { display: block; } 
+
+/* ---- 26 Dec 2026: the calm view (src/10k-calm.js) and packing lists (src/10l-trips.js) */
+#tq-sec, #tp-sec, #more-t, .fc-calm { display: none; }
+.calm #tq-sec, .calm #tp-sec { display: block; }
+.calm #more-t { display: block; justify-self: start; }
+.calm .nu-sec, .calm .bl-sec, .calm:not(.calm-days) #days-sec, .calm #t-yday .yd-h .link, .calm #t-themes, .calm #t-what, .calm #t-unrec, .calm #t-week, .calm #t-why, .calm #t-notes li:not(.conf):not(.optl),
+.calm #tm-why, .calm #tm-notes li:not(.conf):not(.optl), .calm #t-src, .calm #t-sum, .calm #tm-sum, .calm #pk-go, .calm .src:has(> #pk-go), .calm #pw-sec, .calm #sw-sec, .calm #tb-mentor, .calm .wa .bk-acts, .calm .wa .wa-w,
+.calm .wr-rec, .calm #days-src, .calm .fc-full, .calm #tab-td-n, .calm #tabs [data-tab="tomorrow"], .calm #i-honest, .calm #tb-count, .calm #wa-src { display: none !important; }
+.calm:not(.calm-more) #wk-th, .calm:not(.calm-more) #wk-tr, .calm:not(.calm-more) #wk-areas, .calm:not(.calm-more) #pp-sec, .calm:not(.calm-more) #wk-src { display: none; }
+.calm .fc-calm { display: block; }
+.calm:not(.calm-focus) #fc-sec > :not(.head) { display: none; }
+.calm .page[data-page="todos"] { display: grid; }
+.calm .page[data-page="todos"][hidden] { display: none; }
+.calm #tq-sec { order: 1; } .calm #cu-sec { order: 2; } .calm #gr-sec { order: 3; } .calm #tp-sec { order: 4; } .calm #fc-sec { order: 5; } .calm #pk-sec { order: 6; } .calm .ai-sec { order: 7; } .calm .td-q { order: 0; }
+.calm .page[data-page="tb"] #tb-sec { order: 1; } .calm .page[data-page="tb"] #notes-sec { order: 2; }
+.calm .tb-tabs [data-tb="read"] { order: 1; } .calm .tb-tabs [data-tb="journal"] { order: 2; } .calm .tb-tabs [data-tb="ideas"] { order: 3; }
+@media (max-width: 899px) { .calm .tabs button { flex: 1 0 auto; justify-content: center; } }
+.calm .wrap, .calm .page, .calm .page > *, .calm .desk .col { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.calm li.edit { display: flex; flex-wrap: wrap; gap: 8px; padding-left: 0; }
+.calm li.edit > * { max-width: 100%; min-width: 0; } .calm li.edit #e-text { flex: 1 1 100%; } .calm li.edit select { flex: 1 1 130px; } .calm li.edit .e-by, .calm li.edit .acts { flex: 1 1 100%; } .calm li.edit .e-by input { min-width: 0; }
+.calm #tq, .calm #tq .edit, .trip { min-width: 0; max-width: 100%; }
+.trip .pk-add { display: flex; flex-wrap: wrap; gap: 8px; } .trip .pk-add input { flex: 1 1 150px; min-width: 0; } .trip .pk-add select { max-width: 120px; }
+.calm #wk-g .src { display: none; }
+.calm .wr-grid { grid-template-columns: 1fr; }
+.calm header h1 { font-size: 24px; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; background: var(--surface-2); border-radius: 9px; padding: 3px; gap: 3px; margin-top: -8px; }
+.seg button { padding: 8px 0; border-radius: 7px; font-size: 14px; font-weight: 500; color: var(--fg-2); min-height: 38px; }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--fg); }
+.calm .page[data-page="today"] > .sec > .head, .calm .page[data-page="tomorrow"] > .sec > .head { display: none; }
+.cap-said { font-size: 13.5px; color: var(--fg-2); padding: 0 2px; margin-top: -12px; }
+.cap-said b { color: var(--fg); font-weight: 600; }
+.cr-n { text-align: left; }
+.cr-s { font-weight: 400; color: var(--fg-3); font-size: 13px; }
+.tl li.cr .early { margin-top: 4px; }
+.calm .yday { border: 0; background: var(--surface-2); padding: 10px 12px; }
+.calm .yday ul { gap: 6px; }
+.calm .yday li { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.calm .yday .lg { margin-top: 0; }
+.cline { margin-top: 16px; }
+.cline form { display: flex; gap: 8px; }
+.cline input, .cline select, .tp-f input:not([type="checkbox"]), .trip .pk-add select { font: 16px/1.3 var(--font-body); padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--fg); min-width: 0; }
+.cline input { flex: 1; }
+.cl-l { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 4px; font-size: 13.5px; }
+.cl-l li { display: flex; justify-content: space-between; gap: 10px; }
+.cl-l small { color: var(--fg-3); }
+.link { text-decoration: underline; text-underline-offset: 2px; }
+.cl-l .link { font-size: 12.5px; color: var(--fg-3); }
+.share { margin: 0 0 14px; font-size: 14.5px; color: var(--fg-2); text-wrap: pretty; }
+#tq .group { margin-bottom: 16px; }
+.lt { font-size: 14px; padding: 6px 0; color: var(--fg-2); }
+.item .txt small.warn { color: var(--warn); }
+.je { white-space: pre-wrap; }
+.calm #tb-mtop { margin: 0 0 14px; font-size: 14.5px; }
+.hb { padding: 8px 0 10px; border-bottom: 1px solid var(--line); display: grid; gap: 5px; }
+.hb-h { display: flex; justify-content: space-between; }
+.hb-h b { font-weight: 500; } .hb-h .mono { font-size: 12.5px; color: var(--fg-2); }
+.hb-d { display: flex; gap: 3px; flex-wrap: wrap; }
+.hb-d i { width: 9px; height: 9px; border-radius: 2px; background: var(--surface-2); border: 1px solid var(--line); }
+.hb-d i.on { background: var(--ok); border-color: var(--ok); } .hb-d i.no { background: transparent; border-color: var(--fg-3); }
+.hb .meta { font-size: 13px; color: var(--fg-2); }
+.trip { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 4px 12px; margin-bottom: 14px; }
+.trip.day { margin: 14px 0 0; }
+.tr-hd { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 10px; text-align: left; min-height: 48px; }
+.tr-hd b { font-weight: 600; display: block; } .tr-hd small { color: var(--fg-2); font-size: 12.5px; } .tr-hd .mono { font-size: 13px; color: var(--fg-2); }
+.pr-bar { height: 3px; background: var(--surface-2); border-radius: 2px; overflow: hidden; margin-bottom: 8px; } .pr-bar i { display: block; height: 100%; background: var(--ok); }
+.pg { border-top: 1px solid var(--line); }
+.pg-h { display: flex; width: 100%; justify-content: space-between; align-items: center; min-height: 44px; font-size: 14.5px; } .pg-h b { font-weight: 600; } .pg-h .mono { font-size: 12.5px; color: var(--fg-2); }
+.pg ul { list-style: none; margin: 0 0 8px; padding: 0; }
+.pr button { display: grid; grid-template-columns: 22px 26px 1fr; align-items: center; width: 100%; text-align: left; min-height: 40px; column-gap: 8px; }
+.pr-b { width: 20px; height: 20px; border: 1.5px solid var(--fg-3); border-radius: 5px; }
+.pr-n { font: 500 14px var(--font-mono); text-align: right; color: var(--fg-2); }
+.pr.on .pr-b { background: var(--ok) linear-gradient(45deg, transparent 0) ; border-color: var(--ok); position: relative; }
+.pr.on .pr-b::after { content: ""; position: absolute; left: 6px; top: 2px; width: 5px; height: 10px; border: solid var(--accent-fg); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.pr.on .pr-t { color: var(--fg-3); text-decoration: line-through; }
+.trip .pk-add { margin: 10px 0; }
+.pr-a { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 10px; }
+.tp-f { display: grid; gap: 10px; } .tp-f > div { display: flex; flex-wrap: wrap; gap: 8px 14px; } .tp-f label { font-size: 14px; display: inline-flex; align-items: center; gap: 6px; } .tp-m input { width: 18px; height: 18px; }
+@media (min-width: 900px) { .calm .page[data-page="today"] > .sec > .head, .calm .page[data-page="tomorrow"] > .sec > .head { display: flex; } }
+.calm .capture { grid-template-columns: minmax(0, 1fr); }
 </style>
 </head>
 <body>
@@ -644,6 +723,7 @@ li.edit.gr-in { display: block; }
     <div class="row">
       <button class="btn primary" type="button" id="s-save">Save and sync</button>
       <button class="btn" type="button" id="s-close">Close</button>
+      <button class="btn" type="button" id="view-t"></button>
       <span class="msg" id="s-msg"></span>
     </div>
     <h2>Evening push</h2>
@@ -680,6 +760,7 @@ li.edit.gr-in { display: block; }
       <label>Day <input id="ev-date" type="date" aria-label="Day"></label>
       <label>From <input id="ev-start" type="time" step="300" aria-label="From"></label>
       <label>To <input id="ev-end" type="time" step="300" aria-label="To"></label>
+      <label>Last day <input id="ev-until" type="date" aria-label="Last day, for something over several days"></label>
       <select id="ev-cal" aria-label="Calendar" hidden><option>Transport</option><option>Hjem</option><option>S&amp;M</option><option value="OOO">Work: out of office</option></select>
     </div>
     <div class="evform" id="rm-form" hidden>
@@ -691,6 +772,7 @@ li.edit.gr-in { display: block; }
     <ul id="ev-list" aria-label="Just sent to the calendar"></ul>
   </section>
 
+  <div class="cap-said" id="cap-said" aria-live="polite" hidden></div>
   <nav class="tabs" id="tabs" aria-label="Pages">
     <button type="button" data-tab="today">Today</button>
     <button type="button" data-tab="tomorrow">Tomorrow<span class="badge" id="tab-tm-n"></span></button>
@@ -699,6 +781,8 @@ li.edit.gr-in { display: block; }
     <button type="button" data-tab="week">Week</button>
     <button type="button" data-tab="beach">Beach</button>
   </nav>
+
+  <div class="seg" id="seg" role="group" aria-label="Day" hidden><button type="button" data-seg="today">Today</button><button type="button" data-seg="tomorrow">Tomorrow</button></div>
 
   <div class="desk" id="desk" hidden>
     <div class="col" id="col-day" aria-label="Today and tomorrow"></div>
@@ -718,6 +802,7 @@ li.edit.gr-in { display: block; }
   <section class="sec" aria-label="Today">
     <div class="head"><h2>Today</h2><span class="count mono" id="t-sum"></span></div>
     <div class="rems" id="t-rem" hidden></div>
+    <div id="t-trip" hidden></div>
     <div class="yday" id="t-yday" hidden></div>
     <div class="off" id="t-off" hidden></div>
     <div class="themes" id="t-themes"></div>
@@ -730,6 +815,7 @@ li.edit.gr-in { display: block; }
     <div class="whatw" id="t-what"></div>
     <div class="pack" id="t-pack"></div>
     <div class="unrec" id="t-unrec" hidden></div>
+    <div class="cline" id="t-line" hidden></div>
     <div class="src" id="t-src"></div>
   </section>
 
@@ -762,7 +848,7 @@ li.edit.gr-in { display: block; }
   <div class="page" data-page="todos" hidden>
   <button type="button" class="td-q" id="td-q" aria-label="Search to-dos and everything you wrote"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="M11 11l3.5 3.5"/></svg>Search to-dos</button>
   <section class="sec" id="fc-sec" aria-label="Focus">
-    <div class="head"><h2>Focus</h2><span class="count mono" id="fc-count"></span></div>
+    <div class="head"><h2 class="fc-full">Focus</h2><h2 class="fc-calm"><button class="fold" type="button" id="fc-t" aria-expanded="false">Projects</button></h2><span class="count mono" id="fc-count"></span></div>
     <ul class="fc" id="fc"></ul>
     <div id="fc-more"></div>
     <div class="fc-foot" id="fc-foot"></div>
@@ -777,19 +863,21 @@ li.edit.gr-in { display: block; }
     <div id="gr"></div>
   </section>
 
-  <section class="sec" aria-label="Next up">
+  <section class="sec nu-sec" aria-label="Next up">
     <div class="head"><h2>Next up</h2><span class="count mono" id="i-count"></span></div>
     <div class="honest mono" id="i-honest"></div>
     <div class="themes" id="td-themes"></div>
     <div id="groups"></div>
   </section>
 
-  <section class="sec backlog" aria-label="Backlog">
+  <section class="sec backlog bl-sec" aria-label="Backlog">
     <div class="head"><h2><button class="fold" id="b-toggle" aria-expanded="false" aria-controls="backlog">Backlog</button></h2><span class="count mono" id="b-count"></span></div>
     <div id="backlog"></div>
   </section>
 
-  <section class="sec backlog" aria-label="App ideas">
+  <section class="sec" id="tp-sec" aria-label="Packing lists"><div class="head"><h2>Packing lists</h2></div><div id="tp"></div></section>
+
+  <section class="sec backlog ai-sec" aria-label="App ideas">
     <div class="head"><h2><button class="fold" id="a-toggle" aria-expanded="false" aria-controls="apps">App ideas</button></h2><span class="count mono" id="a-count"></span></div>
     <div id="apps" hidden></div>
   </section>
@@ -811,6 +899,7 @@ li.edit.gr-in { display: block; }
     </div>
   </section>
 
+  <section class="sec" id="tq-sec" aria-label="To-dos by block"><div id="tq"></div></section>
   </div>
 
   <div class="page" data-page="tb" hidden>
@@ -827,6 +916,7 @@ li.edit.gr-in { display: block; }
   </section>
   <section class="sec" id="tb-sec" aria-label="Tankebænken">
     <div class="head"><h2>Tankebænken</h2><span class="count mono" id="tb-count"></span></div>
+    <div class="mentor" id="tb-mtop" hidden></div>
     <div class="chips tb-tabs" role="group" aria-label="Tankebænken">
       <button class="chip" type="button" data-tb="journal" aria-pressed="true">Write</button>
       <button class="chip" type="button" data-tb="read" aria-pressed="false">Read</button>
@@ -887,6 +977,10 @@ li.edit.gr-in { display: block; }
     <ul class="wa" id="wa"></ul>
     <div class="src" id="wa-src"></div>
   </section>
+  <section class="sec" id="hb-sec" aria-label="Habits" hidden>
+    <div class="head"><h2>Habits</h2><span class="count mono">4 weeks</span></div>
+    <div id="hb"></div>
+  </section>
   <section class="sec" id="wk-sec" aria-label="Last weeks">
     <div class="head"><h2>Last weeks</h2><span class="count mono" id="wk-count"></span></div>
     <div id="wk-th"></div>
@@ -895,6 +989,7 @@ li.edit.gr-in { display: block; }
     <details class="built" id="wk-areas"><summary>By area</summary><div id="wk"></div></details>
     <div class="src" id="wk-src"></div>
   </section>
+  <button type="button" class="link" id="more-t">More charts and people</button>
   <section class="sec" id="pp-sec" aria-label="People">
     <div class="head"><h2>People</h2><span class="count mono" id="pp-count"></span></div>
     <details class="pp-fold" id="pp-det"><summary id="pp-sum"></summary><div id="pp"></div></details>
@@ -1211,7 +1306,7 @@ async function sync(reason){
     try{ await readArchive(); }catch(e){ console.warn(e); }
     await syncFile(HUB_FILES.inbox, reason);   // the inbox first: if it cannot be read or written, the sync failed
     try{ await archiveOld(); }catch(e){ console.warn(e); }   // an archive that could not be written leaves the inbox as it was
-    for(const k of ["choices","accepts","ooo","events","packing","packTicks","targets","log","sessions","weekPlan","projects","people","groceries"]){
+    for(const k of ["choices","accepts","ooo","events","packing","packTicks","targets","log","sessions","weekPlan","projects","people","groceries","trips"]){
       try{ await syncFile(HUB_FILES[k]); }catch(e){ console.warn(e); }   // a change that could not be written stays queued; the inbox sync still counts
     }
     try{ await syncUsage(); }catch(e){ console.warn(e); }
@@ -1220,6 +1315,7 @@ async function sync(reason){
     await loadCards();
     loadDays();   // R3: the day record, read in the background (it never holds up a sync)
     logTraining(); if(logBook.dirty){ try{ await syncFile(HUB_FILES.log); }catch(e){ console.warn(e); } }
+    if(sortFromTriage()){ try{ await syncFile(HUB_FILES.inbox, "sorted"); }catch(e){ console.warn(e); } }   // 26 Dec: Claude moves a to-do to its block
     if(fileFromTriage()){ try{ await syncFile(HUB_FILES.inbox, "filed"); }catch(e){ console.warn(e); } }   // R2: notes Claude filed, after the inbox merge
 
     const wk=fillWeek(now());   // 18 Dec: this week's groceries and their to-dos, once, after both files were read
@@ -1237,6 +1333,21 @@ const DOW = { søndag:0, sunday:0, mandag:1, monday:1, tirsdag:2, tuesday:2, ons
 const MON = { jan:0, feb:1, mar:2, apr:3, maj:4, may:4, jun:5, jul:6, aug:7, sep:8, okt:9, oct:9, nov:10, dec:11 };
 function parseEvent(text, ref){ const p=parseEventParts(text, ref); return p&&p.start&&p.end&&p.date ? { ...p, title:p.title||"Event" } : null; }
 const MONRE="(?:jan(?:uar|uary)?|feb(?:ruar|ruary)?|mar(?:ts|ch)?|apr(?:il)?|maj|may|jun(?:i|e)?|jul(?:i|y)?|aug(?:ust)?|sep(?:t|tember)?|okt(?:ober)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)(?![a-zæøå])";   // a month, not julefrokost
+// Several days (26 Dec): "skovtur 3-9 maj", "fra 28. december til 2. januar", "3/5 til 9/5". Returns the parts with `until`, the last day; an all-day event from date to until.
+function parseSpan(text, ref){
+  const D="(\\d{1,2})", Y="(?:\\s+(\\d{4}))?", TO="\\s*(?:-|til|to|until)\\s*(?:den\\s+|d\\.\\s*)?", PRE="\\s(?:fra\\s+|from\\s+)?(?:den\\s+|d\\.\\s*)?", END="(?=[\\s,.;!?])";
+  const t=" "+String(text||"").replace(/[–—]/g,"-")+" ", mon=s=>MON[String(s).toLowerCase().slice(0,3)];
+  let m, a;
+  if((m=t.match(new RegExp(`${PRE}${D}\\.?(?:\\s*(${MONRE})\\.?${Y})?${TO}${D}\\.?\\s*(${MONRE})\\.?${Y}${END}`,"i")))) a=[+m[1], m[2]?mon(m[2]):mon(m[5]), m[3], +m[4], mon(m[5]), m[6]];
+  else if((m=t.match(new RegExp(`${PRE}${D}/(\\d{1,2})(?:/(\\d{4}))?${TO}${D}/(\\d{1,2})(?:/(\\d{4}))?${END}`,"i")))) a=[+m[1], m[2]-1, m[3], +m[4], m[5]-1, m[6]];
+  else return null;
+  const [d1,m1,y1,d2,m2,y2]=a, make=(y,mo,d)=>{ const x=new Date(y,mo,d,12); return x.getMonth()===mo?x:null; };
+  let ye=y2?+y2:y1?+y1+(m2<m1?1:0):ref.getFullYear(), e=make(ye,m2,d2), s=make(y1?+y1:m1>m2?ye-1:ye,m1,d1); if(!e||!s) return null;
+  if(!y1&&!y2&&ymd(e)<ymd(ref)){ e=make(ye+1,m2,d2); s=make(s.getFullYear()+1,m1,d1); if(!e||!s) return null; }
+  if(ymd(e)<=ymd(s) || (e-s)/864e5>60) return null;
+  const title=t.replace(m[0]," ").replace(/\s+/g," ").trim().replace(/^[,.:;\-\s]+|[,.:;\-\s]+$/g,"").trim();
+  return { date:ymd(s), until:ymd(e), start:"00:00", end:"23:59", title:title?title[0].toUpperCase()+title.slice(1):"", dated:true };
+}
 function parseEventParts(text, ref){
   // Returns {date, start, end, title, dated} with any part it could not read left null, or null for empty text.
   // A time needs a word before it (kl, kl., klokken, fra, from, at) unless it is HH:MM or a range; one time alone lasts an
@@ -1245,6 +1356,7 @@ function parseEventParts(text, ref){
   // and a comma was not read): "klokken", a time followed by a comma or a full stop, "fra 13" alone, "den"/"d." before a
   // date, "i aften", a number before a month is never a time, and "på <Place>" goes to the end of the title.
   ref=ref||now(); if(!String(text||"").trim()) return null;
+  const span=parseSpan(text, ref); if(span) return span;
   let t=" "+String(text).replace(/[–—]/g,"-").replace(/[’]/g,"'")+" ";
   const take=re=>{ const m=t.match(re); if(m) t=t.replace(m[0]," "); return m; };
   const END=`(?![./]?\\s*${MONRE})(?=[\\s,;!?]|\\.(?:\\s))`, PRE="(?:kl\\.?\\s*|klokken\\s+)";
@@ -1309,12 +1421,14 @@ const evLabel = e => `${new Date(e.date+"T12:00").toLocaleDateString("en-GB",{we
 // said in amber and Add puts the cursor there. A sent event stays under the box only until the calendar writer has run
 // (or five minutes), so it does not linger: the To-dos page lists what is coming up, with its prep.
 let evHand = {}, prepFor = null;   // fields set by hand; the event to-dos are being added for {id,title,date,until}
-const EV_FIELDS = { date:"ev-date", start:"ev-start", end:"ev-end" };
+const EV_FIELDS = { date:"ev-date", start:"ev-start", end:"ev-end", until:"ev-until" };
 function evParts(){
   const text=document.getElementById("cap").value, p=parseEventParts(text)||{ date:null, start:null, end:null, title:"", dated:false };
-  const v={ date:p.date, start:p.start, end:p.end, title:p.title };
+  const v={ date:p.date, start:p.start, end:p.end, title:p.title, until:p.until||null };
   Object.keys(EV_FIELDS).forEach(k=>{ if(evHand[k]!==undefined) v[k]=evHand[k]||null; });
   if(v.start && !v.end && evHand.end===undefined){ const e=Math.min(toMin(v.start)+60,23*60+59); v.end=hhmm(e); }
+  if(v.until && v.date && v.until<=v.date) v.until=null;
+  if(v.until){ v.start="00:00"; v.end="23:59"; }   // several days: all day
   if(v.start && !v.date){ v.date=toMin(v.start)>now().getHours()*60+now().getMinutes()?ymd(now()):ymd(tomorrowOf(now())); }
   return v;
 }
@@ -1326,17 +1440,18 @@ function evMissing(v){
   if(v.date<ymd(now())) return ["date","That day has passed"];
   return null;
 }
-// The calendar writer runs at :02 and :32 from 06 to 23 (cron-job.org); the work-calendar task at 04:31
+// The calendar writer runs at :32 from 06 to 23 (cron-job.org; hourly since 26 Dec, an extra run at :02 does no harm); the work-calendar task at 04:31
 // and 16:31. An item counts as sent until the run after it was saved has had a few minutes.
 function nextRun(fromIso, slots){   // the first run after fromIso, plus a few minutes for the run itself
   const t=new Date(fromIso), d=new Date(t); d.setSeconds(0,0); d.setMinutes(d.getMinutes()+1);
   for(let k=0;k<2*24*60;k++){ if(slots(d.getHours(),d.getMinutes())) return new Date(d.getTime()+3*60000); d.setMinutes(d.getMinutes()+1); }
   return new Date(t.getTime()+60*60000);
 }
-const writerAt = iso => nextRun(iso, (h,m)=>h>=6&&h<=23&&(m===2||m===32));
+const writerAt = iso => nextRun(iso, (h,m)=>h>=6&&h<=23&&m===32);
 const workTaskAt = iso => nextRun(iso, (h,m)=>(h===4||h===16)&&m===31);
 const justSent = (x, at) => !x.cancelled && now() < new Date(Math.min(at(x.created||x.updated).getTime(), new Date(x.created||x.updated).getTime()+5*60000));
 const prepBy = date => { const d=addDays(date,-1); return d<ymd(now())?ymd(now()):d; };
+const evWhen = e => e.until ? `to ${evLabel({date:e.until})}, all day` : `${e.start} to ${e.end}`;
 function renderEvents(){
   const form=document.getElementById("ev-form"), sel=document.getElementById("ev-cal"), prev=document.getElementById("ev-prev"), text=document.getElementById("cap").value;
   const on=block==="event"; form.hidden=!on; sel.hidden=!on; prev.classList.remove("miss");
@@ -1345,7 +1460,7 @@ function renderEvents(){
     Object.entries(EV_FIELDS).forEach(([k,id])=>{ const el=document.getElementById(id); if(document.activeElement!==el) el.value=v[k]||""; el.classList.toggle("miss", !!miss&&miss[0]===k); });
     if(!text.trim()) prev.textContent="A day and a time, like “i morgen 10-21 forældre”";
     else if(miss){ prev.textContent=miss[1]; prev.classList.add("miss"); }
-    else prev.textContent=`${evLabel(v)} · ${v.start} to ${v.end} · ${v.title}`;
+    else prev.textContent=`${evLabel(v)} ${v.until?"":"· "}${evWhen(v)} · ${v.title}`;
   } else prev.textContent="";
   renderBell();   // 18 Dec: the reminder's day and time, and what will happen
   const bar=document.getElementById("prep-bar");
@@ -1354,7 +1469,7 @@ function renderEvents(){
   bar.hidden=!prepFor&&!stepFor;
   if(stepFor&&!prepFor) bar.innerHTML=`<span><b>Step for ${esc(stepFor.name)}</b>: what you add now is a to-do of this project</span><button type="button" id="step-done">Done</button>`;
   if(prepFor) bar.innerHTML=`<span><b>Prep for ${esc(prepFor.title)}</b> · ${esc(evLabel(prepFor))}: what you add now is due ${esc(evLabel({date:prepBy(prepFor.date)}))}</span><button type="button" id="prep-done">Done</button>`;
-  const sent=(events.items||[]).filter(e=>!e.theme&&justSent(e,writerAt)).map(e=>({ key:e.date+e.start, html:`<li><span>Sent: ${esc(evLabel(e))} ${esc(e.start)} to ${esc(e.end)} ${esc(e.title)} · ${esc(e.calendar)}, in your calendar by ${esc(clock(writerAt(e.created).toISOString()))}</span><span class="acts"><button type="button" class="link" data-prep="${esc(e.id)}">+ Prep</button><button type="button" class="link" data-evcancel="${esc(e.id)}">Cancel</button></span></li>` }))
+  const sent=(events.items||[]).filter(e=>!e.theme&&justSent(e,writerAt)).map(e=>({ key:e.date+e.start, html:`<li><span>Sent: ${esc(evLabel(e))} ${esc(evWhen(e))} ${esc(e.title)} · ${esc(e.calendar)}, in your calendar by ${esc(clock(writerAt(e.created).toISOString()))}</span><span class="acts"><button type="button" class="link" data-prep="${esc(e.id)}">+ Prep</button><button type="button" class="link" data-evcancel="${esc(e.id)}">Cancel</button></span></li>` }))
     .concat((ooo.items||[]).filter(o=>justSent(o,workTaskAt)).map(o=>({ key:o.date+o.start, html:`<li><span>Sent: ${esc(evLabel(o))} ${esc(o.start)} to ${esc(o.end)} out of office · work calendar</span><span class="acts"><button type="button" class="link" data-ooocancel="${esc(o.id)}">Cancel</button></span></li>` })));
   document.getElementById("ev-list").innerHTML=sent.sort((x,y)=>x.key.localeCompare(y.key)).map(x=>x.html).join("");
 }
@@ -1371,7 +1486,7 @@ function renderComingUp(){
   document.getElementById("cu-count").textContent=`${list.length}`;
   el.innerHTML=list.map(e=>{
     const prep=items.filter(i=>i.prep&&i.prep.id===e.id), open=prep.filter(i=>!i.done), pend=e.kind==="event"?justSent(e,writerAt)||now()<writerAt(e.created):now()<workTaskAt(e.created);
-    return `<li><div class="cu-h"><b>${esc(e.title)}</b><span class="mono">${esc(evLabel(e))} ${esc(e.start)}</span></div>`
+    return `<li><div class="cu-h"><b>${esc(e.title)}</b><span class="mono">${esc(evLabel(e))} ${esc(e.until?"to "+evLabel({date:e.until}):e.start)}${e.date.slice(0,4)===ymd(now()).slice(0,4)?"":" "+esc(e.date.slice(0,4))}</span></div>`
       + `<div class="cu-m"><span>${e.kind==="ooo"?"work calendar":esc(e.calendar)}${pend?" · on its way to the calendar":""}</span>`
       + (e.kind==="event"?`<button type="button" class="link" data-prep="${esc(e.id)}">+ Prep to-do</button>`:"")
       + (pend?`<button type="button" class="link" data-${e.kind==="ooo"?"ooocancel":"evcancel"}="${esc(e.id)}">Cancel</button>`:"") + `</div>`
@@ -1974,7 +2089,8 @@ let weekly=ls.get("overblik.weekly",[]), weeklyFrom="";
 const DESK_MIN=900;
 function deskOn(){ return window.matchMedia("(min-width: "+DESK_MIN+"px)").matches; }
 // nav: a tab or a number key (13 Dec), see deskFocus
-function showPage(p, nav){ if(!PAGES.includes(p)) return; if(p!==page) countUse("page",p); page=p; ls.set("overblik.page",p); if(location.hash!=="#"+p) history.replaceState(null,"","#"+p);
+function showPage(p, nav){ if(!PAGES.includes(p)) return; if(p!==page){ countUse("page",p); const a=document.activeElement; if(CALM&&a&&a.id!=="cap"&&a.matches("input,textarea,select")) a.blur(); }   // an open field holds the redraw, so a tab did nothing (26 Dec)
+  page=p; ls.set("overblik.page",p); if(location.hash!=="#"+p) history.replaceState(null,"","#"+p);
   if(deskOn() && !DESK_FULL.includes(p)) lastDeskPage=p; render(); window.scrollTo(0,0); if(deskOn() && !DESK_FULL.includes(p)) deskFocus(p, nav); }
 function renderTabs(){
   const has={ tomorrow:!!(tomorrowCard||previewCard), beach:!!beachCard };
@@ -2125,7 +2241,7 @@ function renderWeek(){
     +(base.length?`Average of ${base.length} week${base.length===1?"":"s"}. `:"No ordinary week yet, so no average. ")+"From the calendar; overlaps are not netted out. Written each Sunday evening"+(weeklyFrom.startsWith("shadow/")?" (shadow run)":"")+".";
 }
 let renderHeld=false;   // a note being typed is not wiped by a re-render; the render waits until he leaves the field
-document.addEventListener("focusout",ev=>{ if(ev.target.matches&&ev.target.matches("input.ln, input.tg, input.pka, input.eod, input.wf, #s-from, #s-to, #e-text, #e-by, #e-rd, #e-rt, #tb-j-text, #tb-j-where, #tb-b-title, #tb-b-author, input.one, #tb-out-text, input.pp")&&renderHeld){ renderHeld=false; setTimeout(render,0); } });
+document.addEventListener("focusout",ev=>{ if(ev.target.matches&&ev.target.matches("input.ln, input.tg, input.pka, input.eod, input.wf, #s-from, #s-to, #e-text, #e-by, #e-rd, #e-rt, #tb-j-text, #tb-j-where, #tb-b-title, #tb-b-author, input.one, #tb-out-text, input.pp, #cl-in, .trip input, #tp-f input")&&renderHeld){ renderHeld=false; setTimeout(render,0); } });
 function typing(){ const a=document.activeElement; return !!(a&&a.matches&&a.matches('input:not([type]), input[type="text"], input[type="search"], textarea')); }
 // The edit form of a to-do (words, block, repeat, weekday, project, done by). Since 13 Dec also under an item in an agenda
 // block on Today (his wish of 13 Dec: change a to-do where the day shows it): `editWhere` says which list holds the form,
@@ -2150,7 +2266,7 @@ function render(){
 }
 document.addEventListener("focusout",()=>setTimeout(()=>{ if(!typing()) document.body.style.minHeight=""; },0));
 function renderNow(){
-  const a=document.activeElement; if(a&&a.matches&&a.matches("input.ln, input.tg, input.pka, input.eod, input.wf, #s-from, #s-to, #e-text, #e-by, #e-rd, #e-rt, #tb-j-text, #tb-j-where, #tb-b-title, #tb-b-author, input.one, #tb-out-text, #pj-name, #pj-out, #pj-by, #pq-text, input.pp")){ renderHeld=true; return; }
+  const a=document.activeElement; if(a&&a.matches&&a.matches("input.ln, input.tg, input.pka, input.eod, input.wf, #s-from, #s-to, #e-text, #e-by, #e-rd, #e-rt, #tb-j-text, #tb-j-where, #tb-b-title, #tb-b-author, input.one, #tb-out-text, #pj-name, #pj-out, #pj-by, #pq-text, input.pp, #cl-in, .trip input, #tp-f input")){ renderHeld=true; return; }
   if(logPractice() && !syncing) setTimeout(()=>sync("log"),0);
   const n=now(); closeStaleSession(n); const day = withBookings(withTraining(todayCard || templateDay(n) || { week:null, events:[], info:[] }, ymd(n)), ymd(n));   // R5: a session booked today is a row at once
   document.getElementById("h-date").textContent = n.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});
@@ -2193,6 +2309,7 @@ function renderNow(){
     if(stale(it)){ why.push(`open ${Math.round(daysSince(it.created.slice(0,10))/7)} weeks, low importance`); acts.push(["drop","Drop"],["later","In 4 weeks"]); }   // the honest backlog (30 Nov)
     if(!why.length) return "";
     return `<li class="edit tri"><span>Claude: ${esc(why.join("; "))}</span><span class="acts">${acts.map(([v,l])=>`<button class="pick" type="button" data-tri="${esc(it.id)}" data-v="${esc(v)}">${l}</button>`).join("")}<button class="pick" type="button" data-tri="${esc(it.id)}" data-v="no">Keep as is</button></span></li>`; };
+  rowSuggest=suggest;
   const filedUndo=it=>it.filed&&it.filed.by==="claude"&&!it.done&&now()-new Date(it.filed.at)<FILED_DAYS*864e5   // R2: a note Claude filed as a to-do or app idea
     ? `<li class="edit tri"><span>Claude filed this from a note</span><span class="acts"><button class="pick" type="button" data-unfile="${esc(it.id)}">Undo</button></span></li>` : "";
   const row=(it,m)=>`<li class="item${it.done?" done":""}${pending(it)?" pending":""}${imp(it)===3?" imp":""}">
@@ -2246,6 +2363,7 @@ function renderNow(){
   renderWeek(); renderThemeWeek(); renderGroups(); renderPeople(n); renderUnrec(day, n);
   renderPacking();
   renderTabs();
+  renderTrips(n); renderCalm(n);   // 26 Dec: after the tabs, which say which page is on screen
   renderTrends();   // R8: after the tabs, so the Week page is shown and its width can be measured
 
   document.getElementById("f-note").textContent = configured()
@@ -2341,6 +2459,7 @@ function earlyMove(early, mv){
 }
 function timeline(tl, day, date, nowMin){
   // One day's rows. nowMin is null for a day that is not today (nothing is past, nothing is "now"). Returns minutes outside work.
+  if(CALM) return calmTimeline(tl, day, date, nowMin);
   tl.innerHTML=""; let planned=0;
   const wins=windowRows(day, date, nowMin);   // a good window for a theme (5 Dec) replaces the quick gaps it overlaps
   const gaps=(day.gaps||[]).filter(g=>!wins.some(w=>g.start<w.e.end&&w.e.start<g.end)).map(g=>({e:{start:g.start,end:g.end,name:g.text,kind:"gap"},gap:g})).concat(wins);
@@ -2390,7 +2509,7 @@ function packHTML(card, date){
   // The packing lists of a plan as tick boxes. Ticks are kept per date on this device; they carry from the evening into the day.
   // Since 1 Dec he can add a thing for this one date (packing.json, `date`): it shows at once under Extra, and the next
   // re-plan puts it in the plan's own Extra list too.
-  date=date||(card&&card.date); if(!date) return "";
+  date=date||(card&&card.date); if(!date) return ""; if(CALM) return dayPackHTML(card, date);
   const extra=(packing.rules||[]).filter(r=>!r.removed&&r.date===date).map(r=>r.item);
   const lists=((card&&card.date===date&&card.pack)||[]).map(p=>({...p, items:p.items.slice()}));
   if(extra.length){ const x=lists.find(p=>p.for==="Extra"); if(x) extra.forEach(i=>{ if(!x.items.includes(i)) x.items.push(i); }); else lists.push({ for:"Extra", items:extra }); }
@@ -2491,7 +2610,7 @@ function lastBook(){ const newsId=(tbList("books").find(b=>b.kind==="news")||{})
 function renderYday(n){
   const el=document.getElementById("t-yday"), y=addDays(ymd(n),-1), c=dayFor(y,true);
   if(n.getHours()>=12 || !c || cuLeft===y){ el.hidden=true; el.innerHTML=""; return; }
-  const log=logBook.days[y]||{}, rows=(withTraining(c,y).events||[]).filter(e=>!(log[logKey(e)]||{}).status||cuTouched[y+"/"+logKey(e)]);
+  const log=logBook.days[y]||{}, rows=(withTraining(c,y).events||[]).filter(e=>!CALM||isHabit(e)).filter(e=>!(log[logKey(e)]||{}).status||cuTouched[y+"/"+logKey(e)]);
   if(!rows.length){ el.hidden=true; el.innerHTML=""; return; }
   const open=rows.filter(e=>!(log[logKey(e)]||{}).status).length, lb=lastBook();
   el.hidden=false;
@@ -2500,7 +2619,7 @@ function renderYday(n){
       let acts;
       if(isTrainingRow(e)) acts=`<div class="lg">${r.status==="done"?'<span class="st">Done · from the training app</span>':`<span class="st">Log it in the training app, or</span>${b("skipped","Skipped","bad")}${whyHTML(r,k)}`}</div>`;
       else if(/^læsning/i.test(e.name) && !r.status && lb) acts=`<div class="lg"><button type="button" data-curead="${k}">Read ${lb.minutes} min of ${esc(lb.book.title)}</button><button type="button" data-tbgo="read" data-cuother="1">Other</button>${b("skipped","Skipped","bad")}</div>`;
-      else acts=`<div class="lg">${[["done","Done","ok"],["partly","Partly","warn"],["skipped","Skipped","bad"]].filter(([st])=>!r.status||r.status===st).map(x=>b(...x)).join("")}${whyHTML(r,k)}</div>`;
+      else acts=`<div class="lg">${(CALM?[["done","Did it","ok"],["skipped","No","warn"]]:[["done","Done","ok"],["partly","Partly","warn"],["skipped","Skipped","bad"]]).filter(([st])=>!r.status||r.status===st).map(x=>b(...x)).join("")}${whyHTML(r,k)}</div>`;
       return `<li><div class="yd-n"><span>${esc(e.start)}</span>${esc(e.name)}</div>${acts}</li>`; }).join("") + `</ul>`;
 }
 document.querySelector(".wrap").addEventListener("click",ev=>{
@@ -2582,7 +2701,7 @@ function renderAhead(n){
     const line=(lab,txt)=>txt?`<div class="wa-l"><b>${lab}</b> ${txt}</div>`:"";
     return `<li class="${d.heavy?"heavy":""}"><div class="wa-h"><b>${esc(label(d.date))}</b>${d.heavy?'<span class="mono">heavy day</span>':""}</div>`
       + `<div class="wa-ev">${all.length?all.map(e=>`<span class="mono t">${esc(e.start)}</span> ${esc(e.name)}${e.kind==="work"&&e.end?` <span class="mono">to ${esc(e.end)}</span>`:""}`).join(" · "):"Nothing in the calendar"}</div>`
-      + line("Free at home", (d.windows||[]).map(w=>`${esc(w.start)} to ${esc(w.end)}`).join(", "))
+      + line(CALM?"":"Free at home", CALM?"":(d.windows||[]).map(w=>`${esc(w.start)} to ${esc(w.end)}`).join(", "))
       + bookedHTML(d.date) + ((d.windows||[]).filter(w=>HHMM.test(w.start||"")&&HHMM.test(w.end||"")).map(w=>bookHTML(d.date,w)).join("").replace(/^(.+)$/s,'<div class="bk-acts">$1</div>'))   // R5
       + line("Option", (d.options||[]).map(o=>`${esc(o.name)} ${esc(o.start)}`).join(", "))
       + line("Due", due.map(i=>esc(i.text.replace(/\s*\(\d+\s*m\)/i,""))).join("; "))
@@ -3202,6 +3321,7 @@ function openDay(date){
     afterRender(()=>{ const col=document.getElementById("col-write"); if(col) col.scrollTop=0; flash(document.getElementById("wr-rec")); }); return; }
   const back=(()=>{ const [y1,m1]=monthOf(now()).split("-").map(Number), [y2,m2]=date.slice(0,7).split("-").map(Number); return (y1*12+m1)-(y2*12+m2); })();
   if(back>daysBack){ daysBack=back; loadDays(); }
+  if(CALM) document.body.classList.add("calm-days");   // the day record is behind the scenes; a search hit in it opens it
   showPage("tb");
   afterRender(()=>{ const li=byData("data-date", date); if(li){ const d=li.querySelector("details.d-more"); if(d) d.open=true; flash(li); } else flash(document.getElementById("days-sec")); });
 }
@@ -3210,7 +3330,7 @@ function openHit(h){
   if(h.kind==="todo" || (h.kind==="app" && h.open)){
     if(!h.open){ openDay(h.date); return; }
     if(h.kind==="app"){ appsOpen=true; ls.set("overblik.appsOpen",true); }
-    editing=h.id; editWhere="list"; showPage("todos");
+    editing=h.id; editWhere=editPlace(h.id); showPage("todos");
     const inList=()=>document.querySelector(`[data-edit="${CSS.escape(String(h.id))}"]:not([data-where])`);   // 13 Dec: not the copy under a block on Today
     afterRender(()=>{ const b=inList(), li=b&&b.closest("li");
       if(li && li.closest("#backlog") && !backlogOpen){ backlogOpen=true; ls.set("overblik.backlogOpen",true); render(); }
@@ -4218,6 +4338,271 @@ document.querySelector(".wrap").addEventListener("submit",ev=>{ if(!ev.target.cl
 HUB_FILES.groceries = { path:"groceries.json", field:"items", store:"overblik.groceries", get:()=>groc, set:v=>{ groc=v; }, done:()=>{ grocRead=true; },
   keep:l=>{ const cut=addDays(ymd(now()),-30); return l.filter(x=>!(x.kind==="item"&&(x.got||x.removed)&&String(x.got||x.updated).slice(0,10)<cut)&&!(x.kind==="pick"&&x.id.slice(5)<cut)); },
   shape:(items,ts)=>({ version:1, updated:ts, items:[...items].sort((a,b)=>a.kind.localeCompare(b.kind)||a.id.localeCompare(b.id)) }), message:l=>`overblik: groceries (${l.filter(x=>x.kind==="item"&&!x.got&&!x.removed).length} to buy)` };
+
+// =====================================================================
+// The calm view (26 Dec 2026). The default;
+// Setup has "Show the full app", which brings back everything as it was before. Nothing is deleted: this file decides what is shown.
+//  - The calendar is taken as what happened. Only habits ask (template.json `habits`), with one tap; any row can be tapped open
+//    to say it went otherwise, and one line a day takes anything else, for the check-in with Claude to read.
+//  - Every open to-do gets the date of the block it will be done in, as far ahead as it takes, so nothing waits in a backlog
+//    and nothing needs him outside the blocks. The share of his waking week that the blocks take is said in one line.
+//  - Journal: Claude's questions, reading, and what he wrote himself. The day record of blocks and to-dos stays behind the scenes.
+// =====================================================================
+const CALM = (window.OVERBLIK_VIEW || ls.get("overblik.view","calm"))!=="full";   // OVERBLIK_VIEW: the older suites (tests/_full.js)
+document.body.classList.toggle("calm", CALM);
+const habitNames = () => ((template&&Array.isArray(template.habits)&&template.habits)||["Meditation","Læsning"]).map(h=>String(h).toLowerCase());
+const isHabit = e => habitNames().some(h=>String((e&&e.name)||"").toLowerCase().startsWith(h));
+const box = it => `<button class="box" aria-label="Mark done" data-id="${esc(it.id)}"><svg viewBox="0 0 12 12" fill="none" stroke-width="2"><path d="M2 6.5l2.5 2.5L10 3.5"/></svg></button>`;
+
+// ---- Today and Tomorrow: a row is a time and a name. What asks: a habit once it has started. What shows: a block's list.
+let calmOpen = null;   // the row he tapped open, "date/HH:MM|name"
+function calmHabit(date, e, r){
+  const k=esc(date+"/"+logKey(e)), b=(st,l,c)=>`<button type="button" data-log="${k}" data-st="${st}" aria-pressed="${r.status===st}" style="--c:var(--${c})">${l}</button>`;
+  return r.status==="done" ? b("done","Did it","ok") : r.status==="skipped" ? b("skipped","Not today","warn") : b("done","Did it","ok")+b("skipped","Not today","warn");
+}
+function calmRow(day, date, e, nowMin){
+  const k=date+"/"+logKey(e), r=((logBook.days[date]||{})[logKey(e)])||{}, open=calmOpen===k, started=nowMin!=null&&toMin(e.start)<=nowMin;
+  const agenda=e.kind==="block"&&BLOCKS.includes(e.block)&&!e.theme, tb=/^tankebænken/i.test(e.name), read=/^læsning/i.test(e.name);
+  let h="";
+  if(agenda){ const list=agendaItems(e,date);
+    h+=`<ul class="items">${list.map(it=>calmItem(it, "day", doneOn(it,date))).join("")}</ul>`+(list.length||tb?"":`<div class="meta">Nothing for this one.</div>`); }
+  if(nowMin!=null && tb) h+=`<div class="lg"><button type="button" data-tbgo="journal">Write</button><button type="button" data-tbgo="read">Read</button><button type="button" data-tbgo="ideas">Ideas</button></div>`;
+  if(nowMin!=null && read && !r.status) h+=readRowHTML(date, e, started).replace(/<\/div>$/, (started?calmHabit(date,e,r).replace(/<button[^>]*data-st="done"[^>]*>.*?<\/button>/,""):"")+"</div>");
+  else if(!agenda && isHabit(e) && (started||r.status)) h+=`<div class="lg">${calmHabit(date,e,r)}</div>`;
+  if(open){
+    if(nowMin!=null) h+=`<div class="early">${agenda?`<div class="lg"><button type="button" data-log="${esc(k)}" data-st="skipped" aria-pressed="${r.status==="skipped"}" style="--c:var(--warn)">Did not happen</button></div>`:logHTML(date,e)}</div>`;
+    h+=moveHTML(day, date, e, nowMin);
+    if(e.pm && (nowMin==null||toMin(e.start)>nowMin-30)){ const on=accepts.items.some(x=>x.id===pmId(e,date)); h+=`<div class="mv"><button class="slot" type="button" data-pm="${esc(date+"|"+e.start+"|"+e.name)}" aria-pressed="${on}">${on?"Moving to":"Afternoon"} ${esc(e.pm.to.start)}</button></div>`; }
+    h+=bringHTML(e, date, nowMin);
+  } else if(accepts.items.some(x=>e.uid&&e.at&&x.id===todayMoveId(date,e))) h+=moveHTML(day, date, e, nowMin);
+  const note = r.status==="skipped"&&!isHabit(e) ? "did not happen" : r.status==="done"&&r.from==="training" ? "trained" : r.note&&!open ? r.note : "";
+  return { html:h, note, k, open };
+}
+function calmTimeline(tl, day, date, nowMin){
+  tl.innerHTML=""; let planned=0;
+  const added=nowMin==null?[]:Object.entries(logBook.days[date]||{}).filter(([,r])=>r&&r.added&&r.status==="done").map(([,r])=>({ start:r.start, end:r.end, name:r.name, kind:"added" }));
+  const picked=(day.options||[]).filter(e=>choices.options[date+"|"+e.name]==="yes").map(e=>({...e,opt:true}));
+  (day.events||[]).concat(picked, added).sort((x,y)=>x.start.localeCompare(y.start)||x.end.localeCompare(y.end)).forEach(e=>{
+    const li=document.createElement("li"), s=toMin(e.start), en=toMin(e.end);
+    const colour = e.kind==="block" ? (BLOCKS.includes(e.block)?e.block:"praktisk") : e.kind==="sport"||e.kind==="body" ? "body" : e.kind==="work" ? "work" : "quiet";
+    li.className="cr "+(nowMin==null?"":en<=nowMin?"past":s<=nowMin?"now":""); li.style.setProperty("--c",`var(--${colour})`);
+    if(e.kind!=="work"&&e.kind!=="added"&&!e.opt) planned+=en-s;
+    const x = e.kind==="added"||e.opt ? { html:"", note:e.opt?"picked":"added", k:"" } : calmRow(day, date, e, nowMin);
+    const nm=esc(e.name)+(e.session&&sessionRest(e)?` <span class="cr-s">${esc(sessionRest(e))}</span>`:"");
+    li.innerHTML=`<span class="t">${esc(e.start)}<br>${esc(e.end)}</span><span class="bar"></span><div class="body"><div>${x.k?`<button type="button" class="name cr-n" data-calm="${esc(x.k)}" aria-expanded="${x.open}">${nm}</button>`:`<div class="name">${nm}</div>`}${x.note?`<div class="meta">${esc(x.note)}</div>`:""}${x.html}</div></div>`;
+    tl.appendChild(li);
+  });
+  return planned;
+}
+function calmItem(it, where, done){
+  const by=byOf(it), past=by&&!it.done&&by<ymd(now()), late=by&&!it.done&&!past&&it.slotDate&&it.slotDate>by;
+  return `<li class="item${done||it.done?" done":""}">${box(it)}<button class="txt" data-edit="${esc(it.id)}" data-where="${where}" aria-label="Edit">${esc(plain(it.text))}${
+    it.sorted&&!it.done&&now()-new Date(it.sorted.at)<FILED_DAYS*864e5?`<small>Claude moved it here from ${esc(it.sorted.from)}</small>`:""}${it.repeat?`<small>${esc(repeatLabel(it))}</small>`:""}${past?`<small>its date was ${esc(evLabel({date:by}))}</small>`:by&&!it.done&&!late?`<small>by ${esc(evLabel({date:by}))}</small>`:""}${late?`<small class="warn">wanted by ${esc(evLabel({date:by}))}, before its block</small>`:""}</button><span class="min">${remindTag(it)}${itemMin(it)} m</span></li>`
+    + (editing===it.id&&editWhere===where ? editFormHTML(it)+calmOffers(it) : "");
+}
+// which list holds an item's edit form: in the calm view a to-do sits under its block (the later ones unfold for it); app ideas keep the old list
+function editPlace(id){ const it=items.find(i=>i.id===id); if(!CALM||!it||!BLOCKS.includes(it.block)) return "list"; laterOpen=laterOpen||!slotPlan(now()).slots.filter(s=>s.items.length).slice(0,3).some(s=>s.items.includes(it)); return "calm"; }
+function calmOffers(it){   // under the open edit form: let it go, a reminder, Claude's remaining suggestions (a duplicate, an event, a packing rule)
+  return `<li class="edit tri"><span class="acts"><button class="pick" type="button" data-tri="${esc(it.id)}" data-v="drop">Let it go</button><button class="pick" type="button" data-tri="${esc(it.id)}" data-v="later">In 4 weeks</button></span></li>`
+    + remindOffer(it) + (rowSuggest?rowSuggest(it):"");
+}
+document.querySelector(".wrap").addEventListener("click",ev=>{ const b=ev.target.closest("button[data-calm]"); if(!b) return;
+  calmOpen=calmOpen===b.dataset.calm?null:b.dataset.calm; render(); });
+
+// ---- the day's line: anything that went otherwise, in his own words. log.json, key "_n|<id>"; the check-in reads it.
+let calmLineDay="0";
+function renderCalmLine(n){
+  const el=document.getElementById("t-line"); if(!CALM){ el.hidden=true; return; } el.hidden=false;
+  if(document.activeElement&&document.activeElement.id==="cl-in") return;
+  const of=d=>Object.entries(logBook.days[d]||{}).filter(([k,v])=>k.startsWith("_n|")&&v&&v.text&&!v.cleared).sort((a,b)=>a[1].at.localeCompare(b[1].at)).map(([k,v])=>({d,k,t:v.text}));
+  const y=addDays(ymd(n),-1), morning=n.getHours()<12; if(!morning) calmLineDay="0";
+  const list=(morning?of(y):[]).concat(of(ymd(n)));
+  el.innerHTML=(list.length?`<ul class="cl-l">${list.map(x=>`<li><span>${x.d===y?"<small>yesterday</small> ":""}${esc(x.t)}</span><button type="button" class="link" data-clrm="${esc(x.d+"/"+x.k)}" aria-label="Remove this line">remove</button></li>`).join("")}</ul>`:"")
+    + `<form id="cl-f">${morning?`<select id="cl-d" aria-label="Day"><option value="-1"${calmLineDay==="-1"?" selected":""}>Yesterday</option><option value="0"${calmLineDay==="0"?" selected":""}>Today</option></select>`:""}<input id="cl-in" type="text" maxlength="400" autocomplete="off" enterkeyhint="done" placeholder="Went differently? One line" aria-label="What went differently"><button class="pick" type="submit">Save</button></form>`;
+}
+document.querySelector(".wrap").addEventListener("change",ev=>{ if(ev.target.id==="cl-d") calmLineDay=ev.target.value; });
+document.querySelector(".wrap").addEventListener("submit",ev=>{ if(ev.target.id!=="cl-f") return; ev.preventDefault();
+  const i=document.getElementById("cl-in"), t=i.value.trim(); if(!t) return; const d=addDays(ymd(now()), +calmLineDay);
+  (logBook.days[d]=logBook.days[d]||{})["_n|"+uid()]={ text:t, at:new Date().toISOString() }; logBook.dirty=true; ls.set(LS.log,logBook); i.value=""; i.blur(); render(); sync("log"); });
+document.querySelector(".wrap").addEventListener("click",ev=>{ const b=ev.target.closest("button[data-clrm]"); if(!b) return;
+  const d=b.dataset.clrm.slice(0,10), k=b.dataset.clrm.slice(11); logBook.days[d][k]={ cleared:true, at:new Date().toISOString() }; logBook.dirty=true; ls.set(LS.log,logBook); render(); sync("log"); });
+
+// ---- To-dos: every open one in the block it will be done in
+const SLOT_DAYS = 120;
+function blockSlots(n){   // the coming occurrences of the three blocks: the week ahead as the planner sees it, then the template
+  const today=ymd(n), nm=n.getHours()*60+n.getMinutes(), out=[], seen={};
+  const byName=new Map(((template&&template.events)||[]).filter(r=>r.kind==="block"&&BLOCKS.includes(r.block)).map(r=>[r.name.toLowerCase(),r.block]));
+  const add=(date,b,s,e,name)=>{ if(date===today&&toMin(e)<=nm) return; out.push({ date, block:b, start:s, end:e, name, min:toMin(e)-toMin(s) }); };
+  ((aheadCard&&aheadCard.days)||[]).filter(d=>d.date>=today).forEach(d=>{ seen[d.date]=true;
+    const src=d.date===today&&todayCard?todayCard.events:tomorrowCard&&d.date===tomorrowCard.date?tomorrowCard.events:d.events;
+    (src||[]).forEach(e=>{ const b=e.kind==="block"&&(e.block||byName.get(String(e.name).toLowerCase())); if(BLOCKS.includes(b)) add(d.date,b,e.start,e.end,e.name); }); });
+  for(let i=0;i<SLOT_DAYS;i++){ const dt=new Date(n); dt.setHours(12,0,0,0); dt.setDate(dt.getDate()+i); const d=ymd(dt); if(seen[d]) continue;
+    rulesFor(dt).filter(r=>r.kind==="block"&&BLOCKS.includes(r.block)).forEach(r=>add(d,r.block,r.start,r.end,r.name)); }
+  return out.sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
+}
+function slotPlan(n){   // the same rule as the planner's (most important first, `max_items` and the minutes of the block), carried on until all have a place
+  const slots=blockSlots(n).map(s=>({ ...s, items:[], used:0 })), rest=[];
+  BLOCKS.forEach(b=>{ let left=items.filter(i=>i.block===b&&!i.done).sort(byImportance);
+    slots.filter(s=>s.block===b).forEach(s=>{ const keep=[];
+      left.forEach(it=>{ const m=itemMin(it), ok=(!it.due||it.due<=s.date)&&s.items.length<maxItems()&&(s.used+m<=s.min||!s.items.length); if(ok){ s.items.push(it); s.used+=m; } else keep.push(it); }); left=keep; });
+    left.forEach(it=>rest.push(it)); });
+  return { slots, rest };
+}
+const slotName = s => `${dayWord(new Date(s.date+"T12:00"), now())} ${s.start}`;
+function slotOf(id){ const p=slotPlan(now()), s=p.slots.find(x=>x.items.some(i=>i.id===id)); return s||null; }
+let laterOpen=ls.get("overblik.laterOpen",false);
+function shareLine(){
+  const hrs=((template&&template.events)||[]).filter(r=>r.kind==="block"&&BLOCKS.includes(r.block)&&r.block!=="fremtid"&&ruleOn(r,addDays(ymd(now()),14))).reduce((a,r)=>a+r.days.length*(r.weeks?.5:1)*(toMin(r.end)-toMin(r.start))/60,0);
+  if(!hrs) return ""; const pc=Math.round(hrs/112*100);
+  return `Practical things and the home get ${String(Math.round(hrs*10)/10)} hours a week, about ${pc}% of your time awake. Everything below has its place there. The rest of the week is free of it.`;
+}
+function renderCalmTodos(n){
+  const el=document.getElementById("tq"); if(!CALM) return;
+  const { slots, rest }=slotPlan(n), full=slots.filter(s=>s.items.length), near=full.slice(0,3), later=full.slice(3);
+  slots.forEach(s=>s.items.forEach(i=>{ Object.defineProperty(i,"slotDate",{ value:s.date, enumerable:false, configurable:true, writable:true }); }));
+  const today=ymd(n), done=items.filter(i=>BLOCKS.includes(i.block)&&i.done&&!i.dropped&&!i.moved&&i.done.slice(0,10)===today);
+  const sec=s=>`<section class="group ${s.block}"><div class="gh"><span class="name">${esc(slotName(s))}</span><span class="when">${esc(s.name)}</span></div><ul class="items">${s.items.map(i=>calmItem(i,"calm")).join("")}</ul></section>`;
+  const nLater=later.reduce((a,s)=>a+s.items.length,0)+rest.length;
+  el.innerHTML=`<p class="share">${esc(shareLine())}</p>` + (near.map(sec).join("")||'<div class="empty">Nothing open.</div>')
+    + (nLater?`<button type="button" class="link lt" id="lt-t" aria-expanded="${laterOpen}">${laterOpen?"Hide the later ones":`${nLater} more, already placed from ${esc(slotName(later[0]||near[near.length-1]))}`}</button>`:"")
+    + (laterOpen?later.map(sec).join("")+(rest.length?`<section class="group later"><div class="gh"><span class="name">Not placed yet</span></div><ul class="items">${rest.map(i=>calmItem(i,"calm")).join("")}</ul></section>`:""):"")
+    + (done.length?`<section class="group later"><div class="gh"><span class="name">Done today</span></div><ul class="items">${done.map(i=>calmItem(i,"calm")).join("")}</ul></section>`:"");
+}
+document.querySelector(".wrap").addEventListener("click",ev=>{ if(!ev.target.closest("#lt-t")) return; laterOpen=!laterOpen; ls.set("overblik.laterOpen",laterOpen); render(); });
+
+// ---- what happened to what he typed: said under the box until he types again
+let capSaidT=null;
+function capSaid(html){ const el=document.getElementById("cap-said"); if(!CALM||!el) return; el.innerHTML=html; el.hidden=!html; clearTimeout(capSaidT); if(html) capSaidT=setTimeout(()=>{ el.hidden=true; },20000); }
+function saidTodo(it){
+  if(it.block==="app") return capSaid("Kept as an app idea for the next check-in.");
+  const s=slotOf(it.id); capSaid(s?`Placed: <b>${esc(slotName(s))}</b>, ${esc(s.name)}. Claude checks the place this evening.`:"Kept. It gets a block when one is free.");
+}
+document.getElementById("cap").addEventListener("input",e=>{ if(e.target.value) capSaid(""); });
+// Claude's evening triage moves a to-do to the block it belongs in, without asking; the row says so for a week. A block he
+// chose himself, at capture or in the edit form, stays. A to-do that is really a wish for the app goes to the app ideas.
+function sortFromTriage(){
+  if(!CALM) return 0; let n=0; const ts=new Date().toISOString();
+  items.forEach(i=>{ if(i.done||i.nosuggest||i.hand||i.sorted||!BLOCKS.includes(i.block)) return; const t=tri(i); if(!t) return;
+    const to=t.kind==="wish"?"app":["todo","purchase"].includes(t.kind)&&BLOCKS.includes(t.block)?t.block:null; if(!to||to===i.block) return;
+    i.sorted={ from:i.block[0].toUpperCase()+i.block.slice(1), at:ts, by:"claude" }; i.block=to; i.updated=ts; n++; });
+  if(n){ meta.dirty=true; saveLocal(); render(); }
+  return n;
+}
+
+// ---- Journal: Claude's questions first, then reading (his wish of 20 Dec), writing and ideas; his entries, whole, month by month
+function renderCalmJournal(){
+  if(!CALM) return;
+  const mt=document.getElementById("tb-mtop"), h=mentorInner(false); mt.hidden=!h; mt.innerHTML=h;
+  const own=(tb.entries||[]).concat(...Object.values(jMonths||{}).map(l=>l||[])), seen=new Set();
+  const list=own.filter(e=>{ const k=e.id||e.date+e.time+e.text; if(seen.has(k)) return false; seen.add(k); return true; }).concat(tb.journal.filter(e=>!e.id).map(e=>({ date:ymd(new Date(e.createdAt)), time:"", text:e.text, waiting:true })))
+    .sort((a,b)=>(b.date+(b.time||"")).localeCompare(a.date+(a.time||"")));
+  const promoted=new Set(tbList("quarry").map(q=>q.fromJournal).filter(Boolean));
+  document.getElementById("tb-j-list").innerHTML=list.slice(0,40).map(e=>`<li><small>${esc(shortDate(e.date))}${e.where?` · ${esc(e.where)}`:""}${e.waiting?" · not synced":""}</small><span class="je">${esc(e.text)}</span>${e.id&&!promoted.has(e.id)?`<span class="acts"><button type="button" data-tbpromote="${esc(e.id)}">Make it an idea</button></span>`:""}</li>`).join("")||"<li><small>Nothing written yet.</small></li>";
+}
+
+// ---- Week: his habits over the last four weeks, from the day record
+function habitStats(n){
+  const out={}; for(let k=27;k>=0;k--){ const d=addDays(ymd(n),-k), e=dayEntry(d); ((e&&e.rows)||[]).forEach(r=>{ const h=r.name; if(!isHabit(r)||r.added) return; if(d===ymd(n)&&!r.status) return;
+    (out[h]=out[h]||[]).push({ d, st:r.status||null }); }); }
+  // by the row's own name, so the evening meditation is not mixed with the morning one; one no longer in the week is left out
+  Object.keys(out).forEach(h=>{ if(out[h][out[h].length-1].d<addDays(ymd(n),-8)) delete out[h]; });
+  return out;
+}
+function renderHabits(n){
+  const sec=document.getElementById("hb-sec"); sec.hidden=!CALM; if(!CALM) return;
+  const st=habitStats(n), keys=Object.keys(st);
+  document.getElementById("hb").innerHTML=keys.length?keys.map(h=>{ const l=st[h], did=l.filter(x=>x.st==="done"||x.st==="partly").length, pc=did/l.length;
+    return `<div class="hb"><div class="hb-h"><b>${esc(h[0].toUpperCase()+h.slice(1))}</b><span class="mono">${did} of ${l.length}</span></div><div class="hb-d" aria-hidden="true">${l.map(x=>`<i class="${x.st==="done"||x.st==="partly"?"on":x.st==="skipped"?"no":""}" title="${esc(shortDate(x.d))}"></i>`).join("")}</div>${
+      l.filter(x=>!x.st).length>l.length/2?`<div class="meta">Mostly not answered, so this says little yet.</div>`:l.length>=8&&pc<.5?`<div class="meta">It is not sticking. The next check-in looks at another time, a smaller version, or letting it go.</div>`:""}</div>`; }).join(""):'<div class="empty">No habits in the last four weeks.</div>';
+}
+document.getElementById("more-t").addEventListener("click",()=>{ document.body.classList.toggle("calm-more"); render(); });
+document.getElementById("fc-t").addEventListener("click",()=>{ const o=document.body.classList.toggle("calm-focus"); document.getElementById("fc-t").setAttribute("aria-expanded",String(o)); });
+document.getElementById("seg").addEventListener("click",ev=>{ const b=ev.target.closest("button[data-seg]"); if(b) showPage(b.dataset.seg); });
+document.getElementById("view-t").textContent = CALM ? "Show the full app" : "Back to the calm view";
+document.getElementById("view-t").addEventListener("click",()=>{ ls.set("overblik.view",CALM?"full":"calm"); location.reload(); });
+if(CALM){ tbTab="read"; document.querySelector("#tb-sec h2").textContent="Journal"; }
+let rowSuggest=null;
+function renderCalm(n){
+  document.getElementById("seg").hidden = !CALM || deskOn() || !["today","tomorrow"].includes(page);
+  document.querySelectorAll("#seg button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.seg===(page==="tomorrow"&&(tomorrowCard||previewCard)?"tomorrow":"today"))));
+  if(!CALM) return;
+  if(page==="tomorrow"){ const t=document.querySelector('#tabs button[data-tab="today"]'); t.setAttribute("aria-current","page"); }
+  document.getElementById("h-sub").textContent=`Week ${isoWeek(n)}`;
+  renderCalmLine(n); renderCalmTodos(n); renderCalmJournal(); renderHabits(n);
+}
+TAPS.unshift(["[data-calm]","row"],["#cl-f button, [data-clrm]","line"],["#lt-t","later"],["#seg button","seg"],["#more-t","morecharts"],["#fc-t","projects"]);
+
+// =====================================================================
+// Packing (26 Dec 2026). A trip has its own list: groups with a count, one row per thing with its number, packed things
+// step back, and the list lives until he is home, when it can start over for the way back. trips.json, written by the app. A new list is made from template.json `trip_base`: the core
+// plus the modules he picks, with clothes counted from the nights. The daily gym and padel lists use the same rows, folded.
+// =====================================================================
+MERGE.trips = () => (local, remote) => { const m=new Map((remote||[]).map(t=>[t.id,t]));
+  (local||[]).forEach(t=>{ const o=m.get(t.id); if(!o){ m.set(t.id,t); return; }
+    const head=(t.updated||"")>(o.updated||"")?t:o, its={ ...o.items }; Object.entries(t.items||{}).forEach(([k,v])=>{ if(!its[k]||(v.at||"")>(its[k].at||"")) its[k]=v; });
+    m.set(t.id,{ ...head, items:its }); }); return [...m.values()]; };
+let trips = ls.get("overblik.trips", { trips:[], dirty:false }), tripOpen = ls.get("overblik.tripOpen", null), tripForm = false, tripFold = {}, dayPackOpen = false;
+HUB_FILES.trips = { path:"trips.json", field:"trips", merge:"trips", store:"overblik.trips", get:()=>trips, set:v=>{ trips=v; },
+  shape:(list,ts)=>({ version:1, updated:ts, trips:[...list].sort((a,b)=>String(a.from).localeCompare(String(b.from))||a.id.localeCompare(b.id)) }), message:()=>"overblik: trip" };
+const liveTrips = () => (trips.trips||[]).filter(t=>!t.done);
+const tripSave = why => { trips.dirty=true; ls.set("overblik.trips",trips); render(); sync(why||"trip"); };
+const nightsOf = (a,b) => Math.max(0,Math.round((new Date(b+"T12:00")-new Date(a+"T12:00"))/864e5));
+function packRow(name, num, on, attr){ return `<li class="pr${on?" on":""}"><button type="button" ${attr} aria-pressed="${on}"><span class="pr-b" aria-hidden="true"></span><span class="pr-n">${esc(num||"")}</span><span class="pr-t">${esc(name)}</span></button></li>`; }
+function tripGroups(t){ const g=new Map(); Object.entries(t.items||{}).filter(([,i])=>!i.gone).sort((a,b)=>(a[1].o||0)-(b[1].o||0)).forEach(([k,i])=>{ if(!g.has(i.g)) g.set(i.g,[]); g.get(i.g).push({ k, ...i }); }); return [...g]; }
+function tripHTML(t){
+  const gs=tripGroups(t), all=gs.flatMap(([,l])=>l), n=all.filter(i=>i.on).length, open=tripOpen===t.id, today=ymd(now());
+  const head=`<button type="button" class="tr-hd" data-trip="${esc(t.id)}" aria-expanded="${open}"><span><b>${t.home?"Pack for home":"Pack"}: ${esc(t.name)}</b><small>${esc(evLabel({date:t.from}))} to ${esc(evLabel({date:t.to}))}</small></span><span class="mono">${n} of ${all.length}</span></button><div class="pr-bar"><i style="width:${all.length?Math.round(n/all.length*100):0}%"></i></div>`;
+  if(!open) return `<div class="trip">${head}</div>`;
+  const order=gs.map(([g,l])=>({ g, l, left:l.filter(i=>!i.on).length })).sort((a,b)=>(!a.left)-(!b.left));
+  return `<div class="trip">${head}${order.map(({g,l,left})=>{ const f=tripFold[t.id+"|"+g], shut=f===undefined?!left:f;
+      return `<section class="pg"><button type="button" class="pg-h" data-pgfold="${esc(t.id+"|"+g)}" aria-expanded="${!shut}"><b>${esc(g)}</b><span class="mono">${left?`${l.length-left} of ${l.length}`:"packed"}</span></button>${shut?"":`<ul>${l.slice().sort((a,b)=>(!!a.on)-(!!b.on)).map(i=>packRow(i.t,i.n,!!i.on,`data-titem="${esc(t.id+"|"+i.k)}"`)).join("")}</ul>`}</section>`; }).join("")}
+    <form class="pk-add" data-tadd="${esc(t.id)}"><input class="pka" placeholder="Add, like 2 t-shirts" aria-label="Add to this list" autocomplete="off"><select aria-label="Group">${gs.map(([g])=>`<option>${esc(g)}</option>`).join("")}<option>Other</option></select><button class="pick" type="submit">Add</button></form>
+    <div class="pr-a">${today>=t.from||n===all.length?`<button type="button" class="pick" data-thome="${esc(t.id)}">${t.home?"Start over":"Start over for the way home"}</button>`:""}<button type="button" class="pick" data-tdone="${esc(t.id)}">Done with this list</button></div></div>`;
+}
+function tripFormHTML(){
+  const b=(template&&template.trip_base)||null; if(!tripForm) return `<button type="button" class="pick" id="tp-new">New packing list</button>`;
+  return `<form id="tp-f" class="tp-f"><input id="tp-name" placeholder="Where to" aria-label="Name of the trip" autocomplete="off"><div><label>From <input id="tp-from" type="date" value="${ymd(now())}"></label><label>Home <input id="tp-to" type="date" value="${addDays(ymd(now()),2)}"></label></div>`
+    + (b?`<div class="tp-m">${Object.keys(b.modules||{}).map(m=>`<label><input type="checkbox" value="${esc(m)}"> ${esc(m)}</label>`).join("")}</div>`:"") + `<div class="pr-a"><button class="btn primary" type="submit">Make the list</button><button type="button" class="pick" id="tp-x">Cancel</button></div></form>`;
+}
+function newTripItems(mods, nights){   // [name, number]: "n" the nights, "n+1" one more, anything else as it stands
+  const b=(template&&template.trip_base)||{ core:{ Bag:[["Phone, keys, wallet"],["Water bottle"]] }, modules:{} }, out={}; let o=0;
+  const add=(g,[t,num])=>{ out["i"+(++o)]={ g, t, ...(num?{ n:String(num).replace(/^n(\+(\d+))?$/,(_,__,p)=>String(Math.max(1,nights)+(+p||0))) }:{}), o, at:new Date().toISOString() }; };
+  Object.entries(b.core||{}).forEach(([g,l])=>l.forEach(x=>add(g,x))); mods.forEach(m=>((b.modules||{})[m]||[]).forEach(x=>add(m,x)));
+  return out;
+}
+function dayPackHTML(card, date){   // the gym, padel or beach bag for the day: one line, rows when opened
+  const extra=(packing.rules||[]).filter(r=>!r.removed&&r.date===date).map(r=>r.item), lists=((card&&card.date===date&&card.pack)||[]).map(p=>({ for:p.for, items:p.items.slice() }));
+  if(extra.length){ const x=lists.find(p=>p.for==="Extra"); if(x) extra.forEach(i=>{ if(!x.items.includes(i)) x.items.push(i); }); else lists.push({ for:"Extra", items:extra }); }
+  const nice=lists.filter(p=>p.for!=="Every day"&&p.items.length), t=k=>packed(date,k), add=`<form class="pk-add" data-pkadd="${esc(date)}"><input class="pka" placeholder="Add something to bring" aria-label="Add to the packing list" autocomplete="off"><button class="pick" type="submit">Add</button></form>`;
+  if(!lists.length) return "";
+  const sum=nice.map(p=>{ const d=p.items.filter(i=>t(p.for+"|"+i)).length; return `${esc(p.for.replace(/ \d\d:\d\d$/,""))} ${d} of ${p.items.length}`; }).join(" · ")||"the every-day things";
+  return `<div class="trip day"><button type="button" class="tr-hd" id="dp-t" aria-expanded="${dayPackOpen}"><span><b>Bag</b><small>${sum}</small></span></button>${dayPackOpen?nice.concat(lists.filter(p=>p.for==="Every day")).map(p=>`<section class="pg"><div class="pg-h"><b>${esc(p.for)}</b></div><ul>${p.items.map(i=>packRow(i,"",t(p.for+"|"+i),`data-pack="${esc(date+"/"+p.for+"|"+i)}"`)).join("")}</ul></section>`).join("")+add:""}</div>`;
+}
+function renderTrips(n){
+  const today=ymd(n), el=document.getElementById("t-trip"), near=liveTrips().filter(t=>addDays(t.from,-3)<=today&&today<=addDays(t.to,1));
+  const busy=document.activeElement&&document.activeElement.closest&&document.activeElement.closest("#t-trip form, #tp form"); if(busy&&document.activeElement.value) return;
+  el.hidden=!CALM||!near.length; el.innerHTML=CALM?near.map(tripHTML).join(""):"";
+  const tp=document.getElementById("tp"); if(CALM) tp.innerHTML=liveTrips().filter(t=>!near.includes(t)).map(tripHTML).join("")+tripFormHTML();
+}
+document.querySelector(".wrap").addEventListener("click",ev=>{
+  const q=s=>ev.target.closest(s), of=id=>trips.trips.find(t=>t.id===id), ts=new Date().toISOString();
+  if(q("#dp-t")){ dayPackOpen=!dayPackOpen; render(); return; }
+  if(q("#tp-new")){ tripForm=true; render(); document.getElementById("tp-name").focus(); return; }
+  if(q("#tp-x")){ tripForm=false; render(); return; }
+  let b=q("button[data-trip]"); if(b){ tripOpen=tripOpen===b.dataset.trip?null:b.dataset.trip; ls.set("overblik.tripOpen",tripOpen); render(); return; }
+  if((b=q("button[data-pgfold]"))){ tripFold[b.dataset.pgfold]=b.getAttribute("aria-expanded")==="true"; render(); return; }
+  if((b=q("button[data-titem]"))){ const [id,k]=b.dataset.titem.split("|"), i=of(id).items[k]; i.on=!i.on; i.at=ts; tripSave(); return; }
+  if((b=q("button[data-thome]"))){ const t=of(b.dataset.thome); t.home=true; t.updated=ts; Object.values(t.items).forEach(i=>{ i.on=false; i.at=ts; }); Object.keys(tripFold).forEach(k=>delete tripFold[k]); tripSave(); return; }
+  if((b=q("button[data-tdone]"))){ const t=of(b.dataset.tdone); t.done=ts; t.updated=ts; tripSave(); return; }
+});
+document.querySelector(".wrap").addEventListener("submit",ev=>{ const ts=new Date().toISOString();
+  const a=ev.target.closest("form[data-tadd]"); if(a){ ev.preventDefault(); const i=a.querySelector("input"), raw=i.value.trim(); if(!raw) return; const m=raw.match(/^(\d+)\s*x?\s+(.+)$/), t=trips.trips.find(x=>x.id===a.dataset.tadd);
+    t.items[uid()]={ g:a.querySelector("select").value, t:m?m[2]:raw, ...(m?{ n:m[1] }:{}), o:1+Math.max(0,...Object.values(t.items).map(x=>x.o||0)), at:ts }; i.value=""; i.blur(); tripSave(); return; }
+  if(ev.target.id!=="tp-f") return; ev.preventDefault();
+  const v=id=>document.getElementById(id).value, name=v("tp-name").trim(), from=v("tp-from"), to=v("tp-to"); if(!name||!from||!to||to<from){ document.getElementById(!name?"tp-name":"tp-to").focus(); return; }
+  const t={ id:uid(), name, from, to, created:ts, updated:ts, items:newTripItems([...ev.target.querySelectorAll(".tp-m input:checked")].map(x=>x.value), nightsOf(from,to)) };
+  trips.trips.push(t); tripOpen=t.id; ls.set("overblik.tripOpen",tripOpen); tripForm=false; document.activeElement&&document.activeElement.blur(); tripSave(); });
+TAPS.unshift(["[data-titem], [data-trip], [data-pgfold], [data-thome], [data-tdone], #tp-new, #tp-f button","trip"],["#dp-t","bag"]);
 // =====================================================================
 // 5. Interactions
 // =====================================================================
@@ -4260,7 +4645,7 @@ document.getElementById("b-toggle").addEventListener("click",()=>{ backlogOpen=!
 document.querySelector(".wrap").addEventListener("click",e=>{ if(!e.target.closest("#i-stale")) return;   // open the backlog at the first stale item
   backlogOpen=true; ls.set("overblik.backlogOpen",true); render(); const t=document.querySelector("#backlog li.tri, #groups li.tri"); if(t) t.scrollIntoView({block:"center"}); });
 document.querySelector(".wrap").addEventListener("click",e=>{
-  const ed=e.target.closest("button[data-edit]"); if(ed){ const w=ed.dataset.where||"list"; if(editing===ed.dataset.edit&&editWhere===w){ editing=null; render(); return; } editing=ed.dataset.edit; editWhere=w; render(); const f=document.getElementById("e-text"); if(f) f.focus(); return; }
+  const ed=e.target.closest("button[data-edit]"); if(ed){ const w=ed.dataset.where||editPlace(ed.dataset.edit); if(editing===ed.dataset.edit&&editWhere===w){ editing=null; render(); return; } editing=ed.dataset.edit; editWhere=w; render(); const f=document.getElementById("e-text"); if(f) f.focus(); return; }
   if(e.target.closest("#e-cancel")){ editing=null; render(); return; }
   const rc=e.target.closest("button[data-rc]");
   if(rc){   // a repeating item that keeps not getting done: keep it, halve how often, or drop it
@@ -4278,6 +4663,7 @@ document.querySelector(".wrap").addEventListener("click",e=>{
     const rd=(document.getElementById("e-rd")||{}).value||"", rt=(document.getElementById("e-rt")||{}).value||"", rWas=it&&it.remind?it.remind.date+"|"+(it.remind.time||""):"|", rNow=rd?rd+"|"+rt:"|";   // 18 Dec
     editing=null;
     if(it && text && (rNow!==rWas || text!==it.text || b!==it.block || r!==(it.repeat||null) || !same(on,it.on) || bv!==byWas || pv!==pjWas)){
+      if(b!==it.block){ it.nosuggest=true; delete it.sorted; }   // his own choice of block stays (26 Dec)
       it.text=text; it.block=b; if(b==="note"){ delete it.repeat; delete it.due; delete it.on; delete it.by; }
       if(rNow!==rWas) setRemind(it, b==="note"||b==="app"?"":rd, rt); else if(it.remind && !BLOCKS.includes(b)) setRemind(it,"");
       if(pv!==pjWas){ if(pv){ it.project=pv; delete it.noproject; } else { delete it.project; it.noproject=true; } }
@@ -4318,21 +4704,23 @@ document.getElementById("cap-form").addEventListener("submit",e=>{
     const cal=document.getElementById("ev-cal");
     if(cal.value==="OOO"){ ooo.items.push({ id:uid(), date:v.date, start:v.start, end:v.end, why:v.title||null, created:ts, updated:ts }); ooo.dirty=true; ls.set("overblik.ooo",ooo);
       capDone(); sync("ooo"); return; }
-    events.items.push({ id:uid(), title:v.title, calendar:cal.value, date:v.date, start:v.start, end:v.end, ...(capBell?{ alert:true }:{}), created:ts, updated:ts }); events.dirty=true; ls.set("overblik.events",events); finishConvert();
+    events.items.push({ id:uid(), title:v.title, calendar:cal.value, date:v.date, start:v.start, end:v.end, ...(v.until?{ until:v.until }:{}), ...(capBell?{ alert:true }:{}), created:ts, updated:ts }); events.dirty=true; ls.set("overblik.events",events); finishConvert();
     capDone(); sync("event"); return;
   }
-  if(block==="idea"){ tbAddIdea(text, "Captured in Overblik"); inp.value=""; chipByHand=false; capMenu=false; showBlock(capGuess("")); render(); inp.focus(); tbSync(); return; }
-  if(block==="grocery"){ grAdd(text); inp.value=""; chipByHand=false; capMenu=false; showBlock(capGuess("")); render(); inp.focus(); sync("groceries"); return; }
+  if(block==="idea"){ tbAddIdea(text, "Captured in Overblik"); inp.value=""; chipByHand=false; capMenu=false; showBlock(capGuess("")); render(); inp.focus(); capSaid("Kept as an idea, for Saturday's Tankebænken."); tbSync(); return; }
+  if(block==="grocery"){ grAdd(text); inp.value=""; chipByHand=false; capMenu=false; showBlock(capGuess("")); render(); inp.focus(); capSaid("On the grocery list."); sync("groceries"); return; }
   if(block==="note"){   // R2: kept as it was typed; Claude's triage or a tap in Notes may file it later
     items.push({ id:uid(), text, block:"note", created:ymd(now()), updated:ts, done:null }); meta.dirty=true; saveLocal(); inp.value="";
-    chipByHand=false; capMenu=false; showBlock(capGuess("")); render(); inp.focus(); sync("note"); return; }
+    chipByHand=false; capMenu=false; showBlock(capGuess("")); render(); inp.focus(); capSaid("Kept as a note. Claude reads it this evening and files it if there is something to do."); sync("note"); return; }
   const every=parseRepeat(text), pf=prepFor&&BLOCKS.includes(block)&&now()<=new Date(prepFor.until)?prepFor:null;
   const sf=stepFor&&BLOCKS.includes(block)&&now()<=new Date(stepFor.until)&&projById(stepFor.id)?stepFor:null;   // R7: + Step
   const by=BLOCKS.includes(block)&&!every?(parseBy(text, ymd(now()))||(pf?prepBy(pf.date):null)):null;
-  items.push({ id:uid(), text:bell?rmText(text):text, ...(bell?{ remind:{ date:bell.date, time:bell.time, at:ts } }:{}), block, created:ymd(now()), updated:ts, done:null, ...(by?{by}:{}), ...(pf?{ prep:{ id:pf.id, title:pf.title, date:pf.date } }:{}), ...(sf?{ project:sf.id }:{}), ...(every?{ repeat:every.repeat, ...(every.on?{on:every.on}:{}), due:firstOn(ymd(now()),every.on) }:{}) }); meta.dirty=true; saveLocal(); inp.value=""; render();
+  const byHand=chipByHand;
+  items.push({ id:uid(), ...(byHand&&CALM?{ hand:true }:{}), text:bell?rmText(text):text, ...(bell?{ remind:{ date:bell.date, time:bell.time, at:ts } }:{}), block, created:ymd(now()), updated:ts, done:null, ...(by?{by}:{}), ...(pf?{ prep:{ id:pf.id, title:pf.title, date:pf.date } }:{}), ...(sf?{ project:sf.id }:{}), ...(every?{ repeat:every.repeat, ...(every.on?{on:every.on}:{}), due:firstOn(ymd(now()),every.on) }:{}) }); meta.dirty=true; saveLocal(); inp.value=""; render();
   if(pf) prepFor.until=new Date(now().getTime()+10*60000).toISOString();
   if(sf) stepFor.until=new Date(now().getTime()+10*60000).toISOString();
   chipByHand=false; capMenu=false; syncBell(""); showBlock(capGuess("")); inp.focus();
+  saidTodo(items[items.length-1]);
   sync(bell?"reminder":"add");
 });
 document.querySelector(".wrap").addEventListener("click",e=>{

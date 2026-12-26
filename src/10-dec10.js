@@ -37,7 +37,7 @@ function lastBook(){ const newsId=(tbList("books").find(b=>b.kind==="news")||{})
 function renderYday(n){
   const el=document.getElementById("t-yday"), y=addDays(ymd(n),-1), c=dayFor(y,true);
   if(n.getHours()>=12 || !c || cuLeft===y){ el.hidden=true; el.innerHTML=""; return; }
-  const log=logBook.days[y]||{}, rows=(withTraining(c,y).events||[]).filter(e=>!(log[logKey(e)]||{}).status||cuTouched[y+"/"+logKey(e)]);
+  const log=logBook.days[y]||{}, rows=(withTraining(c,y).events||[]).filter(e=>!CALM||isHabit(e)).filter(e=>!(log[logKey(e)]||{}).status||cuTouched[y+"/"+logKey(e)]);
   if(!rows.length){ el.hidden=true; el.innerHTML=""; return; }
   const open=rows.filter(e=>!(log[logKey(e)]||{}).status).length, lb=lastBook();
   el.hidden=false;
@@ -46,7 +46,7 @@ function renderYday(n){
       let acts;
       if(isTrainingRow(e)) acts=`<div class="lg">${r.status==="done"?'<span class="st">Done · from the training app</span>':`<span class="st">Log it in the training app, or</span>${b("skipped","Skipped","bad")}${whyHTML(r,k)}`}</div>`;
       else if(/^læsning/i.test(e.name) && !r.status && lb) acts=`<div class="lg"><button type="button" data-curead="${k}">Read ${lb.minutes} min of ${esc(lb.book.title)}</button><button type="button" data-tbgo="read" data-cuother="1">Other</button>${b("skipped","Skipped","bad")}</div>`;
-      else acts=`<div class="lg">${[["done","Done","ok"],["partly","Partly","warn"],["skipped","Skipped","bad"]].filter(([st])=>!r.status||r.status===st).map(x=>b(...x)).join("")}${whyHTML(r,k)}</div>`;
+      else acts=`<div class="lg">${(CALM?[["done","Did it","ok"],["skipped","No","warn"]]:[["done","Done","ok"],["partly","Partly","warn"],["skipped","Skipped","bad"]]).filter(([st])=>!r.status||r.status===st).map(x=>b(...x)).join("")}${whyHTML(r,k)}</div>`;
       return `<li><div class="yd-n"><span>${esc(e.start)}</span>${esc(e.name)}</div>${acts}</li>`; }).join("") + `</ul>`;
 }
 document.querySelector(".wrap").addEventListener("click",ev=>{
@@ -128,7 +128,7 @@ function renderAhead(n){
     const line=(lab,txt)=>txt?`<div class="wa-l"><b>${lab}</b> ${txt}</div>`:"";
     return `<li class="${d.heavy?"heavy":""}"><div class="wa-h"><b>${esc(label(d.date))}</b>${d.heavy?'<span class="mono">heavy day</span>':""}</div>`
       + `<div class="wa-ev">${all.length?all.map(e=>`<span class="mono t">${esc(e.start)}</span> ${esc(e.name)}${e.kind==="work"&&e.end?` <span class="mono">to ${esc(e.end)}</span>`:""}`).join(" · "):"Nothing in the calendar"}</div>`
-      + line("Free at home", (d.windows||[]).map(w=>`${esc(w.start)} to ${esc(w.end)}`).join(", "))
+      + line(CALM?"":"Free at home", CALM?"":(d.windows||[]).map(w=>`${esc(w.start)} to ${esc(w.end)}`).join(", "))
       + bookedHTML(d.date) + ((d.windows||[]).filter(w=>HHMM.test(w.start||"")&&HHMM.test(w.end||"")).map(w=>bookHTML(d.date,w)).join("").replace(/^(.+)$/s,'<div class="bk-acts">$1</div>'))   // R5
       + line("Option", (d.options||[]).map(o=>`${esc(o.name)} ${esc(o.start)}`).join(", "))
       + line("Due", due.map(i=>esc(i.text.replace(/\s*\(\d+\s*m\)/i,""))).join("; "))

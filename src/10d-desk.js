@@ -263,6 +263,7 @@ function openDay(date){
     afterRender(()=>{ const col=document.getElementById("col-write"); if(col) col.scrollTop=0; flash(document.getElementById("wr-rec")); }); return; }
   const back=(()=>{ const [y1,m1]=monthOf(now()).split("-").map(Number), [y2,m2]=date.slice(0,7).split("-").map(Number); return (y1*12+m1)-(y2*12+m2); })();
   if(back>daysBack){ daysBack=back; loadDays(); }
+  if(CALM) document.body.classList.add("calm-days");   // the day record is behind the scenes; a search hit in it opens it
   showPage("tb");
   afterRender(()=>{ const li=byData("data-date", date); if(li){ const d=li.querySelector("details.d-more"); if(d) d.open=true; flash(li); } else flash(document.getElementById("days-sec")); });
 }
@@ -271,7 +272,7 @@ function openHit(h){
   if(h.kind==="todo" || (h.kind==="app" && h.open)){
     if(!h.open){ openDay(h.date); return; }
     if(h.kind==="app"){ appsOpen=true; ls.set("overblik.appsOpen",true); }
-    editing=h.id; editWhere="list"; showPage("todos");
+    editing=h.id; editWhere=editPlace(h.id); showPage("todos");
     const inList=()=>document.querySelector(`[data-edit="${CSS.escape(String(h.id))}"]:not([data-where])`);   // 13 Dec: not the copy under a block on Today
     afterRender(()=>{ const b=inList(), li=b&&b.closest("li");
       if(li && li.closest("#backlog") && !backlogOpen){ backlogOpen=true; ls.set("overblik.backlogOpen",true); render(); }

@@ -73,7 +73,7 @@ const TODAY = { date: '2026-01-06', generated: '2026-01-06T04:17:00+01:00', even
     await type('Husk pillen'); await page.fill('#rm-date', '2026-01-06'); await page.fill('#rm-time', '09:00'); await page.click('#cap-go'); assert.match(await page.textContent('#ev-prev'), /has passed/); assert.strictEqual(await page.inputValue('#cap'), 'Husk pillen'); await page.fill('#cap', '');
   });
   await check('"Set" only once the calendar has it; not confirmed is said loudly', async () => {
-    const txt = () => page.textContent('#t-rem'); assert.match(await txt(), /in your calendar by 12:05/);
+    const txt = () => page.textContent('#t-rem'); assert.match(await txt(), /in your calendar by 12:35/);
     await page.clock.setFixedTime(new Date('2026-01-06T13:30:00+01:00')); await page.evaluate(() => render()); assert.match(await txt(), /NOT confirmed/);
     const s = item('Husk at'); const r = hub('reminders.json'); r.items[s.id] = { for: { date: s.remind.date, time: null, at: s.remind.at }, date: '2026-01-06', time: '17:00' }; put('reminders.json', r);
     await page.evaluate(() => sync('t')); await page.waitForTimeout(200); await synced(); assert.match(await page.textContent(`#t-rem li:has([data-id="${s.id}"])`), /Set · today 17:00/); await page.evaluate(() => document.activeElement.blur()); await shot('today');

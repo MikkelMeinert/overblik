@@ -1,0 +1,125 @@
+// The calm view and the packing lists (26 Dec 2026), at 390 px and on the desk, on the made-up data of _r4_data.js.
+// Run: node tests/test_calm.js   (without _full.js: the calm view is the default)
+const { chromium } = require('playwright'), assert = require('assert'), path = require('path');
+const { mockRepos, CFG } = require('./_r4_data');
+const APP = 'file://' + path.resolve(__dirname, '..', 'index.html');
+let ok = 0, bad = 0;
+const check = async (name, fn) => { try { await fn(); ok++; console.log('ok    ' + name); } catch (e) { bad++; console.log('FAIL  ' + name + '\n      ' + String(e.message).split('\n').slice(0, 8).join(' ')); } };
+async function open(browser, time, change, width){
+  const m = mockRepos(), hub = m.repos['overblik-data'], errs = [];
+  const t = JSON.parse(hub['template.json']); t.habits = ['Meditation', 'Læsning']; t.planning = { max_items: 2 };
+  t.events.push({ name: 'Praktisk', kind: 'block', block: 'praktisk', source: 'x', days: ['thu'], start: '17:00', end: '18:00' }, { name: 'Hus', kind: 'block', block: 'hus', source: 'x', days: ['sun'], start: '11:00', end: '12:00' });
+  t.trip_base = { core: { Clothes: [['Underwear', 'n+1'], ['T-shirts', 'n'], ['Jacket', '1']], Bag: [['Keys']] }, modules: { Padel: [['Racket']], Winter: [['Gloves']] } };
+  hub['template.json'] = JSON.stringify(t); if (change) change(hub);
+  const ctx = await browser.newContext({ viewport: { width: width || 390, height: 844 }, timezoneId: 'Europe/Copenhagen', locale: 'en-GB' });
+  await ctx.clock.install({ time: new Date(time) });
+  await ctx.route('https://api.github.com/**', m.handler); await ctx.route('https://fonts.googleapis.com/**', r => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
+  const page = await ctx.newPage(); page.on('pageerror', e => errs.push(e.message));
+  await page.goto(APP); await page.evaluate(c => localStorage.setItem('overblik.cfg', JSON.stringify(c)), CFG); await page.reload();
+  const idle = async () => { await page.waitForTimeout(250); await page.waitForFunction(() => !tbBusy && !syncing && /synced/.test(document.getElementById('status').textContent), null, { timeout: 8000 }); await page.waitForTimeout(100); };
+  await idle(); return { ctx, page, errs, hub, idle, json: f => JSON.parse(hub[f]) };
+}
+const go = (p, t) => p.evaluate(t => showPage(t), t), text = (p, s) => p.$eval(s, e => e.innerText);
+(async () => {
+  const browser = await chromium.launch();
+  let o = await open(browser, '2026-01-06T21:10:00+01:00'), { page } = o;   // a Tuesday evening
+  await check('five tabs, all within 390 px; Tomorrow is a switch on Today; nothing runs off the side on any page', async () => {
+    const tabs = await page.$$eval('#tabs button', l => l.filter(b => b.getClientRects().length).map(b => b.innerText.trim()));
+    assert.deepStrictEqual(tabs, ['Today', 'To-dos', 'Journal', 'Week']);
+    for (const p of ['today', 'todos', 'tb', 'week']) { await go(page, p); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= 390), p); }
+  });
+  await check('only habits ask; work and other rows are a time and a name until tapped', async () => {
+    await go(page, 'today');
+    const rows = await page.$$eval('#tl > li', l => l.map(x => [x.querySelector('.name').textContent.trim(), [...x.querySelectorAll('[data-log]')].map(b => b.textContent).join('/')]));
+    assert.deepStrictEqual(rows, [['Meditation', 'Did it/Not today'], ['Work', ''], ['Call home', ''], ['Læsning', 'Not today']]);
+    await page.click('#tl [data-calm$="|Work"]'); assert.match(await text(page, '#tl > li:nth-child(2)'), /Done[\s\S]*Skipped/); await page.click('#tl [data-calm$="|Work"]');
+    await page.click('#tl [data-log$="|Meditation"][data-st="skipped"]'); await o.idle();
+    assert.strictEqual(o.json('log.json').days['2026-01-06']['07:00|Meditation'].status, 'skipped');
+  });
+  await check('one line about the day goes to log.json and can be taken back', async () => {
+    await page.fill('#cl-in', 'Made-up line about the day'); await page.press('#cl-in', 'Enter'); await o.idle();
+    const e = Object.entries(o.json('log.json').days['2026-01-06']).find(([k]) => k.startsWith('_n|')); assert.strictEqual(e[1].text, 'Made-up line about the day');
+    await page.click('[data-clrm]'); await o.idle(); assert.ok(o.json('log.json').days['2026-01-06'][e[0]].cleared);
+  });
+  await check('every open to-do has the date of its block, two a block here, nothing in a backlog', async () => {
+    await go(page, 'todos'); assert.match(await text(page, '.share'), /2 hours a week, about 2%/);
+    await page.click('#lt-t').catch(() => {});
+    const g = await page.$$eval('#tq .group', l => l.map(s => [s.querySelector('.name').textContent, s.querySelectorAll('.item').length]));
+    assert.deepStrictEqual(g.slice(0, 3), [['Thu 17:00', 2], ['Sun 11:00', 2], ['Thu 15 Jan 17:00', 1]]);
+    assert.ok(!(await page.isVisible('#backlog')) && !(await page.isVisible('#groups')) && !(await page.isVisible('#tab-td-n')));
+  });
+  await check('a new to-do says at once when it will be done', async () => {
+    await page.fill('#cap', 'Ring til tandlægen'); await page.dispatchEvent('#cap', 'input'); await page.press('#cap', 'Enter'); await o.idle();
+    assert.match(await text(page, '#cap-said'), /^Placed: Thu 15 Jan 17:00, Praktisk/);
+  });
+  await check('an event over several days is read from his words and sent with its last day', async () => {
+    const p = await page.evaluate(() => ['Skovtur med klubben fra 3. maj til 9 maj 2028', 'skovtur 3-9 maj 2028', 'Sommerhus 28. december til 2. januar', 'Fjeldtur 5/2 til 12/2', '14 marts kl 15 til 18 fødselsdag', '5 dec 10-12 julefrokost', 'køb 2-3 roser', 'fredag 18.30-20 beach']
+      .map(t => { const e = parseEvent(t); return e && [e.date, e.until || null, e.title]; }));
+    assert.deepStrictEqual(p, [['2028-05-03', '2028-05-09', 'Skovtur med klubben'], ['2028-05-03', '2028-05-09', 'Skovtur'], ['2026-12-28', '2027-01-02', 'Sommerhus'], ['2026-02-05', '2026-02-12', 'Fjeldtur'],
+      ['2026-03-14', null, 'Fødselsdag'], ['2026-12-05', null, 'Julefrokost'], ...p.slice(6)]);
+    assert.ok(!p[6] || !p[6][1]); assert.strictEqual(p[7][1], null);
+    await page.fill('#cap', 'Skovtur 3-9 maj 2028'); await page.dispatchEvent('#cap', 'input'); assert.match(await text(page, '#ev-prev'), /to Tue 9 May, all day · Skovtur/);
+    await page.press('#cap', 'Enter'); await o.idle(); const e = o.json('events.json').items.find(x => x.title === 'Skovtur');
+    assert.deepStrictEqual([e.date, e.until, e.start, e.end], ['2028-05-03', '2028-05-09', '00:00', '23:59']);
+  });
+  await check('Journal holds what he wrote, whole, over months; the day record of blocks is not on it', async () => {
+    await go(page, 'tb'); assert.ok(!(await page.isVisible('#days-sec'))); assert.ok(await page.isVisible('#tb-read'), 'reading first');
+    await page.click('.tb-tabs [data-tb="journal"]'); const t = await text(page, '#tb-j-list');
+    assert.match(t, /A quiet Sunday with long walks by the lakes[\s\S]*The first snow, and the bakery was closed/); assert.ok(!/Work|Skift pærer/.test(t));
+  });
+  await check('Week shows the habits by name; the charts and people wait behind one link', async () => {
+    await go(page, 'week'); assert.match(await text(page, '#hb'), /Meditation\s+2 of 3/); assert.ok(!(await page.isVisible('#pp-sec')));
+    await page.click('#more-t'); assert.ok(await page.isVisible('#pp-sec')); assert.ok(!(await page.isVisible('#pw-sec')));
+  });
+  await check('a packing list from the base: clothes counted from the nights, the modules he picks', async () => {
+    await go(page, 'todos'); await page.click('#tp-new'); await page.fill('#tp-name', 'Bjergby'); await page.fill('#tp-from', '2026-01-08'); await page.fill('#tp-to', '2026-01-11');
+    await page.check('.tp-m input[value="Padel"]'); await page.click('#tp-f [type=submit]'); await o.idle();
+    const t = o.json('trips.json').trips[0]; assert.deepStrictEqual(Object.values(t.items).map(i => [i.g, i.n || '', i.t]), [['Clothes', '4', 'Underwear'], ['Clothes', '3', 'T-shirts'], ['Clothes', '1', 'Jacket'], ['Bag', '', 'Keys'], ['Padel', '', 'Racket']]);
+  });
+  await check('on Today it opens to rows in groups; a packed group folds; the same list starts over for the way home', async () => {
+    await go(page, 'today'); await page.click('#t-trip [data-titem$="i4"]'); await o.idle();
+    assert.strictEqual(await page.$$eval('#t-trip .pg-h', l => l.map(b => b.textContent + b.getAttribute('aria-expanded')).pop()), 'Bagpackedfalse', 'last and shut');
+    await page.fill('#t-trip [data-tadd] input', '2 bøger'); await page.selectOption('#t-trip [data-tadd] select', 'Bag'); await page.press('#t-trip [data-tadd] input', 'Enter'); await o.idle();
+    assert.ok(Object.values(o.json('trips.json').trips[0].items).some(i => i.t === 'bøger' && i.n === '2' && i.g === 'Bag'));
+    assert.match(await text(page, '#t-trip .tr-hd'), /1 of 6/);
+    for (const k of ['i1', 'i2', 'i3', 'i5']) await page.click(`#t-trip [data-titem$="|${k}"]`);
+    if (await page.$('#t-trip .pg-h[aria-expanded="false"]:has-text("1 of 2")')) await page.click('#t-trip .pg-h:has-text("Bag")');
+    await page.click('#t-trip .pr:not(.on) button'); await o.idle(); await page.click('[data-thome]'); await o.idle();
+    assert.match(await text(page, '#t-trip .tr-hd'), /Pack for home: Bjergby[\s\S]*0 of 6/);
+    await page.click('[data-tdone]'); await o.idle(); assert.ok(!(await page.isVisible('#t-trip')) && o.json('trips.json').trips[0].done);
+  });
+  await check('ticks from two devices meet per thing', async () => {
+    const r = await page.evaluate(() => MERGE.trips()([{ id: 't', updated: '1', items: { a: { on: true, at: '5' }, b: { on: false, at: '1' } } }], [{ id: 't', updated: '2', name: 'N', items: { a: { on: false, at: '1' }, b: { on: true, at: '4' }, c: { at: '3' } } }]));
+    assert.deepStrictEqual(r, [{ id: 't', updated: '2', name: 'N', items: { a: { on: true, at: '5' }, b: { on: true, at: '4' }, c: { at: '3' } } }]);
+  });
+  await check('no page errors', async () => assert.deepStrictEqual(o.errs, []));
+  await o.ctx.close();
+  o = await open(browser, '2026-01-07T09:00:00+01:00', hub => {
+    hub['triage.json'] = JSON.stringify({ generated: 'x', items: { o1: { text: 'Ring til banken (20m)', minutes: 20, importance: 2, kind: 'todo', block: 'hus' }, o5: { text: 'Book tandlæge', minutes: 10, importance: 2, kind: 'todo', block: 'fremtid' } } });
+    const b = JSON.parse(hub['inbox.json']); b.items.find(i => i.id === 'o5').hand = true; hub['inbox.json'] = JSON.stringify(b);
+    hub['yesterday.json'] = JSON.stringify({ date: '2026-01-06', events: [{ start: '08:00', end: '16:00', name: 'Work', kind: 'work' }, { start: '16:15', end: '16:25', name: 'Meditation, home', kind: 'quiet' }] }); });
+  page = o.page;
+  await check('Claude moves a to-do to its block by itself, and says so; one he placed by hand stays', async () => {
+    await o.idle(); const i = o.json('inbox.json').items; assert.strictEqual(i.find(x => x.id === 'o1').block, 'hus'); assert.strictEqual(i.find(x => x.id === 'o5').block, 'praktisk');
+    await go(page, 'todos'); if (await page.$('#lt-t[aria-expanded=false]')) await page.click('#lt-t'); assert.match(await text(page, '#tq'), /Ring til banken\s+Claude moved it here from Praktisk/);
+    await page.click('#tq [data-edit="o1"]'); await page.selectOption('#e-block', 'praktisk'); await page.click('#e-save'); await o.idle(); await page.evaluate(() => sync('x')); await o.idle();
+    assert.strictEqual(o.json('inbox.json').items.find(x => x.id === 'o1').block, 'praktisk', 'his own choice is not moved again');
+  });
+  await check('an app idea and a search hit open their edit form where he can see it', async () => {
+    await page.evaluate(() => { appsOpen = true; render(); }); await page.click('#apps [data-edit="a1"]'); assert.ok(await page.isVisible('#apps #e-text')); await page.click('#e-cancel');
+    await page.evaluate(() => { laterOpen = false; render(); openHit({ kind: 'todo', id: 'o3', open: true }); }); await page.waitForTimeout(150); assert.ok(await page.isVisible('#tq #e-text'));
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= 390), 'the open form fits the phone'); await page.focus('#e-text'); await go(page, 'week'); await page.waitForTimeout(100); assert.ok(await page.isVisible('#wa'), 'a tab works while a field is open');
+    await go(page, 'todos'); await page.click('#e-cancel');
+  });
+  await check('yesterday asks about the habit only', async () => { await go(page, 'today'); assert.match(await text(page, '#t-yday'), /Meditation, home/); assert.ok(!/Work/.test(await text(page, '#t-yday'))); });
+  await check('no page errors, second visit', async () => assert.deepStrictEqual(o.errs, []));
+  await o.ctx.close();
+  o = await open(browser, '2026-01-07T09:00:00+01:00', null, 1280); page = o.page;
+  await check('on the desk: today, the to-dos and the journal side by side, without the day record; the full app is one tap away', async () => {
+    assert.ok(await page.isVisible('#tl') && await page.isVisible('#tq') && await page.isVisible('#tb-j-text') && !(await page.isVisible('#wr-rec')) && !(await page.isVisible('#seg')));
+    assert.ok(await page.evaluate(() => [...document.querySelectorAll('.desk .col')].every(c => c.scrollWidth <= c.clientWidth + 1)), 'no column runs off its side');
+    await page.click('#f-setup'); await page.click('#view-t'); await page.waitForTimeout(500); assert.ok(await page.isVisible('#groups') && !(await page.isVisible('#tq')));
+    assert.deepStrictEqual(o.errs, []);
+  });
+  await browser.close(); console.log(`\n${ok} of ${ok + bad} checks passed`); process.exit(bad ? 1 : 0);
+})();

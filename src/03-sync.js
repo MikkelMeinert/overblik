@@ -152,7 +152,7 @@ async function sync(reason){
     try{ await readArchive(); }catch(e){ console.warn(e); }
     await syncFile(HUB_FILES.inbox, reason);   // the inbox first: if it cannot be read or written, the sync failed
     try{ await archiveOld(); }catch(e){ console.warn(e); }   // an archive that could not be written leaves the inbox as it was
-    for(const k of ["choices","accepts","ooo","events","packing","packTicks","targets","log","sessions","weekPlan","projects","people","groceries"]){
+    for(const k of ["choices","accepts","ooo","events","packing","packTicks","targets","log","sessions","weekPlan","projects","people","groceries","trips"]){
       try{ await syncFile(HUB_FILES[k]); }catch(e){ console.warn(e); }   // a change that could not be written stays queued; the inbox sync still counts
     }
     try{ await syncUsage(); }catch(e){ console.warn(e); }
@@ -161,6 +161,7 @@ async function sync(reason){
     await loadCards();
     loadDays();   // R3: the day record, read in the background (it never holds up a sync)
     logTraining(); if(logBook.dirty){ try{ await syncFile(HUB_FILES.log); }catch(e){ console.warn(e); } }
+    if(sortFromTriage()){ try{ await syncFile(HUB_FILES.inbox, "sorted"); }catch(e){ console.warn(e); } }   // 26 Dec: Claude moves a to-do to its block
     if(fileFromTriage()){ try{ await syncFile(HUB_FILES.inbox, "filed"); }catch(e){ console.warn(e); } }   // R2: notes Claude filed, after the inbox merge
 
     const wk=fillWeek(now());   // 18 Dec: this week's groceries and their to-dos, once, after both files were read

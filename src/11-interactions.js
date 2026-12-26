@@ -40,7 +40,7 @@ document.getElementById("b-toggle").addEventListener("click",()=>{ backlogOpen=!
 document.querySelector(".wrap").addEventListener("click",e=>{ if(!e.target.closest("#i-stale")) return;   // open the backlog at the first stale item
   backlogOpen=true; ls.set("overblik.backlogOpen",true); render(); const t=document.querySelector("#backlog li.tri, #groups li.tri"); if(t) t.scrollIntoView({block:"center"}); });
 document.querySelector(".wrap").addEventListener("click",e=>{
-  const ed=e.target.closest("button[data-edit]"); if(ed){ const w=ed.dataset.where||"list"; if(editing===ed.dataset.edit&&editWhere===w){ editing=null; render(); return; } editing=ed.dataset.edit; editWhere=w; render(); const f=document.getElementById("e-text"); if(f) f.focus(); return; }
+  const ed=e.target.closest("button[data-edit]"); if(ed){ const w=ed.dataset.where||editPlace(ed.dataset.edit); if(editing===ed.dataset.edit&&editWhere===w){ editing=null; render(); return; } editing=ed.dataset.edit; editWhere=w; render(); const f=document.getElementById("e-text"); if(f) f.focus(); return; }
   if(e.target.closest("#e-cancel")){ editing=null; render(); return; }
   const rc=e.target.closest("button[data-rc]");
   if(rc){   // a repeating item that keeps not getting done: keep it, halve how often, or drop it
@@ -58,6 +58,7 @@ document.querySelector(".wrap").addEventListener("click",e=>{
     const rd=(document.getElementById("e-rd")||{}).value||"", rt=(document.getElementById("e-rt")||{}).value||"", rWas=it&&it.remind?it.remind.date+"|"+(it.remind.time||""):"|", rNow=rd?rd+"|"+rt:"|";   // 18 Dec
     editing=null;
     if(it && text && (rNow!==rWas || text!==it.text || b!==it.block || r!==(it.repeat||null) || !same(on,it.on) || bv!==byWas || pv!==pjWas)){
+      if(b!==it.block){ it.nosuggest=true; delete it.sorted; }   // his own choice of block stays (26 Dec)
       it.text=text; it.block=b; if(b==="note"){ delete it.repeat; delete it.due; delete it.on; delete it.by; }
       if(rNow!==rWas) setRemind(it, b==="note"||b==="app"?"":rd, rt); else if(it.remind && !BLOCKS.includes(b)) setRemind(it,"");
       if(pv!==pjWas){ if(pv){ it.project=pv; delete it.noproject; } else { delete it.project; it.noproject=true; } }
@@ -98,21 +99,23 @@ document.getElementById("cap-form").addEventListener("submit",e=>{
     const cal=document.getElementById("ev-cal");
     if(cal.value==="OOO"){ ooo.items.push({ id:uid(), date:v.date, start:v.start, end:v.end, why:v.title||null, created:ts, updated:ts }); ooo.dirty=true; ls.set("overblik.ooo",ooo);
       capDone(); sync("ooo"); return; }
-    events.items.push({ id:uid(), title:v.title, calendar:cal.value, date:v.date, start:v.start, end:v.end, ...(capBell?{ alert:true }:{}), created:ts, updated:ts }); events.dirty=true; ls.set("overblik.events",events); finishConvert();
+    events.items.push({ id:uid(), title:v.title, calendar:cal.value, date:v.date, start:v.start, end:v.end, ...(v.until?{ until:v.until }:{}), ...(capBell?{ alert:true }:{}), created:ts, updated:ts }); events.dirty=true; ls.set("overblik.events",events); finishConvert();
     capDone(); sync("event"); return;
   }
-  if(block==="idea"){ tbAddIdea(text, "Captured in Overblik"); inp.value=""; chipByHand=false; capMenu=false; showBlock(capGuess("")); render(); inp.focus(); tbSync(); return; }
-  if(block==="grocery"){ grAdd(text); inp.value=""; chipByHand=false; capMenu=false; showBlock(capGuess("")); render(); inp.focus(); sync("groceries"); return; }
+  if(block==="idea"){ tbAddIdea(text, "Captured in Overblik"); inp.value=""; chipByHand=false; capMenu=false; showBlock(capGuess("")); render(); inp.focus(); capSaid("Kept as an idea, for Saturday's Tankebænken."); tbSync(); return; }
+  if(block==="grocery"){ grAdd(text); inp.value=""; chipByHand=false; capMenu=false; showBlock(capGuess("")); render(); inp.focus(); capSaid("On the grocery list."); sync("groceries"); return; }
   if(block==="note"){   // R2: kept as it was typed; Claude's triage or a tap in Notes may file it later
     items.push({ id:uid(), text, block:"note", created:ymd(now()), updated:ts, done:null }); meta.dirty=true; saveLocal(); inp.value="";
-    chipByHand=false; capMenu=false; showBlock(capGuess("")); render(); inp.focus(); sync("note"); return; }
+    chipByHand=false; capMenu=false; showBlock(capGuess("")); render(); inp.focus(); capSaid("Kept as a note. Claude reads it this evening and files it if there is something to do."); sync("note"); return; }
   const every=parseRepeat(text), pf=prepFor&&BLOCKS.includes(block)&&now()<=new Date(prepFor.until)?prepFor:null;
   const sf=stepFor&&BLOCKS.includes(block)&&now()<=new Date(stepFor.until)&&projById(stepFor.id)?stepFor:null;   // R7: + Step
   const by=BLOCKS.includes(block)&&!every?(parseBy(text, ymd(now()))||(pf?prepBy(pf.date):null)):null;
-  items.push({ id:uid(), text:bell?rmText(text):text, ...(bell?{ remind:{ date:bell.date, time:bell.time, at:ts } }:{}), block, created:ymd(now()), updated:ts, done:null, ...(by?{by}:{}), ...(pf?{ prep:{ id:pf.id, title:pf.title, date:pf.date } }:{}), ...(sf?{ project:sf.id }:{}), ...(every?{ repeat:every.repeat, ...(every.on?{on:every.on}:{}), due:firstOn(ymd(now()),every.on) }:{}) }); meta.dirty=true; saveLocal(); inp.value=""; render();
+  const byHand=chipByHand;
+  items.push({ id:uid(), ...(byHand&&CALM?{ hand:true }:{}), text:bell?rmText(text):text, ...(bell?{ remind:{ date:bell.date, time:bell.time, at:ts } }:{}), block, created:ymd(now()), updated:ts, done:null, ...(by?{by}:{}), ...(pf?{ prep:{ id:pf.id, title:pf.title, date:pf.date } }:{}), ...(sf?{ project:sf.id }:{}), ...(every?{ repeat:every.repeat, ...(every.on?{on:every.on}:{}), due:firstOn(ymd(now()),every.on) }:{}) }); meta.dirty=true; saveLocal(); inp.value=""; render();
   if(pf) prepFor.until=new Date(now().getTime()+10*60000).toISOString();
   if(sf) stepFor.until=new Date(now().getTime()+10*60000).toISOString();
   chipByHand=false; capMenu=false; syncBell(""); showBlock(capGuess("")); inp.focus();
+  saidTodo(items[items.length-1]);
   sync(bell?"reminder":"add");
 });
 document.querySelector(".wrap").addEventListener("click",e=>{
