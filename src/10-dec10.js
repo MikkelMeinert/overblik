@@ -37,7 +37,7 @@ function lastBook(){ const newsId=(tbList("books").find(b=>b.kind==="news")||{})
 function renderYday(n){
   const el=document.getElementById("t-yday"), y=addDays(ymd(n),-1), c=dayFor(y,true);
   if(n.getHours()>=12 || !c || cuLeft===y){ el.hidden=true; el.innerHTML=""; return; }
-  const log=logBook.days[y]||{}, rows=(withTraining(c,y).events||[]).filter(e=>!CALM||isHabit(e)).filter(e=>!(log[logKey(e)]||{}).status||cuTouched[y+"/"+logKey(e)]);
+  const log=logBook.days[y]||{}, rows=(withTraining(c,y).events||[]).filter(e=>!CALM||(isHabit(e)&&!isWorkout(e))).filter(e=>!(log[logKey(e)]||{}).status||cuTouched[y+"/"+logKey(e)]);
   if(!rows.length){ el.hidden=true; el.innerHTML=""; return; }
   const open=rows.filter(e=>!(log[logKey(e)]||{}).status).length, lb=lastBook();
   el.hidden=false;

@@ -2610,7 +2610,7 @@ function lastBook(){ const newsId=(tbList("books").find(b=>b.kind==="news")||{})
 function renderYday(n){
   const el=document.getElementById("t-yday"), y=addDays(ymd(n),-1), c=dayFor(y,true);
   if(n.getHours()>=12 || !c || cuLeft===y){ el.hidden=true; el.innerHTML=""; return; }
-  const log=logBook.days[y]||{}, rows=(withTraining(c,y).events||[]).filter(e=>!CALM||isHabit(e)).filter(e=>!(log[logKey(e)]||{}).status||cuTouched[y+"/"+logKey(e)]);
+  const log=logBook.days[y]||{}, rows=(withTraining(c,y).events||[]).filter(e=>!CALM||(isHabit(e)&&!isWorkout(e))).filter(e=>!(log[logKey(e)]||{}).status||cuTouched[y+"/"+logKey(e)]);
   if(!rows.length){ el.hidden=true; el.innerHTML=""; return; }
   const open=rows.filter(e=>!(log[logKey(e)]||{}).status).length, lb=lastBook();
   el.hidden=false;
@@ -4351,7 +4351,11 @@ HUB_FILES.groceries = { path:"groceries.json", field:"items", store:"overblik.gr
 const CALM = (window.OVERBLIK_VIEW || ls.get("overblik.view","calm"))!=="full";   // OVERBLIK_VIEW: the older suites (tests/_full.js)
 document.body.classList.toggle("calm", CALM);
 const habitNames = () => ((template&&Array.isArray(template.habits)&&template.habits)||["Meditation","Læsning"]).map(h=>String(h).toLowerCase());
-const isHabit = e => habitNames().some(h=>String((e&&e.name)||"").toLowerCase().startsWith(h));
+const isHabit = e => { const nm=String((e&&e.name)||"").toLowerCase(); return habitNames().some(h=>nm.startsWith(h)&&!/[a-zæøå]/.test(nm[h.length]||"")); };   // whole words: Hus is not Husk
+// How a habit is counted without asking twice (26 Dec): a workout from the training app alone; a to-do block when something
+// in it was ticked, and only a block that ended with nothing ticked asks; Tankebænken and reading also from what he wrote and read.
+const isWorkout = e => !!e && (e.kind==="body"||e.kind==="sport") && isTrainingRow(e) && !Object.values(SPORT_MATCH).some(re=>re.test(e.name||""));
+const habitName = r => isWorkout(r) ? "Training" : r.name;
 const box = it => `<button class="box" aria-label="Mark done" data-id="${esc(it.id)}"><svg viewBox="0 0 12 12" fill="none" stroke-width="2"><path d="M2 6.5l2.5 2.5L10 3.5"/></svg></button>`;
 
 // ---- Today and Tomorrow: a row is a time and a name. What asks: a habit once it has started. What shows: a block's list.
@@ -4368,7 +4372,8 @@ function calmRow(day, date, e, nowMin){
     h+=`<ul class="items">${list.map(it=>calmItem(it, "day", doneOn(it,date))).join("")}</ul>`+(list.length||tb?"":`<div class="meta">Nothing for this one.</div>`); }
   if(nowMin!=null && tb) h+=`<div class="lg"><button type="button" data-tbgo="journal">Write</button><button type="button" data-tbgo="read">Read</button><button type="button" data-tbgo="ideas">Ideas</button></div>`;
   if(nowMin!=null && read && !r.status) h+=readRowHTML(date, e, started).replace(/<\/div>$/, (started?calmHabit(date,e,r).replace(/<button[^>]*data-st="done"[^>]*>.*?<\/button>/,""):"")+"</div>");
-  else if(!agenda && isHabit(e) && (started||r.status)) h+=`<div class="lg">${calmHabit(date,e,r)}</div>`;
+  else if(agenda && isHabit(e) && nowMin!=null && r.status!=="partly" && (toMin(e.end)<=nowMin||r.status) && !agendaItems(e,date).some(i=>doneOn(i,date))) h+=`<div class="lg">${calmHabit(date,e,r)}</div>`;
+  else if(!agenda && isHabit(e) && !isWorkout(e) && (started||r.status)) h+=`<div class="lg">${calmHabit(date,e,r)}</div>`;
   if(open){
     if(nowMin!=null) h+=`<div class="early">${agenda?`<div class="lg"><button type="button" data-log="${esc(k)}" data-st="skipped" aria-pressed="${r.status==="skipped"}" style="--c:var(--warn)">Did not happen</button></div>`:logHTML(date,e)}</div>`;
     h+=moveHTML(day, date, e, nowMin);
@@ -4502,8 +4507,10 @@ function renderCalmJournal(){
 
 // ---- Week: his habits over the last four weeks, from the day record
 function habitStats(n){
-  const out={}; for(let k=27;k>=0;k--){ const d=addDays(ymd(n),-k), e=dayEntry(d); ((e&&e.rows)||[]).forEach(r=>{ const h=r.name; if(!isHabit(r)||r.added) return; if(d===ymd(n)&&!r.status) return;
-    (out[h]=out[h]||[]).push({ d, st:r.status||null }); }); }
+  const out={}, today=ymd(n); for(let k=27;k>=0;k--){ const d=addDays(today,-k), e=dayEntry(d), of={};
+    ((e&&e.rows)||[]).forEach(r=>{ if(!isHabit(r)||r.added) return; const h=habitName(r), st=r.status||(h==="Training"&&d<today?"skipped":null); if(!of[h]||st==="done") of[h]=st||of[h]||"?"; });
+    if(e&&e.training&&e.training.workout&&habitNames().some(h=>h==="træning"||h==="gym")) of.Training="done";   // trained with nothing planned counts too
+    Object.entries(of).forEach(([h,st])=>{ if(d===today&&st==="?") return; (out[h]=out[h]||[]).push({ d, st:st==="?"?null:st }); }); }
   // by the row's own name, so the evening meditation is not mixed with the morning one; one no longer in the week is left out
   Object.keys(out).forEach(h=>{ if(out[h][out[h].length-1].d<addDays(ymd(n),-8)) delete out[h]; });
   return out;
@@ -4513,7 +4520,7 @@ function renderHabits(n){
   const st=habitStats(n), keys=Object.keys(st);
   document.getElementById("hb").innerHTML=keys.length?keys.map(h=>{ const l=st[h], did=l.filter(x=>x.st==="done"||x.st==="partly").length, pc=did/l.length;
     return `<div class="hb"><div class="hb-h"><b>${esc(h[0].toUpperCase()+h.slice(1))}</b><span class="mono">${did} of ${l.length}</span></div><div class="hb-d" aria-hidden="true">${l.map(x=>`<i class="${x.st==="done"||x.st==="partly"?"on":x.st==="skipped"?"no":""}" title="${esc(shortDate(x.d))}"></i>`).join("")}</div>${
-      l.filter(x=>!x.st).length>l.length/2?`<div class="meta">Mostly not answered, so this says little yet.</div>`:l.length>=8&&pc<.5?`<div class="meta">It is not sticking. The next check-in looks at another time, a smaller version, or letting it go.</div>`:""}</div>`; }).join(""):'<div class="empty">No habits in the last four weeks.</div>';
+      l.filter(x=>!x.st).length>l.length/2?`<div class="meta">Mostly not answered, so this says little yet.</div>`:h==="Training"&&l.length>=8&&pc<.5?`<div class="meta">Planned more often than done. The next check-in looks at how many a week are realistic.</div>`:l.length>=(/^(Praktisk|Hus|Tankebænken)$/.test(h)?3:8)&&pc<.5?`<div class="meta">It is not sticking. The next check-in looks at another time, a smaller version, or letting it go.</div>`:""}</div>`; }).join(""):'<div class="empty">No habits in the last four weeks.</div>';
 }
 document.getElementById("more-t").addEventListener("click",()=>{ document.body.classList.toggle("calm-more"); render(); });
 document.getElementById("fc-t").addEventListener("click",()=>{ const o=document.body.classList.toggle("calm-focus"); document.getElementById("fc-t").setAttribute("aria-expanded",String(o)); });

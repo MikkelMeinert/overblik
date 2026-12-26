@@ -94,6 +94,24 @@ const go = (p, t) => p.evaluate(t => showPage(t), t), text = (p, s) => p.$eval(s
   });
   await check('no page errors', async () => assert.deepStrictEqual(o.errs, []));
   await o.ctx.close();
+  o = await open(browser, '2026-01-06T21:10:00+01:00', hub => {   // the habits he named on 26 Dec
+    const t = JSON.parse(hub['template.json']); t.habits = ['Meditation', 'Praktisk', 'Hus', 'Træning', 'Gym']; hub['template.json'] = JSON.stringify(t);
+    hub['today.json'] = JSON.stringify({ date: '2026-01-06', events: [{ start: '07:00', end: '07:45', name: 'Træning A', kind: 'body' }, { start: '17:00', end: '18:00', name: 'Praktisk', kind: 'block', block: 'praktisk' },
+      { start: '19:00', end: '19:10', name: 'Husk nøgler', kind: 'quiet' }, { start: '21:00', end: '22:00', name: 'Hus', kind: 'block', block: 'hus' }] });
+    const row = (name, kind, status) => ({ start: '07:00', end: '07:45', name, kind, planned: true, ...(status ? { status } : {}) });
+    hub['days/2026-01.json'] = JSON.stringify({ version: 2, month: '2026-01', days: { '2026-01-02': { date: '2026-01-02', rows: [row('Træning B', 'body')], counts: {} },
+      '2026-01-03': { date: '2026-01-03', rows: [row('Gym', 'body'), row('Træning A', 'body', 'done')], counts: {} }, '2026-01-04': { date: '2026-01-04', rows: [row('Praktisk', 'block', 'partly')], counts: {} },
+      '2026-01-05': { date: '2026-01-05', rows: [], training: { workout: { session: 'A', start: '07:00', end: '07:40' } }, counts: {} } } }); });
+  page = o.page;
+  await check('training never asks, an ended block with nothing ticked does, a running one waits, and Husk is not Hus', async () => {
+    const asks = () => page.$$eval('#tl > li', l => l.map(x => [x.querySelector('.name').textContent.trim(), [...x.querySelectorAll('[data-log]')].map(b => b.textContent).join('/')]));
+    assert.deepStrictEqual(await asks(), [['Træning A', ''], ['Praktisk', 'Did it/Not today'], ['Husk nøgler', ''], ['Hus', '']]);
+    await page.click('#tl .items [data-id]'); await o.idle(); assert.deepStrictEqual((await asks())[1], ['Praktisk', ''], 'a tick answers it');
+  });
+  await check('Week counts training from the training app, one a day, and a block once something in it was done', async () => {
+    await go(page, 'week'); const t = await text(page, '#hb'); assert.match(t, /Training\s+2 of 3/); assert.match(t, /Praktisk\s+2 of 2/); assert.deepStrictEqual(o.errs, []);
+  });
+  await o.ctx.close();
   o = await open(browser, '2026-01-07T09:00:00+01:00', hub => {
     hub['triage.json'] = JSON.stringify({ generated: 'x', items: { o1: { text: 'Ring til banken (20m)', minutes: 20, importance: 2, kind: 'todo', block: 'hus' }, o5: { text: 'Book tandlæge', minutes: 10, importance: 2, kind: 'todo', block: 'fremtid' } } });
     const b = JSON.parse(hub['inbox.json']); b.items.find(i => i.id === 'o5').hand = true; hub['inbox.json'] = JSON.stringify(b);
