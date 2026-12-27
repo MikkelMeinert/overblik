@@ -50,7 +50,14 @@ const URGENT_DAYS = 7;
 const byOf = i => i.by || (!i.noby && (tri(i)||{}).deadline) || null;
 const urgent = i => { const b=byOf(i); return !!b && !i.done && b<=addDays(ymd(now()),URGENT_DAYS); };
 const thisWeek = i => !!i.week && i.week===isoWeekKey(now());   // picked for this week in the Sunday sweep (10 Dec)
-const byImportance = (x,y) => (!!y.top-!!x.top) || (urgent(y)-urgent(x)) || (urgent(x)&&urgent(y)&&byOf(x).localeCompare(byOf(y))) || (thisWeek(y)-thisWeek(x)) || imp(y)-imp(x) || (isNextStep(y)-isNextStep(x)) || x.created.localeCompare(y.created) || x.id.localeCompare(y.id);   // R7: a project's next step first within its importance
+// Nothing is passed over for ever (27 Dec): a to-do that has waited two weeks (its block's turn has come twice) goes before
+// importance, longest wait first. The wait counts from the day it was written, became due, or was last kept (`kept`).
+// A repeating one goes first on its day and takes none of the block's three places, only its minutes.
+const WAIT_DAYS = 14, ASK_DAYS = 28;   // from ASK_DAYS the calm view asks whether it still matters
+const waitBase = i => [i.created,i.kept,i.due].filter(Boolean).map(String).sort().pop()||ymd(now());
+const waited = i => !i.repeat && !i.top && waitBase(i)<=addDays(ymd(now()),-WAIT_DAYS);
+const roomFor = (list, it) => !!it.repeat || list.filter(i=>!i.repeat).length<maxItems();
+const byImportance = (x,y) => (!!y.top-!!x.top) || (urgent(y)-urgent(x)) || (urgent(x)&&urgent(y)&&byOf(x).localeCompare(byOf(y))) || (thisWeek(y)-thisWeek(x)) || (!!y.repeat-!!x.repeat) || (waited(y)-waited(x)) || (waited(x)&&waited(y)&&waitBase(x).localeCompare(waitBase(y))) || imp(y)-imp(x) || (isNextStep(y)-isNextStep(x)) || x.created.localeCompare(y.created) || x.id.localeCompare(y.id);   // R7: a project's next step first within its importance
 function parseBy(text, from){
   // "til fredag", "inden lørdag", "by Friday", "d. 4. december", "4. dec", "4/12", "inden jul": the date it must be done by.
   // A weekday needs a word before it (til, inden, før, senest, by, before, until, on, på), so "fredagsbar" or a day in a

@@ -241,7 +241,7 @@ function renderNow(){
     const open=items.filter(i=>i.block===b&&isDue(i)).sort(byImportance);
     const doneToday=items.filter(i=>i.block===b&&i.done&&!i.dropped&&(i.done.slice(0,10)===today));
     const nb=nextBlock(b,n,todayCard,tomorrowCard); const cap=nb?nb.minutes:DEFAULT_BLOCK_MIN; let used=0; const fits=[], rolls=[];
-    open.forEach(it=>{ const m=itemMin(it); if(used+m<=cap && fits.length<maxItems()){used+=m;fits.push([it,m]);} else rolls.push([it,m]); });
+    open.forEach(it=>{ const m=itemMin(it); if(used+m<=cap && roomFor(fits.map(f=>f[0]),it)){used+=m;fits.push([it,m]);} else rolls.push([it,m]); });
     if(fits.length||doneToday.length){
       const sec=document.createElement("section"); sec.className="group "+b;
       sec.innerHTML=`<div class="gh"><span class="name">${label(b)}</span><span class="when">${nb?nb.label+" · "+cap+" min":""}</span></div><ul class="items">${fits.map(([it,m])=>row(it,m)).join("")}${doneToday.map(it=>row(it,itemMin(it))).join("")}</ul>

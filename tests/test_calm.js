@@ -132,6 +132,46 @@ const go = (p, t) => p.evaluate(t => showPage(t), t), text = (p, s) => p.$eval(s
   await check('yesterday asks about the habit only', async () => { await go(page, 'today'); assert.match(await text(page, '#t-yday'), /Meditation, home/); assert.ok(!/Work/.test(await text(page, '#t-yday'))); });
   await check('no page errors, second visit', async () => assert.deepStrictEqual(o.errs, []));
   await o.ctx.close();
+  // ---- the promise (27 Dec): Sunday's Hus had nothing ticked; it is Tuesday morning
+  const promise = hub => { const ev = (start, end, name, kind) => ({ start, end, name, kind }), work = ev('08:00', '16:00', 'Work', 'work');
+    hub['days/2026-01.json'] = JSON.stringify({ version: 2, month: '2026-01', days: { '2026-01-04': { date: '2026-01-04', rows: [{ start: '07:00', end: '07:10', name: 'Meditation', kind: 'quiet', planned: true }, { start: '11:00', end: '12:00', name: 'Hus', kind: 'block', planned: true }], counts: {} }, '2026-01-05': { date: '2026-01-05', rows: [], counts: {} } } });
+    hub['week_ahead.json'] = JSON.stringify({ generated: 'x', from: '2026-01-06', days: [{ date: '2026-01-06', events: [work, ev('17:00', '19:00', 'Volley', 'sport')] }, { date: '2026-01-07', events: [work, ev('16:15', '18:00', 'Dentist', 'sport')], heavy: true },
+      { date: '2026-01-08', events: [work, ev('17:00', '18:00', 'Praktisk', 'block')] }, { date: '2026-01-09', events: [work, ev('16:00', '20:15', 'Dinner', 'quiet')] }, { date: '2026-01-10', events: [ev('10:00', '10:30', 'Call home', 'quiet')] }, { date: '2026-01-11', events: [ev('11:00', '12:00', 'Hus', 'block')] }] });
+    const b = JSON.parse(hub['inbox.json']); b.items.push({ id: 'w1', text: 'Støv hylderne af', block: 'hus', created: '2025-12-30', updated: '2025-12-30T09:00:00.000Z', done: null, repeat: 7, due: '2026-01-10' }); hub['inbox.json'] = JSON.stringify(b); };
+  o = await open(browser, '2026-01-06T09:00:00+01:00', promise); page = o.page;
+  await check('a missed session offers half an hour on up to three days: not a heavy day, not in what is planned, before its next turn', async () => {
+    assert.match(await text(page, '.missed'), /Hus on Sunday did not happen/);
+    assert.deepStrictEqual(await page.$$eval('.missed [data-book]', l => l.map(b => b.dataset.book)), ['2026-01-06|upkeep|19:15|19:45', '2026-01-08|upkeep|16:30|17:00', '2026-01-10|upkeep|10:30|11:00']);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= 390));
+  });
+  await check('a tap books it: an event for the calendar writer, a row with its list, and the offer is gone; it can be taken out again', async () => {
+    await page.click('.missed [data-book^="2026-01-06"]'); await o.idle(); const e = o.json('events.json').items.find(x => x.theme);
+    assert.deepStrictEqual([e.theme, e.calendar, e.date, e.start, e.end], ['upkeep', 'Arbejde', '2026-01-06', '19:15', '19:45']); assert.ok(!(await page.$('.missed')));
+    assert.match(await text(page, '#tl > li:has(.items)'), /Upkeep[\s\S]*Rens tagrender/);
+    await page.click('#tl [data-calm$="|Upkeep"]'); await page.click('#tl [data-unbook]'); await o.idle(); assert.ok(o.json('events.json').items.find(x => x.theme).cancelled); assert.ok(await page.isVisible('.missed'));
+  });
+  await check('Not this time is remembered, and a to-do of that kind done anywhere answers it too', async () => {
+    assert.ok(await page.evaluate(() => { const i = items.find(x => x.id === 'o2'), t = i.done; i.done = new Date().toISOString(); const m = missedBlock(now()); i.done = t; return !m && !!missedBlock(now()); }));
+    await page.click('[data-miss]'); await o.idle(); assert.ok(!(await page.$('.missed'))); assert.strictEqual(o.json('week_plan.json').weeks['2026-W01']['miss|2026-01-04|hus'].st, 'no');
+  });
+  await check('what has waited two weeks goes first, longest wait first; a repeating one takes no place', async () => {
+    assert.deepStrictEqual(await page.evaluate(() => items.filter(i => i.block === 'hus' && !i.done).sort(byImportance).map(i => i.id)), ['w1', 'o3', 'o2']);
+    assert.deepStrictEqual(await page.evaluate(() => slotPlan(now()).slots.find(s => s.block === 'hus').items.map(i => i.id)), ['w1', 'o3', 'o2'], 'two places and the repeating one');
+  });
+  await check('one at a time is asked whether it still matters; Keep it starts its wait again', async () => {
+    await go(page, 'todos'); assert.strictEqual(await page.$$eval('#tq .still', l => l.length), 1); assert.match(await text(page, '#tq .still'), /Has waited 5 weeks/);
+    assert.strictEqual(await page.evaluate(() => { const i = items.find(x => x.id === 'o3'); i.by = '2026-01-20'; const a = askId(); delete i.by; return a; }), 'o4', 'one with a date is not asked about');
+    await page.click('[data-keepit="o3"]'); await o.idle(); assert.strictEqual(o.json('inbox.json').items.find(x => x.id === 'o3').kept, '2026-01-06');
+    assert.strictEqual(await page.$eval('#tq [data-keepit]', b => b.dataset.keepit), 'o4', 'then the next one');
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= 390));
+  });
+  await check('a rough week asks for nothing extra and does not count against a habit; it can be taken back', async () => {
+    await go(page, 'today'); await page.click('[data-rough]'); await o.idle(); assert.strictEqual(o.json('week_plan.json').weeks['2026-W02'].rough.st, 'yes');
+    assert.match(await text(page, '.rough'), /Nothing extra is asked until Monday/); await go(page, 'todos'); assert.ok(!(await page.$('#tq .still')));
+    assert.ok(await page.evaluate(() => !missedBlock(now()) && !Object.values(habitStats(now())).flat().some(x => x.d >= '2026-01-05')));
+    await go(page, 'today'); await page.click('[data-rough]'); await o.idle(); assert.ok(o.json('week_plan.json').weeks['2026-W02'].rough.cleared); assert.deepStrictEqual(o.errs, []);
+  });
+  await o.ctx.close();
   o = await open(browser, '2026-01-07T09:00:00+01:00', null, 1280); page = o.page;
   await check('on the desk: today, the to-dos and the journal side by side, without the day record; the full app is one tap away', async () => {
     assert.ok(await page.isVisible('#tl') && await page.isVisible('#tq') && await page.isVisible('#tb-j-text') && !(await page.isVisible('#wr-rec')) && !(await page.isVisible('#seg')));

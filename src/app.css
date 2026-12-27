@@ -684,3 +684,7 @@ li.edit.gr-in { display: block; }
 .tp-f { display: grid; gap: 10px; } .tp-f > div { display: flex; flex-wrap: wrap; gap: 8px 14px; } .tp-f label { font-size: 14px; display: inline-flex; align-items: center; gap: 6px; } .tp-m input { width: 18px; height: 18px; }
 @media (min-width: 900px) { .calm .page[data-page="today"] > .sec > .head, .calm .page[data-page="tomorrow"] > .sec > .head { display: flex; } }
 .calm .capture { grid-template-columns: minmax(0, 1fr); }
+/* ---- 27 Dec 2026: the promise (a missed session, still relevant, a rough week) */
+.missed { margin-top: 12px; padding: 10px 12px; background: var(--surface-2); border-radius: 10px; display: grid; gap: 8px; }
+.missed .acts, .still .acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.rough { margin-top: 10px; font-size: 13.5px; color: var(--fg-2); }

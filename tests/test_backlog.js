@@ -58,8 +58,8 @@ const TRIAGE = { generated: '2026-01-19T17:43:00+01:00', items: {
   const inbox = () => JSON.parse(repo['inbox.json'].text).items;
   const nextUp = () => page.$$eval('#groups .group.praktisk .items .txt', els => els.map(e => e.childNodes[0].textContent));
 
-  await check('a block holds three things, most important first', async () => {
-    assert.deepStrictEqual(await nextUp(), ['Call the bank', 'Pay the bill', 'Book a table'], 'four 5-minute things would fit an hour');
+  await check('a block holds three things, the longest wait first', async () => {
+    assert.deepStrictEqual(await nextUp(), ['Call the bank', 'Pay the bill', 'Old idle thing'], 'more would fit an hour; all have waited two weeks, so the longest wait decides (27 Dec), not importance');
   });
   await check('the honest line: open, its hours, the last week in and done, what the blocks clear', async () => {
     assert.strictEqual(await page.textContent('#i-honest'), '6 open, about 40 min · last 7 days 2 in, 1 done · the blocks clear about 12 a week · 5 waiting 2+ weeks: sweep the oldest');   // 10 Dec: every to-do open two weeks, not only the low-importance ones

@@ -110,7 +110,7 @@ function agendaItems(e, date){
   const done=items.filter(i=>i.block===e.block&&doneOn(i,date));
   const cap=toMin(e.end)-toMin(e.start); let used=done.reduce((a,i)=>a+itemMin(i),0); const fits=[];   // done items keep their minutes
   items.filter(i=>i.block===e.block&&isDue(i)).sort(byImportance)
-    .forEach(it=>{ const m=itemMin(it); if(used+m<=cap && done.length+fits.length<maxItems()){ used+=m; fits.push(it); } });
+    .forEach(it=>{ const m=itemMin(it); if(used+m<=cap && roomFor(done.concat(fits),it)){ used+=m; fits.push(it); } });
   return done.concat(fits);
 }
 function logAgenda(date, e){   // an agenda block's entry follows its items: done, partly, or nothing yet

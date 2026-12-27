@@ -101,7 +101,7 @@ const shot = async (page, name) => { if (SHOT_DIR) await page.screenshot({ path:
     });
     await check('the next step goes first within its importance in Next up too, and its row names the project', async () => {
       const prak = await page.$$eval('#groups section.group.praktisk li.item .txt', l => l.map(x => x.innerText.split('\n')[0]));
-      assert.strictEqual(prak[0], 'Køb gavepapir', prak.join(' | '));
+      assert.deepStrictEqual(prak.slice(0, 3), ['Sortér kvitteringer', 'Book tandlæge', 'Køb gavepapir'], prak.join(' | '));   // 27 Dec: the two that waited two weeks first, then the next step
       assert.ok(/· Jul 2026 \(next\)/.test(await page.$eval('#groups [data-edit="j2"]', b => b.textContent)));
     });
     await check('ticking the next step marks it done and the next one takes its place', async () => {

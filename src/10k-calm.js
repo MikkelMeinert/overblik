@@ -30,6 +30,9 @@ function calmRow(day, date, e, nowMin){
   let h="";
   if(agenda){ const list=agendaItems(e,date);
     h+=`<ul class="items">${list.map(it=>calmItem(it, "day", doneOn(it,date))).join("")}</ul>`+(list.length||tb?"":`<div class="meta">Nothing for this one.</div>`); }
+  const booked=e.kind==="block"&&THEMES[e.theme], bk=booked&&bookings().find(x=>x.id===e.bookId||themeUid(x)===e.uid);
+  if(booked){ const list=themedList(e,date); h+=`<ul class="items">${list.map(it=>calmItem(it,"day",doneOn(it,date))).join("")}</ul>`+(list.length?"":`<div class="meta">Nothing open.</div>`); }
+  if(open && bk && (nowMin==null||toMin(e.start)>nowMin)) h+=`<div class="mv"><button type="button" class="link" data-unbook="${esc(bk.id)}">Take it out again</button></div>`;
   if(nowMin!=null && tb) h+=`<div class="lg"><button type="button" data-tbgo="journal">Write</button><button type="button" data-tbgo="read">Read</button><button type="button" data-tbgo="ideas">Ideas</button></div>`;
   if(nowMin!=null && read && !r.status) h+=readRowHTML(date, e, started).replace(/<\/div>$/, (started?calmHabit(date,e,r).replace(/<button[^>]*data-st="done"[^>]*>.*?<\/button>/,""):"")+"</div>");
   else if(agenda && isHabit(e) && nowMin!=null && r.status!=="partly" && (toMin(e.end)<=nowMin||r.status) && !agendaItems(e,date).some(i=>doneOn(i,date))) h+=`<div class="lg">${calmHabit(date,e,r)}</div>`;
@@ -61,10 +64,63 @@ function calmTimeline(tl, day, date, nowMin){
 }
 function calmItem(it, where, done){
   const by=byOf(it), past=by&&!it.done&&by<ymd(now()), late=by&&!it.done&&!past&&it.slotDate&&it.slotDate>by;
+  const ask=askId()===it.id&&!it.done&&!done&&editing!==it.id;
   return `<li class="item${done||it.done?" done":""}">${box(it)}<button class="txt" data-edit="${esc(it.id)}" data-where="${where}" aria-label="Edit">${esc(plain(it.text))}${
     it.sorted&&!it.done&&now()-new Date(it.sorted.at)<FILED_DAYS*864e5?`<small>Claude moved it here from ${esc(it.sorted.from)}</small>`:""}${it.repeat?`<small>${esc(repeatLabel(it))}</small>`:""}${past?`<small>its date was ${esc(evLabel({date:by}))}</small>`:by&&!it.done&&!late?`<small>by ${esc(evLabel({date:by}))}</small>`:""}${late?`<small class="warn">wanted by ${esc(evLabel({date:by}))}, before its block</small>`:""}</button><span class="min">${remindTag(it)}${itemMin(it)} m</span></li>`
+    + (ask?`<li class="edit tri still"><span>Has waited ${Math.floor(daysSince(waitBase(it))/7)} weeks. Does it still matter?</span><span class="acts"><button class="pick" type="button" data-keepit="${esc(it.id)}">Keep it</button><button class="pick" type="button" data-tri="${esc(it.id)}" data-v="later">In 4 weeks</button><button class="pick" type="button" data-tri="${esc(it.id)}" data-v="drop">Let it go</button></span></li>`:"")
     + (editing===it.id&&editWhere===where ? editFormHTML(it)+calmOffers(it) : "");
 }
+// ---- The promise (27 Dec): a missed session comes back, nothing is passed over for ever, and a rough week asks for nothing.
+// One to-do at a time is asked about: the one without a date that has waited longest, from four weeks. Keep it starts its wait again.
+const isRough = d => pwStep(isoWeekKey(new Date(d+"T12:00")),"rough")==="yes";   // week_plan.json, key "rough" of that ISO week
+function askId(){
+  if(!CALM||isRough(ymd(now()))) return null; const last=addDays(ymd(now()),-ASK_DAYS);
+  const l=items.filter(i=>BLOCKS.includes(i.block)&&!i.repeat&&!i.top&&!byOf(i)&&isDue(i)&&waitBase(i)<=last).sort((x,y)=>waitBase(x).localeCompare(waitBase(y))||x.id.localeCompare(y.id));
+  return l.length?l[0].id:null;
+}
+function themedList(e, date){   // what a booked session holds: ticked today, then the open ones of its blocks that fit
+  const blocks=THEMES[e.theme].blocks, cap=toMin(e.end)-toMin(e.start), out=items.filter(i=>blocks.includes(i.block)&&doneOn(i,date)); let used=0;
+  const fits=[]; themeItems(e.theme).filter(i=>!out.includes(i)).forEach(it=>{ const m=itemMin(it); if((used+m<=cap||!fits.length)&&roomFor(fits,it)){ used+=m; fits.push(it); } });
+  return out.concat(fits);
+}
+const MISS_LEN = 30, MISS_BACK = 6;   // half an hour is enough, in his words also in a bad week
+function missedSlots(n, until){   // up to three free half hours, one a day, before the block's next turn; heavy days left alone
+  const today=ymd(n), out=[];
+  ((aheadCard&&aheadCard.days)||[]).filter(d=>d.date>=today&&(!until||d.date<until)).forEach(d=>{
+    if(out.length>=3||d.heavy) return; const work=(d.events||[]).some(e=>e.kind==="work");
+    let s=work?16*60+30:10*60; const end=work?20*60+30:18*60;
+    if(d.date===today) s=Math.max(s,Math.ceil((n.getHours()*60+n.getMinutes()+30)/15)*15);
+    const busy=(d.events||[]).map(e=>{ const m=e.kind==="quiet"||e.kind==="block"?0:15; return [toMin(e.start)-m,toMin(e.end)+m]; })
+      .concat(bookings().filter(b=>b.date===d.date).map(b=>[toMin(b.start),toMin(b.end)])).sort((a,b)=>a[0]-b[0]);
+    for(const [a,z] of busy){ if(z<=s) continue; if(a>=s+MISS_LEN) break; s=Math.ceil(z/15)*15; }
+    if(s+MISS_LEN<=end) out.push({ date:d.date, start:hhmm(s), end:hhmm(s+MISS_LEN) }); });
+  return out;
+}
+function missedBlock(n){   // the latest Praktisk or Hus of the last days in which nothing of its kind got done, there or since
+  const today=ymd(n); if(isRough(today)) return null; const seen=new Set();
+  const blockOf=r=>{ const t=((template&&template.events)||[]).find(x=>x.kind==="block"&&x.name.toLowerCase()===String(r.name).toLowerCase()); return r.block||(t&&t.block); };
+  for(let k=1;k<=MISS_BACK;k++){ const d=addDays(today,-k), e=dayEntry(d);
+    for(const r of ((e&&e.rows)||[]).filter(r=>r.kind==="block"&&!r.added).reverse()){ const b=blockOf(r); if(!THEMES.upkeep.blocks.includes(b)||seen.has(b)) continue; seen.add(b);
+      if(isRough(d)||["done","partly"].includes(r.status)||pwStep(isoWeekKey(new Date(d+"T12:00")),`miss|${d}|${b}`)) continue;
+      if(items.some(i=>i.block===b&&((i.done&&!i.dropped&&localDay(i.done)>=d)||(i.last&&localDay(i.last)>=d)))) continue;   // done elsewhere counts the same
+      if(!items.some(i=>i.block===b&&isDue(i)&&i.created<=d)||bookings().some(x=>x.theme==="upkeep"&&x.date>=d)) continue;
+      const next=nextBlockDate(b); if(next&&next<=addDays(today,1)) continue;
+      const slots=missedSlots(n,next); if(slots.length) return { date:d, block:b, name:r.name, slots, key:`miss|${d}|${b}` };
+    } }
+  return null;
+}
+function promiseHTML(n){   // on Today, above the day's line
+  const rough=isRough(ymd(n)), m=missedBlock(n), day=d=>d===ymd(n)?"Today":dayWord(new Date(d+"T12:00"),n);
+  return (m?`<div class="missed"><div><b>${esc(m.name)}</b> on ${esc(new Date(m.date+"T12:00").toLocaleDateString("en-GB",{weekday:"long"}))} did not happen. Half an hour another day?</div><div class="acts">${
+      m.slots.map(s=>`<button class="pick" type="button" data-book="${esc(`${s.date}|upkeep|${s.start}|${s.end}`)}">${esc(day(s.date))} ${s.start}</button>`).join("")}<button class="pick" type="button" data-miss="${esc(m.date+"/"+m.key)}">Not this time</button></div></div>`:"")
+    + `<div class="rough">${rough?`<span>Rough week noted. Nothing extra is asked until Monday.</span> `:""}<button type="button" class="link" data-rough aria-pressed="${rough}">${rough?"Take it back":"A rough week?"}</button></div>`;
+}
+document.querySelector(".wrap").addEventListener("click",ev=>{
+  let b=ev.target.closest("button[data-keepit]");
+  if(b){ const it=items.find(i=>i.id===b.dataset.keepit); if(!it) return; it.kept=ymd(now()); it.updated=new Date().toISOString(); meta.dirty=true; saveLocal(); render(); sync("keep"); return; }
+  b=ev.target.closest("button[data-miss]");
+  if(b){ const d=b.dataset.miss.slice(0,10); setStep(isoWeekKey(new Date(d+"T12:00")), b.dataset.miss.slice(11), "no"); render(); sync("missed session"); return; }
+  if(ev.target.closest("button[data-rough]")){ setStep(isoWeekKey(now()),"rough","yes"); render(); sync("rough week"); } });
 // which list holds an item's edit form: in the calm view a to-do sits under its block (the later ones unfold for it); app ideas keep the old list
 function editPlace(id){ const it=items.find(i=>i.id===id); if(!CALM||!it||!BLOCKS.includes(it.block)) return "list"; laterOpen=laterOpen||!slotPlan(now()).slots.filter(s=>s.items.length).slice(0,3).some(s=>s.items.includes(it)); return "calm"; }
 function calmOffers(it){   // under the open edit form: let it go, a reminder, Claude's remaining suggestions (a duplicate, an event, a packing rule)
@@ -83,7 +139,7 @@ function renderCalmLine(n){
   const y=addDays(ymd(n),-1), morning=n.getHours()<12; if(!morning) calmLineDay="0";
   const list=(morning?of(y):[]).concat(of(ymd(n)));
   el.innerHTML=(list.length?`<ul class="cl-l">${list.map(x=>`<li><span>${x.d===y?"<small>yesterday</small> ":""}${esc(x.t)}</span><button type="button" class="link" data-clrm="${esc(x.d+"/"+x.k)}" aria-label="Remove this line">remove</button></li>`).join("")}</ul>`:"")
-    + `<form id="cl-f">${morning?`<select id="cl-d" aria-label="Day"><option value="-1"${calmLineDay==="-1"?" selected":""}>Yesterday</option><option value="0"${calmLineDay==="0"?" selected":""}>Today</option></select>`:""}<input id="cl-in" type="text" maxlength="400" autocomplete="off" enterkeyhint="done" placeholder="Went differently? One line" aria-label="What went differently"><button class="pick" type="submit">Save</button></form>`;
+    + `<form id="cl-f">${morning?`<select id="cl-d" aria-label="Day"><option value="-1"${calmLineDay==="-1"?" selected":""}>Yesterday</option><option value="0"${calmLineDay==="0"?" selected":""}>Today</option></select>`:""}<input id="cl-in" type="text" maxlength="400" autocomplete="off" enterkeyhint="done" placeholder="Went differently? One line" aria-label="What went differently"><button class="pick" type="submit">Save</button></form>` + promiseHTML(n);
 }
 document.querySelector(".wrap").addEventListener("change",ev=>{ if(ev.target.id==="cl-d") calmLineDay=ev.target.value; });
 document.querySelector(".wrap").addEventListener("submit",ev=>{ if(ev.target.id!=="cl-f") return; ev.preventDefault();
@@ -109,7 +165,7 @@ function slotPlan(n){   // the same rule as the planner's (most important first,
   const slots=blockSlots(n).map(s=>({ ...s, items:[], used:0 })), rest=[];
   BLOCKS.forEach(b=>{ let left=items.filter(i=>i.block===b&&!i.done).sort(byImportance);
     slots.filter(s=>s.block===b).forEach(s=>{ const keep=[];
-      left.forEach(it=>{ const m=itemMin(it), ok=(!it.due||it.due<=s.date)&&s.items.length<maxItems()&&(s.used+m<=s.min||!s.items.length); if(ok){ s.items.push(it); s.used+=m; } else keep.push(it); }); left=keep; });
+      left.forEach(it=>{ const m=itemMin(it), ok=(!it.due||it.due<=s.date)&&roomFor(s.items,it)&&(s.used+m<=s.min||!s.items.length); if(ok){ s.items.push(it); s.used+=m; } else keep.push(it); }); left=keep; });
     left.forEach(it=>rest.push(it)); });
   return { slots, rest };
 }
@@ -167,7 +223,8 @@ function renderCalmJournal(){
 
 // ---- Week: his habits over the last four weeks, from the day record
 function habitStats(n){
-  const out={}, today=ymd(n); for(let k=27;k>=0;k--){ const d=addDays(today,-k), e=dayEntry(d), of={};
+  const out={}, today=ymd(n); for(let k=27;k>=0;k--){ const d=addDays(today,-k), e=dayEntry(d), of={}; if(isRough(d)) continue;   // a rough week does not count against a habit
+   
     ((e&&e.rows)||[]).forEach(r=>{ if(!isHabit(r)||r.added) return; const h=habitName(r), st=r.status||(h==="Training"&&d<today?"skipped":null); if(!of[h]||st==="done") of[h]=st||of[h]||"?"; });
     if(e&&e.training&&e.training.workout&&habitNames().some(h=>h==="træning"||h==="gym")) of.Training="done";   // trained with nothing planned counts too
     Object.entries(of).forEach(([h,st])=>{ if(d===today&&st==="?") return; (out[h]=out[h]||[]).push({ d, st:st==="?"?null:st }); }); }
@@ -197,4 +254,4 @@ function renderCalm(n){
   document.getElementById("h-sub").textContent=`Week ${isoWeek(n)}`;
   renderCalmLine(n); renderCalmTodos(n); renderCalmJournal(); renderHabits(n);
 }
-TAPS.unshift(["[data-calm]","row"],["#cl-f button, [data-clrm]","line"],["#lt-t","later"],["#seg button","seg"],["#more-t","morecharts"],["#fc-t","projects"]);
+TAPS.unshift(["[data-calm]","row"],["#cl-f button, [data-clrm]","line"],["#lt-t","later"],["[data-keepit]","keepit"],["[data-miss]","miss"],["[data-rough]","rough"],["#seg button","seg"],["#more-t","morecharts"],["#fc-t","projects"]);
