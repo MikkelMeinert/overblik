@@ -11,7 +11,9 @@ MERGE.trips = () => (local, remote) => { const m=new Map((remote||[]).map(t=>[t.
 let trips = ls.get("overblik.trips", { trips:[], dirty:false }), tripOpen = ls.get("overblik.tripOpen", null), tripForm = false, tripFold = {}, dayPackOpen = false;
 HUB_FILES.trips = { path:"trips.json", field:"trips", merge:"trips", store:"overblik.trips", get:()=>trips, set:v=>{ trips=v; },
   shape:(list,ts)=>({ version:1, updated:ts, trips:[...list].sort((a,b)=>String(a.from).localeCompare(String(b.from))||a.id.localeCompare(b.id)) }), message:()=>"overblik: trip" };
-const liveTrips = () => (trips.trips||[]).filter(t=>!t.done);
+// A trip leaves Today when its last day is over; it waits three days more on To-dos, in case he came home later, then it is gone.
+const TRIP_AFTER = 3;
+const liveTrips = () => (trips.trips||[]).filter(t=>!t.done&&ymd(now())<=addDays(t.to,TRIP_AFTER));
 const tripSave = why => { trips.dirty=true; ls.set("overblik.trips",trips); render(); sync(why||"trip"); };
 const nightsOf = (a,b) => Math.max(0,Math.round((new Date(b+"T12:00")-new Date(a+"T12:00"))/864e5));
 function packRow(name, num, on, attr){ return `<li class="pr${on?" on":""}"><button type="button" ${attr} aria-pressed="${on}"><span class="pr-b" aria-hidden="true"></span><span class="pr-n">${esc(num||"")}</span><span class="pr-t">${esc(name)}</span></button></li>`; }
@@ -19,7 +21,7 @@ function tripGroups(t){ const g=new Map(); Object.entries(t.items||{}).filter(([
 function tripHTML(t){
   const gs=tripGroups(t), all=gs.flatMap(([,l])=>l), n=all.filter(i=>i.on).length, open=tripOpen===t.id, today=ymd(now());
   const head=`<button type="button" class="tr-hd" data-trip="${esc(t.id)}" aria-expanded="${open}"><span><b>${t.home?"Pack for home":"Pack"}: ${esc(t.name)}</b><small>${esc(evLabel({date:t.from}))} to ${esc(evLabel({date:t.to}))}</small></span><span class="mono">${n} of ${all.length}</span></button><div class="pr-bar"><i style="width:${all.length?Math.round(n/all.length*100):0}%"></i></div>`;
-  if(!open) return `<div class="trip">${head}</div>`;
+  if(!open) return `<div class="trip">${head}${today>=t.to?`<div class="pr-a"><button type="button" class="pick" data-tdone="${esc(t.id)}">Home, put it away</button></div>`:""}</div>`;
   const order=gs.map(([g,l])=>({ g, l, left:l.filter(i=>!i.on).length })).sort((a,b)=>(!a.left)-(!b.left));
   return `<div class="trip">${head}${order.map(({g,l,left})=>{ const f=tripFold[t.id+"|"+g], shut=f===undefined?!left:f;
       return `<section class="pg"><button type="button" class="pg-h" data-pgfold="${esc(t.id+"|"+g)}" aria-expanded="${!shut}"><b>${esc(g)}</b><span class="mono">${left?`${l.length-left} of ${l.length}`:"packed"}</span></button>${shut?"":`<ul>${l.slice().sort((a,b)=>(!!a.on)-(!!b.on)).map(i=>packRow(i.t,i.n,!!i.on,`data-titem="${esc(t.id+"|"+i.k)}"`)).join("")}</ul>`}</section>`; }).join("")}
@@ -46,7 +48,7 @@ function dayPackHTML(card, date){   // the gym, padel or beach bag for the day: 
   return `<div class="trip day"><button type="button" class="tr-hd" id="dp-t" aria-expanded="${dayPackOpen}"><span><b>Bag</b><small>${sum}</small></span></button>${dayPackOpen?nice.concat(lists.filter(p=>p.for==="Every day")).map(p=>`<section class="pg"><div class="pg-h"><b>${esc(p.for)}</b></div><ul>${p.items.map(i=>packRow(i,"",t(p.for+"|"+i),`data-pack="${esc(date+"/"+p.for+"|"+i)}"`)).join("")}</ul></section>`).join("")+add:""}</div>`;
 }
 function renderTrips(n){
-  const today=ymd(n), el=document.getElementById("t-trip"), near=liveTrips().filter(t=>addDays(t.from,-3)<=today&&today<=addDays(t.to,1));
+  const today=ymd(n), el=document.getElementById("t-trip"), near=liveTrips().filter(t=>addDays(t.from,-3)<=today&&today<=t.to);
   const busy=document.activeElement&&document.activeElement.closest&&document.activeElement.closest("#t-trip form, #tp form"); if(busy&&document.activeElement.value) return;
   el.hidden=!CALM||!near.length; el.innerHTML=CALM?near.map(tripHTML).join(""):"";
   const tp=document.getElementById("tp"); if(CALM) tp.innerHTML=liveTrips().filter(t=>!near.includes(t)).map(tripHTML).join("")+tripFormHTML();

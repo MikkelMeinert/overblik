@@ -164,7 +164,7 @@ function blockSlots(n){   // the coming occurrences of the three blocks: the wee
 function slotPlan(n){   // the same rule as the planner's (most important first, `max_items` and the minutes of the block), carried on until all have a place
   const slots=blockSlots(n).map(s=>({ ...s, items:[], used:0 })), rest=[];
   BLOCKS.forEach(b=>{ let left=items.filter(i=>i.block===b&&!i.done).sort(byImportance);
-    slots.filter(s=>s.block===b).forEach(s=>{ const keep=[];
+    slots.filter(s=>s.block===b).forEach(s=>{ const keep=[]; orderWeek=isoWeekKey(new Date(s.date+"T12:00")); left.sort(byImportance); orderWeek=null;
       left.forEach(it=>{ const m=itemMin(it), ok=(!it.due||it.due<=s.date)&&roomFor(s.items,it)&&(s.used+m<=s.min||!s.items.length); if(ok){ s.items.push(it); s.used+=m; } else keep.push(it); }); left=keep; });
     left.forEach(it=>rest.push(it)); });
   return { slots, rest };

@@ -88,6 +88,16 @@ const go = (p, t) => p.evaluate(t => showPage(t), t), text = (p, s) => p.$eval(s
     assert.match(await text(page, '#t-trip .tr-hd'), /Pack for home: Bjergby[\s\S]*0 of 6/);
     await page.click('[data-tdone]'); await o.idle(); assert.ok(!(await page.isVisible('#t-trip')) && o.json('trips.json').trips[0].done);
   });
+  await check('a trip that is over leaves Today and can be put away with one tap; three days later it is gone', async () => {
+    const at = (to) => page.evaluate(to => { trips.trips = [{ id: 'old', name: 'Fjordby', from: '2026-01-02', to, updated: '1', home: true, items: { a: { g: 'Bag', t: 'Keys', o: 1 } } }]; tripOpen = null; render(); return [!document.getElementById('t-trip').hidden, /Fjordby/.test(document.getElementById('tp').textContent), document.querySelectorAll('[data-tdone="old"]').length]; }, to);
+    assert.deepStrictEqual(await at('2026-01-06'), [true, false, 1], 'the last day: on Today, with the button'); assert.deepStrictEqual(await at('2026-01-05'), [false, true, 1], 'the day after: on To-dos only'); assert.deepStrictEqual(await at('2026-01-02'), [false, false, 0]);
+    await page.evaluate(() => { trips.trips = []; render(); });
+  });
+  await check('a to-do picked for next week goes first in next week\'s block, not in this one', async () => {
+    const r = await page.evaluate(() => { const n = now(), keep = items.slice(), it = (id, created, x) => ({ id, text: id, block: 'praktisk', created, updated: 'x', done: null, ...x }); items = [it('a', '2026-01-04'), it('b', '2026-01-05'), it('c', '2026-01-05', { week: '2026-W03' }), it('d', '2026-01-05'), it('e', '2026-01-06'), it('w', '2026-01-06', { week: '2026-W02' })];
+      const s = slotPlan(n).slots.filter(s => s.block === 'praktisk').slice(0, 2).map(s => s.items.map(i => i.id)); items = keep; return [s, orderWeek]; });
+    assert.deepStrictEqual(r, [[['w', 'a'], ['c', 'b']], null]);
+  });
   await check('ticks from two devices meet per thing', async () => {
     const r = await page.evaluate(() => MERGE.trips()([{ id: 't', updated: '1', items: { a: { on: true, at: '5' }, b: { on: false, at: '1' } } }], [{ id: 't', updated: '2', name: 'N', items: { a: { on: false, at: '1' }, b: { on: true, at: '4' }, c: { at: '3' } } }]));
     assert.deepStrictEqual(r, [{ id: 't', updated: '2', name: 'N', items: { a: { on: true, at: '5' }, b: { on: true, at: '4' }, c: { at: '3' } } }]);

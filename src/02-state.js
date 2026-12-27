@@ -49,7 +49,8 @@ const STALE_DAYS = 14;   // a low-importance to-do open this long is offered Dro
 const URGENT_DAYS = 7;
 const byOf = i => i.by || (!i.noby && (tri(i)||{}).deadline) || null;
 const urgent = i => { const b=byOf(i); return !!b && !i.done && b<=addDays(ymd(now()),URGENT_DAYS); };
-const thisWeek = i => !!i.week && i.week===isoWeekKey(now());   // picked for this week in the Sunday sweep (10 Dec)
+let orderWeek = null;   // the ISO week the order is made for: a block next week goes by its own week, as in the planner (slotPlan)
+const thisWeek = i => !!i.week && i.week===(orderWeek||isoWeekKey(now()));   // picked for this week in the Sunday sweep (10 Dec)
 // Nothing is passed over for ever (27 Dec): a to-do that has waited two weeks (its block's turn has come twice) goes before
 // importance, longest wait first. The wait counts from the day it was written, became due, or was last kept (`kept`).
 // A repeating one goes first on its day and takes none of the block's three places, only its minutes.
