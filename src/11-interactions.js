@@ -64,7 +64,7 @@ document.querySelector(".wrap").addEventListener("click",e=>{
       if(pv!==pjWas){ if(pv){ it.project=pv; delete it.noproject; } else { delete it.project; it.noproject=true; } }
       if(bv!==byWas){ if(bv){ it.by=bv; delete it.noby; } else { delete it.by; it.noby=true; } }
       if(r!==(it.repeat||null) || !same(on,it.on)){ if(r){ it.repeat=r; if(on) it.on=on; else delete it.on; it.due=firstOn(it.due&&it.due>ymd(now())?it.due:ymd(now()),on); delete it.norepeat; } else { delete it.repeat; delete it.due; delete it.on; it.norepeat=true; } }
-      it.updated=new Date().toISOString(); meta.dirty=true; saveLocal(); render(); sync("edit"); }
+      it.updated=new Date().toISOString(); meta.dirty=true; saveLocal(); bookDue(now()); render(); sync("edit"); }
     else render();
   }
 });
@@ -109,13 +109,13 @@ document.getElementById("cap-form").addEventListener("submit",e=>{
     chipByHand=false; capMenu=false; showBlock(capGuess("")); render(); inp.focus(); capSaid("Kept as a note. Claude reads it this evening and files it if there is something to do."); sync("note"); return; }
   const every=parseRepeat(text), pf=prepFor&&BLOCKS.includes(block)&&now()<=new Date(prepFor.until)?prepFor:null;
   const sf=stepFor&&BLOCKS.includes(block)&&now()<=new Date(stepFor.until)&&projById(stepFor.id)?stepFor:null;   // R7: + Step
-  const by=BLOCKS.includes(block)&&!every?(parseBy(text, ymd(now()))||(pf?prepBy(pf.date):null)):null;
+  const by=BLOCKS.includes(block)&&!every?((bell?parseBy:dueWords)(text, ymd(now()))||(pf?prepBy(pf.date):null)):null;
   const byHand=chipByHand;
   items.push({ id:uid(), ...(byHand&&CALM?{ hand:true }:{}), text:bell?rmText(text):text, ...(bell?{ remind:{ date:bell.date, time:bell.time, at:ts } }:{}), block, created:ymd(now()), updated:ts, done:null, ...(by?{by}:{}), ...(pf?{ prep:{ id:pf.id, title:pf.title, date:pf.date } }:{}), ...(sf?{ project:sf.id }:{}), ...(every?{ repeat:every.repeat, ...(every.on?{on:every.on}:{}), due:firstOn(ymd(now()),every.on) }:{}) }); meta.dirty=true; saveLocal(); inp.value=""; render();
   if(pf) prepFor.until=new Date(now().getTime()+10*60000).toISOString();
   if(sf) stepFor.until=new Date(now().getTime()+10*60000).toISOString();
   chipByHand=false; capMenu=false; syncBell(""); showBlock(capGuess("")); inp.focus();
-  saidTodo(items[items.length-1]);
+  bookDue(now()); render(); saidTodo(items[items.length-1]);
   sync(bell?"reminder":"add");
 });
 document.querySelector(".wrap").addEventListener("click",e=>{

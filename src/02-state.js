@@ -72,6 +72,11 @@ function parseBy(text, from){
   if(/\b(?:jul|juleaften|christmas)\b/.test(t)) return mk(24,11);
   return null;
 }
+// "i dag", "tonight", "i morgen" (29 Dec) are dates too, read only as he types a to-do: not for older ones (byFromText), nor in parseBy, which also helps tell a to-do from a note
+function dueWords(text, from){
+  const b=parseBy(text,from); if(b) return b; const m=String(text||"").match(REL); if(!m) return null; const w=m[0].toLowerCase();
+  return addDays(from, /overmorgen|day after/.test(w)?2:/morgen|tomorrow/.test(w)?1:0);
+}
 function byFromText(list){   // open to-dos get the date their words give, once (like repeats)
   let n=0; const ts=new Date().toISOString();
   list.forEach(i=>{ if(i.done||i.by||i.noby||i.repeat||!BLOCKS.includes(i.block)) return; const b=parseBy(i.text, i.created); if(!b) return; i.by=b; i.updated=ts; n++; });

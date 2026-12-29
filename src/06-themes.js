@@ -109,7 +109,8 @@ function agendaItems(e, date){
   // what this agenda block holds today: the items done today in its block, then the open ones that fit, oldest first
   const done=items.filter(i=>i.block===e.block&&doneOn(i,date));
   const cap=toMin(e.end)-toMin(e.start); let used=done.reduce((a,i)=>a+itemMin(i),0); const fits=[];   // done items keep their minutes
-  items.filter(i=>i.block===e.block&&isDue(i)).sort(byImportance)
+  const own=CALM?dueElsewhere(now()):null;   // 29 Dec: what has a block of its own, or a day without one, is not listed here too
+  items.filter(i=>i.block===e.block&&isDue(i)&&!(own&&own.has(i.id))).sort(byImportance)
     .forEach(it=>{ const m=itemMin(it); if(used+m<=cap && roomFor(done.concat(fits),it)){ used+=m; fits.push(it); } });
   return done.concat(fits);
 }

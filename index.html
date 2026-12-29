@@ -1156,6 +1156,11 @@ function parseBy(text, from){
   if(/\b(?:jul|juleaften|christmas)\b/.test(t)) return mk(24,11);
   return null;
 }
+// "i dag", "tonight", "i morgen" (29 Dec) are dates too, read only as he types a to-do: not for older ones (byFromText), nor in parseBy, which also helps tell a to-do from a note
+function dueWords(text, from){
+  const b=parseBy(text,from); if(b) return b; const m=String(text||"").match(REL); if(!m) return null; const w=m[0].toLowerCase();
+  return addDays(from, /overmorgen|day after/.test(w)?2:/morgen|tomorrow/.test(w)?1:0);
+}
 function byFromText(list){   // open to-dos get the date their words give, once (like repeats)
   let n=0; const ts=new Date().toISOString();
   list.forEach(i=>{ if(i.done||i.by||i.noby||i.repeat||!BLOCKS.includes(i.block)) return; const b=parseBy(i.text, i.created); if(!b) return; i.by=b; i.updated=ts; n++; });
@@ -1333,6 +1338,7 @@ async function sync(reason){
     const wk=fillWeek(now());   // 18 Dec: this week's groceries and their to-dos, once, after both files were read
     if(wk.list){ try{ await syncFile(HUB_FILES.groceries); }catch(e){ console.warn(e); } }
     if(wk.todo){ try{ await syncFile(HUB_FILES.inbox, "groceries"); }catch(e){ console.warn(e); } }
+    if(bookDue(now())) for(const k of ["events","accepts"]){ try{ await syncFile(HUB_FILES[k]); }catch(e){ console.warn(e); } }   // 29 Dec: a block for what no block reaches in time
     setStatus("synced "+clock(meta.lastSync),"ok");
   }catch(e){
     meta.dirty=true; saveLocal();
@@ -1653,7 +1659,8 @@ function agendaItems(e, date){
   // what this agenda block holds today: the items done today in its block, then the open ones that fit, oldest first
   const done=items.filter(i=>i.block===e.block&&doneOn(i,date));
   const cap=toMin(e.end)-toMin(e.start); let used=done.reduce((a,i)=>a+itemMin(i),0); const fits=[];   // done items keep their minutes
-  items.filter(i=>i.block===e.block&&isDue(i)).sort(byImportance)
+  const own=CALM?dueElsewhere(now()):null;   // 29 Dec: what has a block of its own, or a day without one, is not listed here too
+  items.filter(i=>i.block===e.block&&isDue(i)&&!(own&&own.has(i.id))).sort(byImportance)
     .forEach(it=>{ const m=itemMin(it); if(used+m<=cap && roomFor(done.concat(fits),it)){ used+=m; fits.push(it); } });
   return done.concat(fits);
 }
@@ -2546,7 +2553,7 @@ function renderTomorrow(n){
   const sec=document.getElementById("tm-sec"), c=tomorrowCard||previewCard; sec.hidden=!c; if(!c) return;
   const draft=!tomorrowCard;   // the morning's draft: proposals are shown, answered only once the evening plan is in
   const tm=tomorrowOf(n);
-  timeline(document.getElementById("tm-tl"), c, c.date, null);
+  timeline(document.getElementById("tm-tl"), CALM?withBookings(c, c.date):c, c.date, null);
   const away=c.away||[];
   document.getElementById("tm-sum").textContent = away.length ? `leave ${away[0].from}` : "nowhere to be";
   document.getElementById("tm-fyi").innerHTML = (c.info&&c.info.length?`<b>FYI</b> ${c.info.map(esc).join(" · ")}`:"")
@@ -2841,7 +2848,7 @@ const filedLabel = i => (FILED_AS[i.filed.kind]||i.filed.kind) + (i.filed.kind==
 // File a note as something else. by: "you" (a tap in the Notes list) or "claude" (the triage, applied by the app).
 function fileNote(it, kind, by, block){
   const ts=new Date().toISOString(); it.filed={ from:"note", kind, by, at:ts };
-  if(kind==="todo"){ it.block=block&&BLOCKS.includes(block)?block:guessBlock(it.text); const b=parseBy(it.text, it.created); if(b&&!it.by) it.by=b; }
+  if(kind==="todo"){ it.block=block&&BLOCKS.includes(block)?block:guessBlock(it.text); const b=dueWords(it.text, it.created); if(b&&!it.by) it.by=b; }
   else if(kind==="app") it.block="app";
   else if(kind==="idea"){
     const had=tbList("quarry").find(q=>q.fromNote===it.id);   // two devices filing the same note make one idea
@@ -3371,7 +3378,7 @@ function openHit(h){
 //   3. This week, at most five
 //   4. options such as fredagsbeach: going or not
 //   5. prep for the events coming up
-// A booking is an events.json item with `theme` (his answers of 12 Dec: Arbejde, offer only, never booked by itself): the
+// A booking is an events.json item with `theme` (his answers of 12 Dec: Arbejde, offer only; a to-do with a date no block reaches is the exception, bookDue in 10k-calm.js): the
 // calendar writer makes it within half an hour as Overblik's own event with an alert at its start
 // (overblik-theme-<date>-<theme>-<id>@overblik), the evening plan writes the theme's top three into its notes. Unbook cancels
 // the item and asks the writer to delete the event (accepts.json, drop), only that UID, only where it sits.
@@ -3491,13 +3498,16 @@ document.querySelector(".wrap").addEventListener("click",ev=>{
     events.items.push({ id:uid(), title:THEMES[theme].name, theme, calendar:THEME_CAL, date, start, end, created:ts, updated:ts });
     events.dirty=true; ls.set("overblik.events",events); render(); sync("book"); return; }
   const ub=ev.target.closest("button[data-unbook]");
-  if(ub){ const b=events.items.find(x=>x.id===ub.dataset.unbook); if(!b) return; const t=bookedTimes(b), ts=new Date().toISOString();
-    b.cancelled=true; b.updated=ts; events.dirty=true; ls.set("overblik.events",events);
-    // the writer may have made it already: ask it to delete the event where it sits (refused anywhere else)
-    accepts.items=accepts.items.filter(x=>x.id!=="unbook|"+b.id).concat([{ id:"unbook|"+b.id, plan_id:"unbook", drop:true, calendar:THEME_CAL, uid:themeUid(b), title:b.title, date:b.date,
-      from:{ start:t.start, end:t.end }, to:null, at:ts }]);
-    accepts.dirty=true; ls.set(LS.accepts,accepts); render(); sync("unbook"); return; }
+  if(ub){ const b=events.items.find(x=>x.id===ub.dataset.unbook); if(!b) return; unbook(b); render(); sync("unbook"); return; }
 });
+function unbook(b){
+  const t=bookedTimes(b), ts=new Date().toISOString();
+  b.cancelled=true; b.updated=ts; events.dirty=true; ls.set("overblik.events",events);
+  // the writer may have made it already: ask it to delete the event where it sits (refused anywhere else)
+  accepts.items=accepts.items.filter(x=>x.id!=="unbook|"+b.id).concat([{ id:"unbook|"+b.id, plan_id:"unbook", drop:true, calendar:THEME_CAL, uid:themeUid(b), title:b.title, date:b.date,
+    from:{ start:t.start, end:t.end }, to:null, at:ts }]);
+  accepts.dirty=true; ls.set(LS.accepts,accepts);
+}
 // ---- Today: a booked session made after the morning run is a row at once; when its time comes, Start opens the session
 function withBookings(day, date){
   const have=new Set((day.events||[]).map(e=>e.uid).filter(Boolean));
@@ -4399,7 +4409,7 @@ function calmRow(day, date, e, nowMin){
   return { html:h, note, k, open };
 }
 function calmTimeline(tl, day, date, nowMin){
-  tl.innerHTML=""; let planned=0;
+  tl.innerHTML=""; let planned=0; const any=anyTimeRow(date); if(any) tl.appendChild(any);
   const added=nowMin==null?[]:Object.entries(logBook.days[date]||{}).filter(([,r])=>r&&r.added&&r.status==="done").map(([,r])=>({ start:r.start, end:r.end, name:r.name, kind:"added" }));
   const picked=(day.options||[]).filter(e=>choices.options[date+"|"+e.name]==="yes").map(e=>({...e,opt:true}));
   (day.events||[]).concat(picked, added).sort((x,y)=>x.start.localeCompare(y.start)||x.end.localeCompare(y.end)).forEach(e=>{
@@ -4431,6 +4441,8 @@ function askId(){
   return l.length?l[0].id:null;
 }
 function themedList(e, date){   // what a booked session holds: ticked today, then the open ones of its blocks that fit
+  const due=bookings().find(b=>b.due&&(b.id===e.bookId||themeUid(b)===e.uid));
+  if(due) return items.filter(i=>due.due[i.id]&&(!i.done||doneOn(i,date)));   // a block made for a date holds what it was made for
   const blocks=THEMES[e.theme].blocks, cap=toMin(e.end)-toMin(e.start), out=items.filter(i=>blocks.includes(i.block)&&doneOn(i,date)); let used=0;
   const fits=[]; themeItems(e.theme).filter(i=>!out.includes(i)).forEach(it=>{ const m=itemMin(it); if((used+m<=cap||!fits.length)&&roomFor(fits,it)){ used+=m; fits.push(it); } });
   return out.concat(fits);
@@ -4440,13 +4452,16 @@ function missedSlots(n, until){   // up to three free half hours, one a day, bef
   const today=ymd(n), out=[];
   ((aheadCard&&aheadCard.days)||[]).filter(d=>d.date>=today&&(!until||d.date<until)).forEach(d=>{
     if(out.length>=3||d.heavy) return; const work=(d.events||[]).some(e=>e.kind==="work");
-    let s=work?16*60+30:10*60; const end=work?20*60+30:18*60;
-    if(d.date===today) s=Math.max(s,Math.ceil((n.getHours()*60+n.getMinutes()+30)/15)*15);
-    const busy=(d.events||[]).map(e=>{ const m=e.kind==="quiet"||e.kind==="block"?0:15; return [toMin(e.start)-m,toMin(e.end)+m]; })
-      .concat(bookings().filter(b=>b.date===d.date).map(b=>[toMin(b.start),toMin(b.end)])).sort((a,b)=>a[0]-b[0]);
-    for(const [a,z] of busy){ if(z<=s) continue; if(a>=s+MISS_LEN) break; s=Math.ceil(z/15)*15; }
-    if(s+MISS_LEN<=end) out.push({ date:d.date, start:hhmm(s), end:hhmm(s+MISS_LEN) }); });
+    const s=freeStart(d, MISS_LEN, work?16*60+30:10*60, work?20*60+30:18*60, d.date===today?n.getHours()*60+n.getMinutes()+30:0);
+    if(s!=null) out.push({ date:d.date, start:hhmm(s), end:hhmm(s+MISS_LEN) }); });
   return out;
+}
+function freeStart(d, len, from, end, soonest){   // the first free time of `len` minutes on a day of the week ahead, or null
+  let s=Math.max(from,Math.ceil((soonest||0)/15)*15);
+  const busy=(d.events||[]).map(e=>{ const m=e.kind==="quiet"||e.kind==="block"?0:15; return [toMin(e.start)-m,toMin(e.end)+m]; })
+    .concat((events.items||[]).filter(b=>!b.cancelled&&b.date===d.date).map(b=>[toMin(b.start),toMin(b.end)])).sort((a,b)=>a[0]-b[0]);
+  for(const [a,z] of busy){ if(z<=s) continue; if(a>=s+len) break; s=Math.ceil(z/15)*15; }
+  return s+len<=end?s:null;
 }
 function missedBlock(n){   // the latest Praktisk or Hus of the last days in which nothing of its kind got done, there or since
   const today=ymd(n); if(isRough(today)) return null; const seen=new Set();
@@ -4513,15 +4528,65 @@ function blockSlots(n){   // the coming occurrences of the three blocks: the wee
     rulesFor(dt).filter(r=>r.kind==="block"&&BLOCKS.includes(r.block)).forEach(r=>add(d,r.block,r.start,r.end,r.name)); }
   return out.sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
 }
-function slotPlan(n){   // the same rule as the planner's (most important first, `max_items` and the minutes of the block), carried on until all have a place
+// ---- A date is kept (29 Dec, his words: "create a new to do block today rather than knowingly put something into a too late block").
+// A to-do whose date comes before any block with room for it gets a block of its own: an events.json booking with `due`
+// ({item id: its date}), on the day itself or else the nearest day before, 60 minutes, or down to 30 when there is no more room.
+// With no free time it has the day without a clock time. Ids are made from date and theme, so two devices make the same one.
+const DUE_LEN = [60,45,30];
+const nowMinOf = n => n.getHours()*60+n.getMinutes();
+const dueBlocks = n => bookings().filter(b=>b.due&&(b.date>ymd(n)||(b.date===ymd(n)&&toMin(bookedTimes(b).end)>nowMinOf(n))));
+const dueHolds = (b,i) => b.due[i.id]&&!i.done&&byOf(i)===b.due[i.id];   // a new date from him takes it out again
+const dueLoose = (n, held) => { const p=blockPlan(n,held), at={}, today=ymd(n); p.slots.forEach(s=>s.items.forEach(i=>{ at[i.id]=s.date; }));
+  return items.filter(i=>BLOCKS.includes(i.block)&&!i.done&&!i.repeat&&!i.auto&&!held.has(i.id)&&byOf(i)>=today&&(!i.due||i.due<=byOf(i))&&(!at[i.id]||at[i.id]>byOf(i))).sort(byImportance); };
+const dueHeld = n => new Set(dueBlocks(n).flatMap(b=>items.filter(i=>dueHolds(b,i)).map(i=>i.id)));
+function dueElsewhere(n){ const h=dueHeld(n); dueLoose(n,h).forEach(i=>h.add(i.id)); return h; }
+function bookDue(n){   // after a capture, an edit and a sync; true when something was booked or taken out
+  if(!CALM||!template) return false; const today=ymd(n), ts=new Date().toISOString(); let changed=false;
+  dueBlocks(n).forEach(b=>{ if(items.some(i=>dueHolds(b,i))||(b.date===today&&toMin(bookedTimes(b).start)<=nowMinOf(n))) return; unbook(b); b.emptied=true; changed=true; });   // all of it done or moved: no alert for nothing
+  const days=aheadCard&&aheadCard.generated&&n-new Date(aheadCard.generated)<36*36e5 ? aheadCard.days||[] : [];
+  const w=writerAt(n.toISOString()), soonest=ymd(w)===today?nowMinOf(w):24*60;   // today only from the calendar writer's next run, or the alert would come too late
+  dueLoose(n,dueHeld(n)).filter(i=>!hasRemind(i)).forEach(it=>{   // one with a reminder has its own time
+    const by=byOf(it), theme=themeOf(it.block), m=itemMin(it);
+    const room=dueBlocks(n).find(b=>{ if(b.theme!==theme||b.date>by||(b.date===today&&toMin(bookedTimes(b).start)<=nowMinOf(n))) return false;
+      const l=items.filter(i=>dueHolds(b,i)), t=bookedTimes(b); return roomFor(l,it)&&l.reduce((a,i)=>a+itemMin(i),0)+m<=toMin(t.end)-toMin(t.start); });
+    if(room){ room.due={ ...room.due, [it.id]:by }; room.updated=ts; changed=true; return; }
+    // things typed one after the other share a block: it grows until the calendar writer has taken it
+    const grow=dueBlocks(n).find(b=>{ if(b.theme!==theme||b.date>by||now()>=new Date(writerAt(b.created).getTime()-5*6e4)||!roomFor(items.filter(i=>dueHolds(b,i)),it)) return false;
+      const need=Math.ceil((items.filter(i=>dueHolds(b,i)).reduce((a,i)=>a+itemMin(i),0)+m)/15)*15, d=days.find(x=>x.date===b.date), s=toMin(b.start); if(!d||need>240) return false;
+      const was=b.date; b.date=""; const ok=freeStart(d,need,s,21*60,0)===s; b.date=was; if(ok) b.end=hhmm(s+need); return ok; });
+    if(grow){ grow.due={ ...grow.due, [it.id]:by }; grow.updated=ts; changed=true; return; }
+    const mine=(events.items||[]).filter(b=>b.due&&b.theme===theme);
+    if(mine.some(b=>b.cancelled&&!b.emptied&&b.date>=today&&b.date<=by)) return;   // he took one out: his word stands
+    const free=days.filter(d=>d.date>=today&&d.date<=by&&!mine.some(b=>b.date===d.date&&!b.cancelled&&b.due[it.id])).sort((a,b)=>(!!a.heavy-!!b.heavy)||b.date.localeCompare(a.date));
+    for(const d of free){ const work=(d.events||[]).some(e=>e.kind==="work");
+      for(const len of [...new Set(DUE_LEN.map(x=>Math.max(x,Math.ceil(m/15)*15)))]){ const s=len>240?null:freeStart(d,len,work?16*60+30:10*60,21*60,d.date===today?soonest:0); if(s==null) continue;
+        const k=mine.filter(b=>b.date===d.date).length;
+        events.items.push({ id:`due-${d.date}-${theme}${k?"-"+k:""}`, title:THEMES[theme].name, theme, calendar:THEME_CAL, date:d.date, start:hhmm(s), end:hhmm(s+len), due:{ [it.id]:by }, created:ts, updated:ts });
+        changed=true; return; } } });
+  if(changed){ events.dirty=true; ls.set("overblik.events",events); }
+  return changed;
+}
+function slotPlan(n){   // the blocks, with the blocks made for a date and the days without a clock time in between
+  const held=dueHeld(n), loose=dueLoose(n,held), out=held; loose.forEach(i=>out.add(i.id)); const { slots, rest }=blockPlan(n,out);
+  dueBlocks(n).forEach(b=>{ const t=bookedTimes(b), l=items.filter(i=>dueHolds(b,i)).sort(byImportance); if(l.length) slots.push({ date:b.date, block:l[0].block, start:t.start, end:t.end, name:`${b.title}, an extra block`, extra:true, items:l }); });
+  [...new Set(loose.map(byOf))].forEach(d=>{ const l=loose.filter(i=>byOf(i)===d); slots.push({ date:d, block:l[0].block, start:"", end:"", name:"any time, no block before the date", any:true, items:l }); });
+  return { slots:slots.sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start)), rest };
+}
+function anyTimeRow(date){   // on Today and Tomorrow, first: what has the day but no clock time (one with a reminder stands under Must be done)
+  const s=slotPlan(now()).slots.find(x=>x.any&&x.date===date), l=s?s.items.filter(i=>!(hasRemind(i)&&i.remind.date<=date)):[]; if(!l.length) return null;
+  const li=document.createElement("li"); li.className="cr any"; li.style.setProperty("--c",`var(--${s.block})`);
+  li.innerHTML=`<span class="t">any<br>time</span><span class="bar"></span><div class="body"><div><div class="name">${date===ymd(now())?"To do today":"To do this day"}</div><div class="meta">No block before the date. Fit it in where you can.</div><ul class="items">${l.map(i=>calmItem(i,"day")).join("")}</ul></div></div>`;
+  return li;
+}
+function blockPlan(n, without){   // the same rule as the planner's (most important first, `max_items` and the minutes of the block), carried on until all have a place
   const slots=blockSlots(n).map(s=>({ ...s, items:[], used:0 })), rest=[];
-  BLOCKS.forEach(b=>{ let left=items.filter(i=>i.block===b&&!i.done).sort(byImportance);
+  BLOCKS.forEach(b=>{ let left=items.filter(i=>i.block===b&&!i.done&&!without.has(i.id)).sort(byImportance);
     slots.filter(s=>s.block===b).forEach(s=>{ const keep=[]; orderWeek=isoWeekKey(new Date(s.date+"T12:00")); left.sort(byImportance); orderWeek=null;
       left.forEach(it=>{ const m=itemMin(it), ok=(!it.due||it.due<=s.date)&&roomFor(s.items,it)&&(s.used+m<=s.min||!s.items.length); if(ok){ s.items.push(it); s.used+=m; } else keep.push(it); }); left=keep; });
     left.forEach(it=>rest.push(it)); });
   return { slots, rest };
 }
-const slotName = s => `${dayWord(new Date(s.date+"T12:00"), now())} ${s.start}`;
+const slotName = s => `${dayWord(new Date(s.date+"T12:00"), now())} ${s.start}`.trim();
 function slotOf(id){ const p=slotPlan(now()), s=p.slots.find(x=>x.items.some(i=>i.id===id)); return s||null; }
 let laterOpen=ls.get("overblik.laterOpen",false);
 function shareLine(){
@@ -4548,7 +4613,7 @@ let capSaidT=null;
 function capSaid(html){ const el=document.getElementById("cap-said"); if(!CALM||!el) return; el.innerHTML=html; el.hidden=!html; clearTimeout(capSaidT); if(html) capSaidT=setTimeout(()=>{ el.hidden=true; },20000); }
 function saidTodo(it){
   if(it.block==="app") return capSaid("Kept as an app idea for the next check-in.");
-  const s=slotOf(it.id); capSaid(s?`Placed: <b>${esc(slotName(s))}</b>, ${esc(s.name)}. Claude checks the place this evening.`:"Kept. It gets a block when one is free.");
+  const s=slotOf(it.id); capSaid(s&&s.any?`Kept for <b>${esc(slotName(s))}</b>, without a clock time: no free time for a block before then.`:s&&s.extra?`Placed: <b>${esc(slotName(s))}</b>, a new block made for it, on its way to your calendar.`:s?`Placed: <b>${esc(slotName(s))}</b>, ${esc(s.name)}. Claude checks the place this evening.`:"Kept. It gets a block when one is free.");
 }
 document.getElementById("cap").addEventListener("input",e=>{ if(e.target.value) capSaid(""); });
 // Claude's evening triage moves a to-do to the block it belongs in, without asking; the row says so for a week. A block he
@@ -4747,7 +4812,7 @@ document.querySelector(".wrap").addEventListener("click",e=>{
       if(pv!==pjWas){ if(pv){ it.project=pv; delete it.noproject; } else { delete it.project; it.noproject=true; } }
       if(bv!==byWas){ if(bv){ it.by=bv; delete it.noby; } else { delete it.by; it.noby=true; } }
       if(r!==(it.repeat||null) || !same(on,it.on)){ if(r){ it.repeat=r; if(on) it.on=on; else delete it.on; it.due=firstOn(it.due&&it.due>ymd(now())?it.due:ymd(now()),on); delete it.norepeat; } else { delete it.repeat; delete it.due; delete it.on; it.norepeat=true; } }
-      it.updated=new Date().toISOString(); meta.dirty=true; saveLocal(); render(); sync("edit"); }
+      it.updated=new Date().toISOString(); meta.dirty=true; saveLocal(); bookDue(now()); render(); sync("edit"); }
     else render();
   }
 });
@@ -4792,13 +4857,13 @@ document.getElementById("cap-form").addEventListener("submit",e=>{
     chipByHand=false; capMenu=false; showBlock(capGuess("")); render(); inp.focus(); capSaid("Kept as a note. Claude reads it this evening and files it if there is something to do."); sync("note"); return; }
   const every=parseRepeat(text), pf=prepFor&&BLOCKS.includes(block)&&now()<=new Date(prepFor.until)?prepFor:null;
   const sf=stepFor&&BLOCKS.includes(block)&&now()<=new Date(stepFor.until)&&projById(stepFor.id)?stepFor:null;   // R7: + Step
-  const by=BLOCKS.includes(block)&&!every?(parseBy(text, ymd(now()))||(pf?prepBy(pf.date):null)):null;
+  const by=BLOCKS.includes(block)&&!every?((bell?parseBy:dueWords)(text, ymd(now()))||(pf?prepBy(pf.date):null)):null;
   const byHand=chipByHand;
   items.push({ id:uid(), ...(byHand&&CALM?{ hand:true }:{}), text:bell?rmText(text):text, ...(bell?{ remind:{ date:bell.date, time:bell.time, at:ts } }:{}), block, created:ymd(now()), updated:ts, done:null, ...(by?{by}:{}), ...(pf?{ prep:{ id:pf.id, title:pf.title, date:pf.date } }:{}), ...(sf?{ project:sf.id }:{}), ...(every?{ repeat:every.repeat, ...(every.on?{on:every.on}:{}), due:firstOn(ymd(now()),every.on) }:{}) }); meta.dirty=true; saveLocal(); inp.value=""; render();
   if(pf) prepFor.until=new Date(now().getTime()+10*60000).toISOString();
   if(sf) stepFor.until=new Date(now().getTime()+10*60000).toISOString();
   chipByHand=false; capMenu=false; syncBell(""); showBlock(capGuess("")); inp.focus();
-  saidTodo(items[items.length-1]);
+  bookDue(now()); render(); saidTodo(items[items.length-1]);
   sync(bell?"reminder":"add");
 });
 document.querySelector(".wrap").addEventListener("click",e=>{

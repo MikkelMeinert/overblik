@@ -454,7 +454,7 @@ function renderTomorrow(n){
   const sec=document.getElementById("tm-sec"), c=tomorrowCard||previewCard; sec.hidden=!c; if(!c) return;
   const draft=!tomorrowCard;   // the morning's draft: proposals are shown, answered only once the evening plan is in
   const tm=tomorrowOf(n);
-  timeline(document.getElementById("tm-tl"), c, c.date, null);
+  timeline(document.getElementById("tm-tl"), CALM?withBookings(c, c.date):c, c.date, null);
   const away=c.away||[];
   document.getElementById("tm-sum").textContent = away.length ? `leave ${away[0].from}` : "nowhere to be";
   document.getElementById("tm-fyi").innerHTML = (c.info&&c.info.length?`<b>FYI</b> ${c.info.map(esc).join(" · ")}`:"")

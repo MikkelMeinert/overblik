@@ -189,5 +189,35 @@ const go = (p, t) => p.evaluate(t => showPage(t), t), text = (p, s) => p.$eval(s
     await page.click('#f-setup'); await page.click('#view-t'); await page.waitForTimeout(500); assert.ok(await page.isVisible('#groups') && !(await page.isVisible('#tq')));
     assert.deepStrictEqual(o.errs, []);
   });
+  // ---- a date is kept (29 Dec): what no block reaches in time gets a block of its own, or the day without a clock time
+  const W = { start: '08:00', end: '16:00', name: 'Work', kind: 'work' }, ahead = days => hub => { const t = JSON.parse(hub['template.json']); t.planning = { max_items: 3 }; hub['template.json'] = JSON.stringify(t);
+    hub['week_ahead.json'] = JSON.stringify({ generated: '2026-01-06T04:17:00+01:00', days: Object.entries(days).map(([date, events]) => ({ date, events })) }); };
+  const PR = { start: '17:00', end: '18:00', name: 'Praktisk', kind: 'block' }, OUT = { start: '16:15', end: '21:00', name: 'Cinema', kind: 'quiet' };
+  const add = async (o, t) => { await o.page.fill('#cap', t); await o.page.dispatchEvent('#cap', 'input'); await o.page.press('#cap', 'Enter'); await o.idle(); };
+  const due = o => o.json('events.json').items.filter(x => x.due), inSlot = (o, t) => o.page.evaluate(t => { const s = slotOf(items.find(i => i.text === t).id); return [s.date, s.start, !!s.extra, !!s.any]; }, t);
+  await o.ctx.close(); o = await open(browser, '2026-01-06T10:00:00+01:00', ahead({ '2026-01-06': [W], '2026-01-07': [W], '2026-01-08': [W, PR] })); page = o.page;
+  await check('a to-do for a day before its block gets one block that day, which grows while he types on; none lands too late', async () => {
+    await add(o, 'Send pakken (30m) 7. januar'); assert.match(await text(page, '#cap-said'), /Placed: Tomorrow 16:30, a new block made for it/);
+    await add(o, 'Byt skoene (30m) 7. januar'); await add(o, 'Aflever nøglen (20m) 7. januar'); const l = due(o);
+    assert.deepStrictEqual(l.map(b => [b.id, b.title, b.calendar, b.date, b.start, b.end, Object.values(b.due).join()]), [['due-2026-01-07-upkeep', 'Upkeep', 'Arbejde', '2026-01-07', '16:30', '18:00', '2026-01-07,2026-01-07,2026-01-07']]);
+    await go(page, 'todos'); const g = await text(page, '#tq'); assert.match(g, /^[\s\S]*Tomorrow 16:30\s+Upkeep, an extra block\s+[\s\S]*Aflever nøglen[\s\S]*Thu 17:00/); assert.ok(!/wanted by/.test(g));
+  });
+  await check('"i dag" and "i morgen" are dates; a new date takes a to-do out; an emptied block leaves the calendar', async () => {
+    await add(o, 'Ring til Bo i dag'); assert.deepStrictEqual(await inSlot(o, 'Ring til Bo i dag'), ['2026-01-06', '16:30', true, false]);
+    assert.deepStrictEqual(await page.evaluate(() => ['Ring i morgen', 'Call tomorrow', 'Køb brød i overmorgen', 'Ring til Ida'].map(t => dueWords(t, '2026-01-06'))), ['2026-01-07', '2026-01-07', '2026-01-08', null]);
+    await page.evaluate(() => { items.forEach(i => { if (i.by === '2026-01-07') { i.by = '2026-01-20'; i.updated = new Date().toISOString(); } }); meta.dirty = true; sync('edit'); }); await o.idle();
+    const b = due(o).find(x => x.date === '2026-01-07'); assert.ok(b.cancelled && b.emptied); assert.ok(o.json('accepts.json').items.some(a => a.id === 'unbook|' + b.id && a.drop)); assert.ok(!(await inSlot(o, 'Byt skoene (30m) 7. januar'))[2]);
+  });
+  await check('a block he takes out stays out: the to-do has the day without a clock time', async () => {
+    await go(page, 'today'); await page.click('#tl [data-calm$="|Upkeep"]'); await page.click('#tl [data-unbook]'); await o.idle(); await page.evaluate(() => sync('x')); await o.idle();
+    assert.strictEqual(due(o).filter(b => !b.cancelled).length, 0); assert.match(await text(page, '#tl > li:first-child'), /To do today[\s\S]*Ring til Bo i dag/); assert.deepStrictEqual(o.errs, []);
+  });
+  await o.ctx.close(); o = await open(browser, '2026-01-06T10:00:00+01:00', ahead({ '2026-01-06': [W, OUT], '2026-01-07': [W, OUT], '2026-01-08': [W, PR] })); page = o.page;
+  await check('with no free time it stands first on Today, not in a later block; a date its block can keep makes no new block', async () => {
+    await add(o, 'Send pakken 6. januar'); assert.match(await text(page, '#cap-said'), /Kept for Today, without a clock time/); await add(o, 'Send brevet senest 8. januar');
+    assert.deepStrictEqual([due(o).length, await inSlot(o, 'Send pakken 6. januar'), await inSlot(o, 'Send brevet senest 8. januar')], [0, ['2026-01-06', '', false, true], ['2026-01-08', '17:00', false, false]]);
+    await go(page, 'today'); assert.match(await text(page, '#tl > li:first-child'), /To do today[\s\S]*Send pakken/); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= 390));
+    await page.click('#tl > li:first-child .box'); await o.idle(); assert.ok(o.json('inbox.json').items.find(i => /^Send pakken/.test(i.text)).done); assert.deepStrictEqual(o.errs, []);
+  });
   await browser.close(); console.log(`\n${ok} of ${ok + bad} checks passed`); process.exit(bad ? 1 : 0);
 })();

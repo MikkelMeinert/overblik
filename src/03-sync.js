@@ -167,6 +167,7 @@ async function sync(reason){
     const wk=fillWeek(now());   // 18 Dec: this week's groceries and their to-dos, once, after both files were read
     if(wk.list){ try{ await syncFile(HUB_FILES.groceries); }catch(e){ console.warn(e); } }
     if(wk.todo){ try{ await syncFile(HUB_FILES.inbox, "groceries"); }catch(e){ console.warn(e); } }
+    if(bookDue(now())) for(const k of ["events","accepts"]){ try{ await syncFile(HUB_FILES[k]); }catch(e){ console.warn(e); } }   // 29 Dec: a block for what no block reaches in time
     setStatus("synced "+clock(meta.lastSync),"ok");
   }catch(e){
     meta.dirty=true; saveLocal();

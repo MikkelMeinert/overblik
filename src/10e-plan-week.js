@@ -7,7 +7,7 @@
 //   3. This week, at most five
 //   4. options such as fredagsbeach: going or not
 //   5. prep for the events coming up
-// A booking is an events.json item with `theme` (his answers of 12 Dec: Arbejde, offer only, never booked by itself): the
+// A booking is an events.json item with `theme` (his answers of 12 Dec: Arbejde, offer only; a to-do with a date no block reaches is the exception, bookDue in 10k-calm.js): the
 // calendar writer makes it within half an hour as Overblik's own event with an alert at its start
 // (overblik-theme-<date>-<theme>-<id>@overblik), the evening plan writes the theme's top three into its notes. Unbook cancels
 // the item and asks the writer to delete the event (accepts.json, drop), only that UID, only where it sits.
@@ -127,13 +127,16 @@ document.querySelector(".wrap").addEventListener("click",ev=>{
     events.items.push({ id:uid(), title:THEMES[theme].name, theme, calendar:THEME_CAL, date, start, end, created:ts, updated:ts });
     events.dirty=true; ls.set("overblik.events",events); render(); sync("book"); return; }
   const ub=ev.target.closest("button[data-unbook]");
-  if(ub){ const b=events.items.find(x=>x.id===ub.dataset.unbook); if(!b) return; const t=bookedTimes(b), ts=new Date().toISOString();
-    b.cancelled=true; b.updated=ts; events.dirty=true; ls.set("overblik.events",events);
-    // the writer may have made it already: ask it to delete the event where it sits (refused anywhere else)
-    accepts.items=accepts.items.filter(x=>x.id!=="unbook|"+b.id).concat([{ id:"unbook|"+b.id, plan_id:"unbook", drop:true, calendar:THEME_CAL, uid:themeUid(b), title:b.title, date:b.date,
-      from:{ start:t.start, end:t.end }, to:null, at:ts }]);
-    accepts.dirty=true; ls.set(LS.accepts,accepts); render(); sync("unbook"); return; }
+  if(ub){ const b=events.items.find(x=>x.id===ub.dataset.unbook); if(!b) return; unbook(b); render(); sync("unbook"); return; }
 });
+function unbook(b){
+  const t=bookedTimes(b), ts=new Date().toISOString();
+  b.cancelled=true; b.updated=ts; events.dirty=true; ls.set("overblik.events",events);
+  // the writer may have made it already: ask it to delete the event where it sits (refused anywhere else)
+  accepts.items=accepts.items.filter(x=>x.id!=="unbook|"+b.id).concat([{ id:"unbook|"+b.id, plan_id:"unbook", drop:true, calendar:THEME_CAL, uid:themeUid(b), title:b.title, date:b.date,
+    from:{ start:t.start, end:t.end }, to:null, at:ts }]);
+  accepts.dirty=true; ls.set(LS.accepts,accepts);
+}
 // ---- Today: a booked session made after the morning run is a row at once; when its time comes, Start opens the session
 function withBookings(day, date){
   const have=new Set((day.events||[]).map(e=>e.uid).filter(Boolean));

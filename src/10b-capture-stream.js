@@ -81,7 +81,7 @@ const filedLabel = i => (FILED_AS[i.filed.kind]||i.filed.kind) + (i.filed.kind==
 // File a note as something else. by: "you" (a tap in the Notes list) or "claude" (the triage, applied by the app).
 function fileNote(it, kind, by, block){
   const ts=new Date().toISOString(); it.filed={ from:"note", kind, by, at:ts };
-  if(kind==="todo"){ it.block=block&&BLOCKS.includes(block)?block:guessBlock(it.text); const b=parseBy(it.text, it.created); if(b&&!it.by) it.by=b; }
+  if(kind==="todo"){ it.block=block&&BLOCKS.includes(block)?block:guessBlock(it.text); const b=dueWords(it.text, it.created); if(b&&!it.by) it.by=b; }
   else if(kind==="app") it.block="app";
   else if(kind==="idea"){
     const had=tbList("quarry").find(q=>q.fromNote===it.id);   // two devices filing the same note make one idea
